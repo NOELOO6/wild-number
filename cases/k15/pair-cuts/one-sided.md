@@ -2,7 +2,7 @@
 
 In every minimum proper coloring of K15, one can choose five triples and designate one of them, $B$, so that every disconnected color has exactly two components. Its six-point component is $B$ together with one of three exterior triples. All fifteen colors clear every root cut. In particular, there are at most three distinct failed cuts, even when several colors fail. This also applies on K16 with a prescribed root left as a singleton. [Cut classification](README.md#two-types-of-failure)
 
-The construction works on **every** admissible seven-point set with at most two missing colors. At least 875 such sets pass through any prescribed root. Here admissible means that no color has three matching edges in the seven after K15 is completed to a one-factorization on sixteen points. [Seven-point count](../../k16/seven-count.md)
+The construction works on **every admissible seven-point set**. At least 1,540 such sets pass through any prescribed root. Here admissible means that no color has three matching edges in the seven after K15 is completed to a one-factorization on sixteen points. [Seven-point count](../../k16/seven-count.md)
 
 ## Cutting the number of possible failures
 
@@ -52,3 +52,15 @@ For a subset of $k$ exterior points, weight each marked triple by its intersecti
 For the last line, both root sides contain three rooted doubles with two of their ordinary endpoints on that side. Let $a$ count root-to-$A$ doubles whose ordinary edge crosses from $A$ to $B$. Then there are also $a$ root-to-$B$ doubles with a crossing edge and $3-a$ of each type with an internal edge in the opposite triple. Of the two ordinary doubles, let $k$ have one internal edge in each starting triple. The other $2-k$ each have two crossing edges. The single ordinary colors have respectively $a-k$, $a-k$ and $5-2(a-k)$ edges of types within $A$, within $B$ and crossing. Two colors are absent. Nonnegativity leaves eight possible $(a,k)$, all tested. The prices depending on these signatures are summed with their exact multiplicities. Lean's native evaluator checks the prices and catalogue tests. The choice of the split and the passage to graph connectivity are the written arguments above.
 
 Run `./verification/replay.sh k15` from the repository root.
+
+## Extending the construction to every admissible seven
+
+It remains to consider $h=6$ and $d\ge3$. Here $x=d$ and the ordinary edges of the doubles give $2d+6\le15$, so $d$ is three or four. A clean split keeping any unused pair together is already covered by the $g_A$ test. The argument for identical unused pairs also still applies.
+
+Suppose no clean split keeps an unused pair together. If two distinct unused pairs meet, at least seven splits keep one of them together, more than the six that the rooted doubles can spoil. Thus the distinct unused pairs are disjoint. Choose two of them and pair the two remaining vertices. Six splits keep at least one of the first two pairs together, so the six rooted doubles must spoil precisely those six splits. The other four are clean. Each takes one vertex from every one of the three disjoint pairs on each side.
+
+Each rooted double has one ordinary edge. If it is one of those three pairs it crosses in all four clean splits. Every other edge crosses in two. There are six such ordinary edges, hence at least twelve crossings across the four splits. Choose one with at least three. Let $a$ of its rooted doubles have their root mate in $A$ and an ordinary edge crossing, and $c$ have their mate in $B$ and an edge crossing. Orient it so $a\le c$. We have $a+c\ge3$.
+
+All $d$ ordinary doubles meet each side twice. Write $k$ for the number with one internal edge in each side. The others have two crossing edges. Among the rooted doubles, $3-a$ have the root mate in $A$ and the ordinary edge within $B$, and $3-c$ have the root mate in $B$ and the ordinary edge within $A$. The remaining single ordinary edges have multiplicities $c-k$ within $A$, $a-k$ within $B$ and $9-a-c-2(d-k)$ between them. There are $d$ absent colors. These give fourteen feasible signature profiles. In this orientation the label count is $33+2d+a-c\le41$.
+
+For each profile, eight subset prices and two individual prices suffice to exclude every catalogue blocker within its label count. Each price allows an additive term depending on the matching's interior signature. The total of those terms is known from the displayed multiplicities. Lean checks each matching inequality and all 753 profile and blocker combinations within their budgets. This proves the claimed concentration of failed cuts for **every admissible seven**, at least **1,540 starts in every coloring**. [Lean checks](EverySeven15.lean) · [Subset prices](every-seven-coarse.txt) · [Individual prices](every-seven-ind.txt)

@@ -80,9 +80,11 @@ structure Price where
   signature : Array Int
   weight : Array Nat
 
-def prices := (numericRows (include_str "one-sided-individual.txt")).map fun r =>
+def readPrices (s : String) := (numericRows s).map fun r =>
   Price.mk r[0]!.toNat (r.extract 1 69) r[69]! r[70]! (r.extract 71 85)
     ((r.extract 85 169).map Int.toNat)
+
+def prices := readPrices (include_str "one-sided-individual.txt")
 
 def indices := ExteriorWeights15.indices
 
@@ -98,20 +100,20 @@ theorem fast_marks_check : (rows 0).all (fun p => !(rootSafe (edgeSet p)) ||
     (fastMarks p).mergeSort == ((marks false (edgeSet p)).map (· >>> 7)).mergeSort) = true := by
   native_decide
 
-def matchingTest (p : Pairing) : Bool := Id.run do
+def matchingTest (rules : List Price) (p : Pairing) : Bool := Id.run do
   if !rootSafe (edgeSet p) then return true
   let es := p.map fun (a,b) => orbit a b
   let sig := (es.filter (· < 5)).foldl (fun v i => v + (1 <<< (3*i))) 0
   let k := signatures.idxOf sig
   if k == signatures.length then return false
   let ts := (fastMarks p).map (fun t => indices[t]!)
-  return prices.all fun r =>
+  return rules.all fun r =>
     let bill := (es.map (fun i => r.edge[i]!)).sum + r.signature[k]! +
       r.label*(ts.length : Int) + (if sig == 0 then r.absent else 0)
     decide ((((ts.map (fun t => r.weight[t]!)).sum : Nat) : Int) ≤ bill)
 
 theorem individual_bounds :
-    ExteriorWeights15.walk matchingTest 8 ExteriorWeights15.startingOrder [] = true := by
+    ExteriorWeights15.walk (matchingTest prices) 8 ExteriorWeights15.startingOrder [] = true := by
   native_decide
 
 /-- In the exceptional 37-label case a and k determine all fourteen signature counts. -/
