@@ -153,6 +153,7 @@ check_contractions() {
     "$lean" --root="$root" -j1 -s 8192 -o "$build/ContractionExamples.olean" "$root/cases/one-extra/contraction-examples/ContractionExamples.lean"
     "$lean" --root="$root" -j1 -s 8192 -o "$build/PaletteCompletion.olean" "$root/cases/k16/perfect-redraw/PaletteCompletion.lean"
     "$lean" --root="$root" -j1 -s 8192 -o "$build/DisjointSixCredit.olean" "$root/cases/two-triple-cuts/DisjointSixCredit.lean"
+    "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/ForestSieve.lean"
     "$lean" --root="$root" -j1 -s 8192 -o "$build/CommonSixes.olean" "$root/cases/two-triple-cuts/CommonSixes.lean"
     "$lean" --root="$root" -j1 -s 8192 -o "$build/PaletteFrames15.olean" "$root/cases/k15/pair-cuts/PaletteFrames15.lean"
     for name in AbsorbEdge PairAbsorbNumbers PartitionMoments PairIncidence PlantedTriples ExcludedPairs; do

@@ -1,0 +1,191 @@
+#include "forest_bounds.hpp"
+
+constexpr Int bankUnit = 1000000000000000000LL;
+// A verified rule bounds all long components for a stated interval of m.
+// The first eight coefficients give the baseline and the six nonnegative
+// costs. The last eight lower-bound the first moment of raw marked sixes.
+struct Rule {
+  int lo, hi;
+  array<Int, 16> p{};
+  vector<RootLine> credits;
+  void prepare(const Census &cs) {
+    map<pair<int, int>, Int> minima;
+    for (auto r : cs.types) {
+      Int value = 0;
+      for (int i = 0; i < 8; i++)
+        value += r[i] * p[8 + i];
+      pair<int, int> key{r[8], r[3]};
+      if (!minima.count(key))
+        minima[key] = value;
+      else
+        minima[key] = min(minima[key], value);
+    }
+    credits = rootLines(minima);
+  }
+  Int longUpper(const Model &model, Int m, Range d, Range x) const {
+    int n = model.n, k = model.k;
+    Int H = model.H(m), L = model.L;
+    Int N2 = m * (m + 8) - ceilDiv(9 * m * m, n);
+    auto v = model.reg[n - 6].v;
+    Int vd = (n - 1) * choose2(k - 1), pd = choose2(k - 1) + (n - 3) * (k - 2),
+        hr = m * (L - 3 * vd + 3 * pd) - H;
+    Int jh = min((L - d.lo) * v.hi, hr - d.lo * v.lo);
+    auto raw = model.reg[n - 6].raw;
+    Int jj = min((L - d.lo) * raw.hi,
+                 model.rawPairs(m, d).hi - 2 * d.lo * raw.lo + d.hi * d.hi);
+    Int w0 = min(model.cycleBound(0, m, d).hi,
+                 model.maxW(n, m, {10 * L - x.hi, 10 * L - x.lo}));
+    Wide first = max(Int(0), rootedLower(credits, n, m, d));
+    first += Wide(n) * choose3(k) * p[8 + 3];
+    // The same lost weight is F10 = X-10D in every occurrence.
+    Wide nuisanceA = Wide(p[3]) * x.hi +
+                     Wide(p[2] - 10 * p[3]) * (p[2] >= 10 * p[3] ? d.hi : d.lo);
+    Wide nuisanceB = Wide(p[2]) * d.hi + Wide(p[3]) * min(H, x.hi - 10 * d.lo);
+    Wide bound = Wide(p[0]) + Wide(p[1]) * m + min(nuisanceA, nuisanceB) +
+                 Wide(p[4]) * N2 + Wide(p[5]) * jh + Wide(p[6]) * jj +
+                 Wide(p[7]) * w0 - first;
+    return ceilDiv(bound, bankUnit / unit);
+  }
+};
+struct Verification {
+  int n, bins;
+  Int w, L, goal;
+  vector<Rule> rr;
+  Census cs;
+  vector<vector<Range>> rootAvoid;
+  Int cells = 0, roots = 0, tested = 0, worst = unit;
+  Verification(int nn, int bins, Int g)
+      : n(nn), bins(bins), w(choose2(n)), L(n * choose3(n / 2)), goal(g),
+        cs(census(n)), rootAvoid(readTables(n)) {
+    ifstream f("long-bounds.txt");
+    while (true) {
+      Rule r;
+      if (!(f >> r.lo >> r.hi))
+        break;
+      for (auto &v : r.p)
+        if (!(f >> v))
+          throw logic_error("bank row");
+      r.prepare(cs);
+      rr.push_back(r);
+    }
+  }
+  Int H(Int m) const { return m * (n - 6 + 3 * (n / 2 - 2)) - w * (n / 2 - 3); }
+  Int dcap(Int m) const { return ((n - 9) / 6) * w + min(w, 3 * (w - m) / 2); }
+  // D is the number of discarded labels. X = 10D + 10F. These
+  // restrictions discard only empty intersections with the feasible region.
+  bool clip(Range m, Range &d, Range &x) const {
+    Int hl = H(m.lo), hh = H(m.hi);
+    d.hi = min({d.hi, dcap(m.lo), floorDiv(x.hi - ceilDiv(hl, 10), 10),
+                floorDiv(2 * x.hi - hl, 11)});
+    d.lo = max({Int(0), d.lo, ceilDiv(x.lo - hh, 10)});
+    if (d.lo > d.hi)
+      return false;
+    x.lo =
+        max(x.lo, 10 * d.lo + max(ceilDiv(hl, 10), ceilDiv(hl - 9 * d.lo, 2)));
+    x.hi = min(x.hi, 10 * d.hi + hh);
+    return x.lo <= x.hi;
+  }
+  Int margin(Model &model, Int m, Range d, Range x) {
+    roots++;
+    Int p = model.shortAvoidance(m, d, x).lo;
+    Int value = -unit;
+    for (size_t i = 0; i < rr.size(); i++)
+      if (rr[i].lo <= m && m <= rr[i].hi) {
+        Int bound = p - rr[i].longUpper(model, m, d, x);
+        if (bound > value) {
+          value = bound;
+        }
+      }
+    if (value >= goal) {
+      worst = min(worst, value);
+    }
+    return value;
+  }
+  // With cached exterior bounds, subdivide the root parameters. A failed
+  // exact test asks cover() to tighten the exterior table on a smaller box.
+  bool checkRoot(Model &model, Int m, Range d, Range x) {
+    if (!clip({m, m}, d, x))
+      return true;
+    if (margin(model, m, d, x) >= goal) {
+      tested++;
+      return true;
+    }
+    Int a = (d.lo + d.hi) / 2;
+    Range midD = {a, a}, midX = x;
+    if (clip({m, m}, midD, midX)) {
+      Int b = (midX.lo + midX.hi) / 2;
+      if (margin(model, m, midD, {b, b}) < goal)
+        return false;
+    }
+    if (x.lo == x.hi && d.lo == d.hi)
+      return false;
+    if ((d.hi - d.lo) * 12 > x.hi - x.lo && d.lo < d.hi)
+      return checkRoot(model, m, {d.lo, a}, x) &&
+             checkRoot(model, m, {a + 1, d.hi}, x);
+    Int b = (x.lo + x.hi) / 2;
+    return checkRoot(model, m, d, {x.lo, b}) &&
+           checkRoot(model, m, d, {b + 1, x.hi});
+  }
+  bool cover(Range m, Range d, Range x, int depth = 0) {
+    if (!clip(m, d, x))
+      return true;
+    Range f = {max({Int(0), x.lo - 10 * d.hi, ceilDiv(H(m.lo), 10),
+                    ceilDiv(H(m.lo) - 9 * d.hi, 2)}),
+               min(x.hi - 10 * d.lo, H(m.hi))};
+    cells++;
+    // Release cached surfaces before recursing.
+    {
+      Model model(n, m, d, x, f, bins, rootAvoid, cs);
+      Int mid = (m.lo + m.hi) / 2;
+      bool ok = checkRoot(model, mid, d, x);
+      for (Int j = m.lo; ok && j <= m.hi; j++)
+        if (j != mid)
+          ok = checkRoot(model, j, d, x);
+      if (ok)
+        return true;
+    }
+    if (m.lo == m.hi && d.lo == d.hi && x.lo == x.hi) {
+      cerr << "uncovered " << m.lo << ' ' << d.lo << ' ' << x.lo << " depth "
+           << depth << '\n';
+      return false;
+    }
+    Int sm = (m.hi - m.lo) * 100, sd = (d.hi - d.lo) * 6, sx = x.hi - x.lo;
+    if (sm >= max(sd, sx)) {
+      Int b = (m.lo + m.hi) / 2;
+      return cover({m.lo, b}, d, x, depth + 1) &&
+             cover({b + 1, m.hi}, d, x, depth + 1);
+    }
+    if (sd >= sx) {
+      Int b = (d.lo + d.hi) / 2;
+      return cover(m, {d.lo, b}, x, depth + 1) &&
+             cover(m, {b + 1, d.hi}, x, depth + 1);
+    }
+    Int b = (x.lo + x.hi) / 2;
+    return cover(m, d, {x.lo, b}, depth + 1) &&
+           cover(m, d, {b + 1, x.hi}, depth + 1);
+  }
+};
+int main() {
+  constexpr int lo = 532, hi = 1596, bins = 24;
+  constexpr Int goal = 10000000;
+  Verification T(57, bins, goal);
+  set<pair<int, int>> ranges;
+  for (auto &r : T.rr)
+    if (r.hi >= lo && r.lo <= hi)
+      ranges.insert({max(lo, r.lo), min(hi, r.hi)});
+  int last = lo - 1;
+  for (auto [a, b] : ranges) {
+    if (a != last + 1)
+      throw logic_error("missing parameter range");
+    last = b;
+    Int d = T.dcap(a);
+    if (!T.cover({a, b}, {0, d}, {0, 10 * d + T.H(b)}))
+      return 1;
+    cout << "certified " << a << ' ' << b << " models " << T.cells
+         << " root boxes " << T.tested << " root tests " << T.roots << " lower "
+         << T.worst << " in units 1e-12\n"
+         << flush;
+  }
+  if (last != hi)
+    throw logic_error("missing last range");
+}

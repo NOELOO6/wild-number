@@ -1,0 +1,219 @@
+"""Replay the K57 forest sieve and its quadratic long-component certificates."""
+from fractions import Fraction
+from functools import cache
+from math import ceil, comb, floor
+from pathlib import Path
+import gzip
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+
+from component_profiles import ABSORPTION, SETTINGS, charts, grouped
+from small_components import distinct_interval
+
+HERE = Path(__file__).resolve().parent
+UNIT = 10**12
+COEFFICIENT_UNIT = 10**18
+QUADRATIC_UNIT = 10**7
+
+
+@cache
+def table(n, lo, hi, q):
+    labels = comb(n, 2)
+    low = distinct_interval(n, 1, n, labels, lo, q)[0]
+    high = distinct_interval(n, 1, n, labels, hi, q)[1]
+    rows = []
+    for line in Path(f"root-{q}.txt").read_text().splitlines():
+        count, lower, upper = map(int, line.split())
+        if low <= count <= high and lower <= upper:
+            rows.append((count, Fraction(lower, 10**8), Fraction(upper, 10**8)))
+    return rows
+
+
+@cache
+def upper(n, lo, hi, q):
+    return max(row[2] for row in table(n, lo, hi, q))
+
+
+def quadratic_max(j, total, alpha, beta):
+    """Maximize on integer hazard counts for a component of j triple blocks."""
+    best = 0
+    exterior = total - j
+    for h in range(j + 1):
+        for z in range(comb(exterior, 2) + 1):
+            for cross in range((j - h) * exterior + 1):
+                value = (alpha[0]*h + alpha[1]*z + alpha[2]*cross
+                         - beta[0]*h*(h-1) - beta[1]*z*h - beta[2]*z*(z-1)
+                         - beta[3]*cross*h - beta[4]*cross*z - beta[5]*cross*(cross-1))
+                limit = comb(j - h, 2)
+                linear = alpha[3] + beta[9] - beta[6]*h - beta[7]*z - beta[8]*cross
+                # The last coordinate is a concave quadratic on [0, limit].
+                if linear <= 0:
+                    y = 0
+                elif beta[9] == 0:
+                    y = limit
+                else:
+                    y = min(limit, (linear + beta[9]) // (2 * beta[9]))
+                best = max(best, value + y*linear - beta[9]*y*y)
+    return best
+
+
+def upper_line(points, mean):
+    """Fit trial slopes, then enforce the upper intercept at every table entry."""
+    x0, _, y0 = points[0]
+    x1, _, y1 = points[-1]
+    secant = (y1-y0)/(x1-x0) if x1 > x0 else 0
+    sx = sum(p[0] for p in points)/len(points)
+    sy = sum(float(p[2]) for p in points)/len(points)
+    variance = sum((p[0]-sx)**2 for p in points)
+    regression = sum((p[0]-sx)*(float(p[2])-sy) for p in points)/variance if variance else 0
+    trials = {round(UNIT * float(s) * factor)
+              for s in (secant, regression) for factor in (.65, .8, 1, 1.15, 1.35)}
+    candidates = []
+    for trial in trials | {0}:
+        slope = Fraction(trial, UNIT)
+        candidates.append((max(y - slope*i for i, _, y in points), slope))
+    return min(candidates, key=lambda line: line[0] + line[1]*mean)
+
+
+def price(n, mode, weights, proposed):
+    """Bound the summed marked-component cost by pricing each matching individually."""
+    target, rows, closures = charts(n, mode)
+    prices = list(map(Fraction, proposed))
+    if len(prices) != len(target) or any(p > 0 for p in prices[-closures:]):
+        raise ValueError("invalid closure prices")
+    costs = [sum((weights.get(key, 0)*value for key, value in chart.items()), Fraction(0))
+             for _, chart in rows]
+    prices[0] = max(cost - sum(x*y for x, y in zip(row[1:], prices[1:]))
+                    for cost, (row, _) in zip(costs, rows))
+    value = sum(x*y for x, y in zip(prices, target))
+    if value < 0 or any(sum(x*y for x, y in zip(row, prices)) < cost
+                        for (row, _), cost in zip(rows, costs)):
+        raise ValueError("individual matching exceeds its price")
+    return value
+
+
+def triple_moments(n, m, j, probability, chart):
+    """Total rates with one prescribed forbidden triple inside or outside the component."""
+    labels = comb(n, 2)
+    inside = outside = Fraction(0)
+    for (_, root_edge, inner_edge), values in chart.items():
+        if root_edge and inner_edge:
+            count = labels
+        elif root_edge or inner_edge:
+            count = 3*m - labels
+        else:
+            count = (n-6)*m + labels
+        inside += probability * count * values.get((j, 1), 0)
+        outside += probability * count * values.get((j, 0), 0)
+    return inside, outside
+
+
+def coefficients(n, lo, hi, proposal, dual):
+    t = n//3
+    mid = (lo + hi)//2
+    if n % 6 != 3 or set(proposal) != set(map(str, range(3, t//2 + 1))):
+        raise ValueError("incomplete component sizes")
+
+    p = [Fraction(1)]
+    for i in range(4):
+        p.append(p[-1] * Fraction(t-i, comb(n-3*i, 3)))
+    _, unmarked = grouped(n, (0,))
+    mass = {j: n*v for (j, _), v in next(iter(unmarked.values())).items()}
+    _, triple = grouped(n, (0, 1))
+    _, six = grouped(n, (0, 1, 1))
+    weights = {key: {} for key in SETTINGS}
+    raw_first = [Fraction(0)]*8
+    baseline = [Fraction(0), Fraction(0)]
+
+    for j, mass_j in sorted(mass.items()):
+        q = n - 3*j
+        rule = proposal[str(j)]
+        alpha, beta, slopes = (rule[key] for key in ("alphaI", "betaI", "slopeI"))
+        if (len(alpha), len(beta), len(slopes)) != (4, 10, 4):
+            raise ValueError("incorrect quadratic dimensions")
+        if (any(a < 0 or a > QUADRATIC_UNIT for a in alpha) or min(beta) < 0
+                or max(slopes) > 0):
+            raise ValueError("incorrect quadratic signs")
+        denominator = max(QUADRATIC_UNIT, quadratic_max(j, t, alpha, beta))
+        _, exterior = triple_moments(n, mid, j, p[1], triple)
+        intercept, upper_slope = upper_line(table(n, lo, hi, q), exterior*comb(q-1, 2)/mass_j)
+
+        # Location 0 is an inner rooted triple. Locations 1, 2 and 3 describe
+        # a marked six-set with zero, one or two blocks inside the component.
+        for a in range(4):
+            remaining = q if a == 0 else q - 3*(3-a)
+            weight = Fraction(alpha[a], denominator)
+            slope = Fraction(slopes[a], UNIT)
+            lower = min(floor((weight*p_lo - slope*i)*UNIT)
+                        for i, p_lo, _ in table(n, lo, hi, remaining))
+            constant = Fraction(lower, UNIT)
+            if constant < 0:
+                raise ValueError("negative first-moment constant")
+            if a == 0:
+                # Baseline is affine in m. Evaluate at 0 and 1 for its coefficients.
+                for m in (0, 1):
+                    inside, outside = triple_moments(n, m, j, p[1], triple)
+                    baseline[m] += mass_j*intercept + upper_slope*outside*comb(q-1, 2)
+                    baseline[m] -= inside*constant
+                weights["HH"][j, 1, 0, 1] = -slope*comb(q-1, 2)
+            else:
+                for root in (0, 1):
+                    for inner in range(4):
+                        rate = sum(v for (size, mask), v in six.get((0, root, inner), {}).items()
+                                   if size == j and mask.bit_count() == a-1)
+                        raw_first[4*root + inner] += constant*rate
+                weights["J"][j, a-1, 0, 3-a] = constant
+                weights["badJ"][j, a-1, 0, 3-a] = constant
+                weights["JH"][j, a-1, 0, 4-a] = -slope*comb(remaining-1, 2)
+
+            for b in range(a + 1):
+                charge = Fraction(beta[a*(a+1)//2+b], denominator)
+                if a == 0:
+                    weights["HH"][j, 1, 1, 0] = charge*upper(n, lo, hi, q)
+                elif b == 0:
+                    weights["JH"][j, a-1, 1, 3-a] = charge*upper(n, lo, hi, remaining)
+                else:
+                    for mode, planted in (("W", 3), ("JJ", 4)):
+                        for outside in range(min(planted, q//3) + 1):
+                            value = charge*upper(n, lo, hi, q-3*outside)/(1 + (a != b))
+                            weights[mode][j, a-1, b-1, outside] = value
+                            weights[mode][j, b-1, a-1, outside] = value
+
+    result = [ceil(baseline[0]*COEFFICIENT_UNIT), ceil((baseline[1]-baseline[0])*COEFFICIENT_UNIT)]
+    factors = {"J": 10*p[2], "badJ": p[2], "HH": p[2], "JH": 10*p[3], "JJ": 100*p[4], "W": p[3]}
+    for mode, factor in factors.items():
+        result.append(ceil(price(n, mode, weights[mode], dual[mode])*factor*COEFFICIENT_UNIT))
+    result.extend(floor(value*10*p[2]*COEFFICIENT_UNIT) for value in raw_first)
+    return result
+
+
+def replay():
+    n = 57
+    cxx = os.environ.get("CXX", "c++")
+    flags = ["-O3", "-Wall", "-Wextra", "-fsanitize=undefined", "-fno-sanitize-recover=all"]
+    with tempfile.TemporaryDirectory() as directory:
+        # Keep generated tables and executable files outside the source tree.
+        os.chdir(directory)
+        subprocess.run([cxx, "-std=c++17", *flags, str(ABSORPTION/"avoidance.cpp"), "-o", "avoidance"],
+                       check=True)
+        for q in range(3, n+1, 3):
+            with Path(f"root-{q}.txt").open("w") as out:
+                subprocess.run(["./avoidance", str(n), "1", str(q), "--incidence"], stdout=out, check=True)
+        shutil.copyfile(HERE/"region-prices.txt", "region-prices.txt")
+        with gzip.open(HERE/"component-prices.json.gz", "rt") as certificate:
+            rules = json.load(certificate)
+        with Path("long-bounds.txt").open("w") as out:
+            for rule in rules:
+                lo, hi = rule["lo"], rule["hi"]
+                values = coefficients(n, lo, hi, rule["rules"], rule["dual"])
+                print(lo, hi, *values, file=out)
+        print(f"Checked {len(rules)} long-component price systems.", flush=True)
+        subprocess.run([cxx, "-std=c++20", *flags, str(HERE/"check.cpp"), "-o", "check"], check=True)
+        subprocess.run(["./check"], check=True)
+
+
+if __name__ == "__main__":
+    replay()

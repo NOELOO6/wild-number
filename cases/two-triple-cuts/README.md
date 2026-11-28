@@ -1,5 +1,7 @@
 # Simultaneous two-triple cuts at K75
 
+A forest sieve and a conditional count of long components prove **38 wild edges on K57 and K58**, completing the range from K53 onward. [K57 and K58 proof](forest-sieve.md)
+
 The same method, with a common subdivision loss across three moments, proves **42 wild edges on K63 and K64**. [K63 proof](subdivision-loss.md)
 
 Every minimum proper coloring of K75 and K76 has wild number **50**. At least **1,500 per million** partitions of the 75 ordinary vertices into triples connect every color when a tree is drawn on each triple. A refinement at K69 and K70 extends the settled interval down to K65. [K69 and K70](remaining-regions.md) [K71](../absorption/) · [K73 and K74](../absorption/conditioned.md) · [Uniform Lean theorem](../sieve/AllLarge.lean)
