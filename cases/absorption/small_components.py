@@ -1,5 +1,6 @@
 """Exact absorption bounds with a prescribed singleton or pair. Python 3.10+, C++17."""
 from collections import defaultdict
+from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
 from math import comb
@@ -80,6 +81,41 @@ def avoidance_table(executable, n, roots, q, incidence=False):
         assert i == len(table)
         table.append((low, high))
     return table
+
+
+@dataclass(frozen=True)
+class Bounds:
+    vmin: int
+    vmax: int
+    bottom: Fraction
+    top: Fraction
+    max_lower: Fraction
+    lower_slope: Fraction
+    lower_intercept: Fraction
+    upper_slope: Fraction
+    upper_intercept: Fraction
+
+    def lower_mean(self, upper_v):
+        return max(self.bottom, self.lower_intercept+self.lower_slope*min(self.vmax, upper_v))
+
+    def upper_mean(self, lower_v):
+        return min(self.top, self.upper_intercept+self.upper_slope*max(self.vmin, lower_v))
+
+
+def table_envelope(data, left, right):
+    rows = [(v, *data[v]) for v in range(left, min(right+1, len(data)))
+            if data[v][0] <= data[v][1]]
+    if not rows:
+        raise AssertionError((left, right))
+    v0, l0, h0 = rows[0]
+    v1, l1, h1 = rows[-1]
+    span = max(1, v1-v0)
+    dl, dh = min(0, l1-l0), min(0, h1-h0)
+    return Bounds(v0, v1, Fraction(min(l for _, l, _ in rows), SCALE),
+                  Fraction(max(h for _, _, h in rows), SCALE), Fraction(max(l for _, l, _ in rows), SCALE),
+                  Fraction(dl, span*SCALE), Fraction(min(span*l-dl*v for v, l, _ in rows), span*SCALE),
+                  Fraction(dh, span*SCALE), Fraction(max(span*h-dh*v for v, _, h in rows), span*SCALE))
+
 
 
 def estimate(n, executable, singleton=False):

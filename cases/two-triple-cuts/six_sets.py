@@ -1,5 +1,4 @@
 """A certificate for simultaneous closed six-sets in odd triple orders."""
-from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import cache
 from math import comb
@@ -12,7 +11,7 @@ import tempfile
 
 ABSORPTION = Path(__file__).resolve().parents[1] / "absorption"
 sys.path.insert(0, str(ABSORPTION))
-from small_components import avoidance_table, distinct_interval, SCALE
+from small_components import avoidance_table, distinct_interval, table_envelope, SCALE
 from check import completions, connected
 from singleton_cuts import partitions
 
@@ -32,22 +31,6 @@ def region_labels(n, q):
     most = n*comb(low, 3) + full*(comb(high, 3)-comb(low, 3))
     most += comb(low+rem, 3)-comb(low, 3)
     return least, most
-
-
-@dataclass(frozen=True)
-class Bounds:
-    vmin: int
-    vmax: int
-    bottom: F
-    top: F
-    max_lower: F
-    lower_slope: F
-    lower_intercept: F
-    upper_slope: F
-    upper_intercept: F
-
-    def upper_mean(self, lower_v):
-        return min(self.top, self.upper_intercept+self.upper_slope*max(self.vmin, lower_v))
 
 
 def checker(n, executable, target):
@@ -71,19 +54,7 @@ def checker(n, executable, target):
 
     @cache
     def envelope(q, left, right):
-        data = tables[q]
-        rows = [(v, *data[v]) for v in range(left, min(right+1, len(data)))
-                if data[v][0] <= data[v][1]]
-        if not rows:
-            raise AssertionError((q, left, right))
-        v0, l0, h0 = rows[0]
-        v1, l1, h1 = rows[-1]
-        span = max(1, v1-v0)
-        dl, dh = min(0, l1-l0), min(0, h1-h0)
-        return Bounds(v0, v1, F(min(l for _, l, _ in rows), SCALE),
-                      F(max(h for _, _, h in rows), SCALE), F(max(l for _, l, _ in rows), SCALE),
-                      F(dl, span*SCALE), F(min(span*l-dl*v for v, l, _ in rows), span*SCALE),
-                      F(dh, span*SCALE), F(max(span*h-dh*v for v, _, h in rows), span*SCALE))
+        return table_envelope(tables[q], left, right)
 
     prob_one = F(10*partitions(t-2), partitions(t))
     prob_two = F(100*partitions(t-4), partitions(t))

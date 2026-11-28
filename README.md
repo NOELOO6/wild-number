@@ -21,6 +21,7 @@ Dawkins, Nappo, Tong, and Zimbizi conjecture that every proper edge coloring usi
 | K₃₀ | 20 | ✅ Solved in Lean | [End-to-end theorem](cases/k30/Exact30.lean) · [Counting proof and certificate](cases/k30/) |
 | K₃₆ | 24 | ✅ Solved in Lean | [End-to-end theorem and counting proof](cases/k36/) |
 | K₆ₘ for every m ≥ 5 | 4m | ✅ Solved in Lean | [Infinite-family theorem](cases/sieve/SixFamily.lean) · [First values](cases/sieve/#orders-divisible-by-six) |
+| K₄₁, K₄₉, K₅₀ | 28, 33, 33 | Proved by counting | [Marked components with a random reserved set](cases/absorption/marked-components.md) · [Lean matching signatures](cases/absorption/PlantedTriples.lean) |
 | K₄₇, K₅₃, K₇₃, K₇₄ | 32, 36, 49, 49 | Proved by counting | [Prescribed pair and singleton proofs](cases/absorption/conditioned.md) · [Exact checker](cases/absorption/small_components.py) · [Lean partition identities](cases/absorption/PartitionMoments.lean) |
 | K₅₅, K₅₆, K₆₁, K₆₂, K₆₇, K₆₈ | 37, 37, 41, 41, 45, 45 | Proved by counting | [Cuts at a prescribed singleton](cases/absorption/singleton.md) · [Lean endpoint criterion](cases/absorption/AbsorbEdge.lean) |
 | K₅₉, K₆₅, K₇₁ | 40, 44, 48 | Proved by counting | [Choosing the last wild edge](cases/absorption/) · [Lean graph repair](cases/absorption/AbsorbEdge.lean) · [Lean counts](cases/absorption/PairAbsorbNumbers.lean) |
@@ -42,7 +43,7 @@ Combining the original K6 and K12 results, the K18 theorem, the K24 counting pro
 
 Lean proves that every K30 coloring has at least 2,211,739,995,828,567 winning partitions into ten triples. Its finite checks use the native evaluator. [K30 counting proof and replay](cases/k30/)
 
-At K43–K44 and K49–K50, among other orders, the conjectured edge budget connects every color except possibly one, and that color has exactly two components if disconnected. [Counting proof and verified arithmetic](cases/one-extra/piece-moments/)
+At K43–K44, the conjectured edge budget connects every color except possibly one, and that color has exactly two components if disconnected. [Counting proof and verified arithmetic](cases/one-extra/piece-moments/)
 
 Every coloring from K15 through K82 admits a common exterior that leaves six to eight vertices to regroup within the conjectured budget. Whether one split works for every color remains open at the partial orders. [Reduction and checked examples](cases/one-extra/#the-remaining-six-to-eight-vertices)
 
