@@ -45,6 +45,8 @@ Combining the original K6 and K12 results, the K18 theorem, the K24 counting pro
 
 Lean proves that every K30 coloring has at least 2,211,739,995,828,567 winning partitions into ten triples. Its finite checks use the native evaluator. [K30 counting proof and replay](cases/k30/)
 
+At K51–K52, the conjectured 34 wild edges connect all colors except possibly one. If it fails, both of its components contain at least nine ordinary vertices from the odd-order layout. At K45–K46 and K39–K40 the corresponding bounds are two and four excess components across all colors. [Forest sieve and exact thresholds](cases/two-triple-cuts/near-long.md)
+
 At K43–K44, the conjectured edge budget connects every color except possibly one, and that color has exactly two components if disconnected. [Counting proof and verified arithmetic](cases/one-extra/piece-moments/)
 
 Every coloring from K15 through K82 admits a common exterior that leaves six to eight vertices to regroup within the conjectured budget. Whether one split works for every color remains open at the partial orders. [Reduction and checked examples](cases/one-extra/#the-remaining-six-to-eight-vertices)

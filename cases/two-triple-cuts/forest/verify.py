@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import argparse
 
 from component_profiles import ABSORPTION, SETTINGS, charts, grouped
 from small_components import distinct_interval
@@ -190,8 +191,7 @@ def coefficients(n, lo, hi, proposal, dual):
     return result
 
 
-def replay():
-    n = 57
+def replay(n):
     cxx = os.environ.get("CXX", "c++")
     flags = ["-O3", "-Wall", "-Wextra", "-fsanitize=undefined", "-fno-sanitize-recover=all"]
     with tempfile.TemporaryDirectory() as directory:
@@ -202,9 +202,15 @@ def replay():
         for q in range(3, n+1, 3):
             with Path(f"root-{q}.txt").open("w") as out:
                 subprocess.run(["./avoidance", str(n), "1", str(q), "--incidence"], stdout=out, check=True)
-        shutil.copyfile(HERE/"region-prices.txt", "region-prices.txt")
-        with gzip.open(HERE/"component-prices.json.gz", "rt") as certificate:
-            rules = json.load(certificate)
+        if n == 57:
+            shutil.copyfile(HERE/"region-prices.txt", "region-prices.txt")
+            with gzip.open(HERE/"component-prices.json.gz", "rt") as certificate:
+                rules = json.load(certificate)
+        else:
+            # The smaller orders need only the unconditional regional intervals.
+            Path("region-prices.txt").write_text("")
+            with gzip.open(HERE/"near-component-prices.json.gz", "rt") as certificate:
+                rules = json.load(certificate)[str(n)]
         with Path("long-bounds.txt").open("w") as out:
             for rule in rules:
                 lo, hi = rule["lo"], rule["hi"]
@@ -212,8 +218,10 @@ def replay():
                 print(lo, hi, *values, file=out)
         print(f"Checked {len(rules)} long-component price systems.", flush=True)
         subprocess.run([cxx, "-std=c++20", *flags, str(HERE/"check.cpp"), "-o", "check"], check=True)
-        subprocess.run(["./check"], check=True)
+        subprocess.run(["./check", str(n)], check=True)
 
 
 if __name__ == "__main__":
-    replay()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("order", type=int, choices=(39, 45, 51, 57), default=57, nargs="?")
+    replay(parser.parse_args().order)

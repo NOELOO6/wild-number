@@ -48,14 +48,14 @@ struct Rule {
   }
 };
 struct Verification {
-  int n, bins;
+  int n, bins, divisor;
   Int w, L, goal;
   vector<Rule> rr;
   Census cs;
   vector<vector<Range>> rootAvoid;
-  Int cells = 0, roots = 0, tested = 0, worst = unit;
-  Verification(int nn, int bins, Int g)
-      : n(nn), bins(bins), w(choose2(n)), L(n * choose3(n / 2)), goal(g),
+  Int cells = 0, roots = 0, tested = 0, worst = unit, shortWorst = unit;
+  Verification(int nn, int bins, Int g, int d)
+      : n(nn), bins(bins), divisor(d), w(choose2(n)), L(n * choose3(n / 2)), goal(g),
         cs(census(n)), rootAvoid(readTables(n)) {
     ifstream f("long-bounds.txt");
     while (true) {
@@ -91,12 +91,16 @@ struct Verification {
     Int value = -unit;
     for (size_t i = 0; i < rr.size(); i++)
       if (rr[i].lo <= m && m <= rr[i].hi) {
-        Int bound = p - rr[i].longUpper(model, m, d, x);
+        Int bound = p - ceilDiv(rr[i].longUpper(model, m, d, x), divisor);
         if (bound > value) {
           value = bound;
         }
       }
+    const Int shortGoal = n == 39 ? 4 : n == 45 ? 5 : n == 51 ? 7 : 0;
+    if (p < shortGoal * (unit / 100))
+      return -unit;
     if (value >= goal) {
+      shortWorst = min(shortWorst, p);
       worst = min(worst, value);
     }
     return value;
@@ -165,10 +169,18 @@ struct Verification {
            cover(m, d, {b + 1, x.hi}, depth + 1);
   }
 };
-int main() {
-  constexpr int lo = 532, hi = 1596, bins = 24;
-  constexpr Int goal = 10000000;
-  Verification T(57, bins, goal);
+int main(int argc, char **argv) {
+  int n = 57, divisor = 1;
+  if (argc == 2) {
+    n = stoi(argv[1]);
+    if (n == 39) divisor = 5;
+    else if (n == 45) divisor = 3;
+    else if (n == 51) divisor = 2;
+    else if (n != 57) throw logic_error("unsupported order");
+  } else if (argc != 1) throw logic_error("supply one graph order");
+  const int lo = (choose2(n) + 2) / 3, hi = choose2(n), bins = n == 57 ? 24 : 14;
+  const Int goal = n == 57 ? unit / 100000 : unit / 1000;
+  Verification T(n, bins, goal, divisor);
   set<pair<int, int>> ranges;
   for (auto &r : T.rr)
     if (r.hi >= lo && r.lo <= hi)
@@ -183,7 +195,7 @@ int main() {
       return 1;
     cout << "certified " << a << ' ' << b << " models " << T.cells
          << " root boxes " << T.tested << " root tests " << T.roots << " lower "
-         << T.worst << " in units 1e-12\n"
+         << T.worst << " short-free " << T.shortWorst << " in units 1e-12\n"
          << flush;
   }
   if (last != hi)
