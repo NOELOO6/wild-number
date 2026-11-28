@@ -63,11 +63,11 @@ def checker(n, executable, target):
                  * completions(1-a, t-j))
         shape_mass.append((j, a, (3*j-a)//2, F(count, den)))
     qs = {n, n-9, n-12, n-15, n-18, *(n-3*j for j, *_ in shape_mass)}
-    refined = n == 69
+    refined = n in (63, 69)
     if refined:
         from remaining_regions import RemainingRegions
         qs.update(range(3, n, 3))
-    tables = {q: avoidance_table(executable, n, 1, q) for q in qs}
+    tables = {q: avoidance_table(executable, n, 1, q, incidence=n == 63) for q in qs}
 
     @cache
     def envelope(q, left, right):
@@ -147,19 +147,27 @@ def checker(n, executable, target):
             if refined:
                 shared = 2*shared_max/comb(n-13, 2)*bounds[n-15].top
                 B = min(B, extra.third_bound(left, right, pairs, most_pairs, prob_two, shared))
-                long_credit = extra.long_credit(left, right)
-            # Every nonnegative integer slope index is valid. Select the best
-            # neighboring integers for these bounds, using the exact ratio.
-            if A:
-                y = 1+B//A
-                credit = ((2*y+1)*A-B)/((y+1)*(y+2))
+                if n == 69:
+                    long_credit = extra.long_credit(left, right)
+            cost = min(labeled_charge-prob_one*six.bottom*(labels-right),
+                       right*prob_one*six.top)
+            if n == 63:
+                from subdivision_loss import certify
+                accepted, margin = certify(n, target, base, cost, labels, H, m*labels-meet,
+                                           left, right, pairs, max_neighbors, most_pairs,
+                                           lower_avoid, B, prob_one, prob_two, bounds, extra)
             else:
-                credit = 0
-            unique_hits = max(F(H, 5), H-9*(labels-left))
-            six_cost = min(labeled_charge-prob_one*six.bottom*(labels-right),
-                           right*prob_one*six.top) - prob_one*six.bottom*unique_hits/20
-            margin = base-six_cost+credit+long_credit
-            if margin >= target:
+                # Choose an integer chord for these moment bounds.
+                if A:
+                    y = 1+B//A
+                    credit = ((2*y+1)*A-B)/((y+1)*(y+2))
+                else:
+                    credit = 0
+                unique_hits = max(F(H, 5), H-9*(labels-left))
+                six_cost = cost-prob_one*six.bottom*unique_hits/20
+                margin = base-six_cost+credit+long_credit
+                accepted = margin >= target
+            if accepted:
                 checked += 1
                 least = min(least, margin)
             elif left < right:

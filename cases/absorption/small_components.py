@@ -71,8 +71,9 @@ def distinct_interval(n, roots, u, w, m, q):
             min(comb(q, 3), high, m-(w-high+2)//3))
 
 
-def avoidance_table(executable, n, roots, q):
-    output = subprocess.check_output([executable, str(n), str(roots), str(q)], text=True)
+def avoidance_table(executable, n, roots, q, incidence=False):
+    options = ["--incidence"] if incidence else []
+    output = subprocess.check_output([executable, str(n), str(roots), str(q), *options], text=True)
     table = []
     for line in output.splitlines():
         i, low, high = map(int, line.split())

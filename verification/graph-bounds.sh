@@ -154,7 +154,7 @@ check_contractions() {
     "$lean" --root="$root" -j1 -s 8192 -o "$build/PaletteCompletion.olean" "$root/cases/k16/perfect-redraw/PaletteCompletion.lean"
     "$lean" --root="$root" -j1 -s 8192 -o "$build/DisjointSixCredit.olean" "$root/cases/two-triple-cuts/DisjointSixCredit.lean"
     "$lean" --root="$root" -j1 -s 8192 -o "$build/CommonSixes.olean" "$root/cases/two-triple-cuts/CommonSixes.lean"
-    for name in AbsorbEdge PairAbsorbNumbers PartitionMoments; do
+    for name in AbsorbEdge PairAbsorbNumbers PartitionMoments PairIncidence; do
         "$lean" --root="$root" -j1 -s 8192 -o "$build/$name.olean" "$root/cases/absorption/$name.lean"
     done
 }
