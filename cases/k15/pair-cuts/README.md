@@ -8,7 +8,9 @@ Two triples can be prescribed on any seven-point set containing the root and at 
 
 On every such seven-point set, at least two splits can connect any two prescribed colors while clearing every ordinary cut. Three prescribed colors can be connected if the seven contains at least one of their root mates. [Two-color bound](two-prescribed.md#two-prescribed-colors-on-the-same-seven-points)
 
-Any five colors can be named in advance. At least six layouts clear every ordinary cut and connect all five, with the root partners of the same four named colors in two triples. [Five-color construction](five-prescribed.md)
+Any six colors can be named in advance. At least six layouts clear every ordinary cut and connect all six, with at least four named root partners in the two starting triples. [Six-color construction](six-prescribed.md)
+
+With five prescribed colors the four partners can be fixed across layouts. At least six layouts clear every ordinary cut and connect all five, with the root partners of the same four named colors in two triples. [Five-color construction](five-prescribed.md)
 
 There is also a sufficient condition for the full conjecture. Complete the coloring to a one-factorization of K₁₆ by joining each vertex to the new root in its missing color. If at least **76 of the 105** unordered pairs of colors have union consisting of four 4-cycles, at least **105** of the partitions connect every color. Such K₁₅ colorings have wild number ten. On K₁₆ the same conclusion holds with any singleton root, since this particular cycle type is independent of the root. A second sufficient condition only inspects the cycle through the chosen root. If at least **92 of the 105** pairs have root cycle length four, at least **1,387** partitions connect every color. The other cycles may have any lengths. This applies to K₁₅ at its added root and to K₁₆ if some root qualifies. The unconditional interval at both orders is still 10–11.
 
