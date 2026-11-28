@@ -1,5 +1,7 @@
 # Clearing the two-triple cuts on fifteen vertices
 
+At least 875 seven-point starts admit a layout in which every root cut is clear and every remaining two-triple cut passes through the same starting triple. Each failed color has components of sizes six and nine on K15. [One-sided cut construction](one-sided.md)
+
 In every minimum proper coloring of K₁₅, at least **390,724** of the **1,401,400** unordered partitions into five triples have an edge of every color leaving each union of two triples. At least **27,810** clear all these cuts and connect at least fourteen colors. In the latter partitions, any remaining disconnected color has exactly two components, one of which is a single triple. Each partition uses ten wild edges, two within each triple.
 
 Fixing any one triple in advance still leaves at least **844** partitions clearing every ordinary two-triple cut. The bound rises to 1,521, 2,204 or 2,892 when one, two or three colors close the prescribed triple with the root. [Prescribed-triple proof](prescribed.md)
