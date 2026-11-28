@@ -25,3 +25,23 @@ The extra weights follow by distributing the $k$ points of $S$ across the three 
 The forbidden family after the three exclusions has at most 40 triples. If it met every partition of $Y$, it would contain a minimal blocker from the nine-point catalogue, up to a relabeling. There are 89 entries of size at most 40. For each, Lean finds a row and a subset $S$ where the blocker's weight exceeds the sum of the last two columns. All triple weights are nonnegative, so containment is impossible. The matching and catalogue checks use Lean's native evaluator. The reduction of the coloring and the sum of the edge prices are the written argument above. [Nine-point catalogue and coverage proof](../endgame/) · [Lean exclusion check](NineOrdinary15.lean)
 
 From the repository root, `./verification/replay.sh k15` checks the matching prices and the catalogue exclusions after rebuilding the nine-point catalogue.
+
+## Protecting a prescribed color
+
+Fix a color $c$ in addition to the two starting triples $A,B$. Suppose neither $z\cup A$ nor $z\cup B$ is closed in $c$, and that at most one edge of $c$ goes between $A$ and $B$. Then some completion clears **every ordinary two-triple cut in every color and every root cut in $c$**. In particular $c$ connects all five triples. This assertion allows the completion to depend on $c$.
+
+To prove it, add the exterior triples closed with the root in $c$ to the ordinary marks. Seven nonnegative weight rules bound the resulting forbidden family. They use the five vertex groups above. For each rule the designated color receives one extra fixed price. The finite certificate tests the ordinary bill for every matching with at most two edges in the seven points, and the bill including root cuts whenever the designated matching satisfies the additional hypotheses. Summing the prices counts each edge once and the extra price once.
+
+| Subset size | Weights for intersections of size 0, 1, 2, 3 | Total weight at most |
+| ---: | --- | ---: |
+| 0 | 1, 1, 1, 1 | 40 |
+| 3 | 3, 2, 0, 0 | 89 |
+| 1 | 0, 1, 0, 0 | 26 |
+| 4 | 0, 0, 2, 3 | 62 |
+| 1 | 1, 0, 0, 0 | 34 |
+| 3 | 0, 1, 2, 0 | 56 |
+| 4 | 1, 0, 2, 0 | 66 |
+
+The first row gives at most 40 forbidden triples. Every one of the 89 minimal blockers through size 40 has a subset violating one of the seven rows, so an exterior partition survives. The arithmetic and catalogue exclusions use the Lean native evaluator. [Matching prices and blocker checks](ProtectedCuts15.lean)
+
+For every specified color, **at least six of the ten splits on every admissible seven-point set** can protect that color. If its root mate is outside the seven points, both starting triples automatically pass the root test. At most two ordinary edges of the color lie in the seven. When there are two, exactly four splits separate both pairs across $A,B$. Choose one endpoint of each pair and one of the two remaining points for the first triple, then identify complementary choices. If the root mate is inside the seven, there is at most one other internal edge. At most one split puts its endpoints together with the root mate. All the other splits satisfy the test.
