@@ -1,5 +1,7 @@
 # Choosing the last wild edge after the triples are drawn
 
+A reserved pair and a choice of final endpoint give **K35 = 24** even when an easy color excludes two free triples. [Proof and exact checker](two-block-sources.md)
+
 Choosing the reserved set uniformly proves **K41 = 28** and **K49 and K50 = 33**. The proof counts components with one and two forbidden triples prescribed. [Matching moments and verification](marked-components.md)
 
 Every minimum proper coloring of **K59, K65 and K71** has wild number **40, 44 and 48**, respectively. The construction works for **any prescribed pair of ordinary vertices**. Set aside that pair, partition all remaining vertices into triples and draw a tree in each block. The last wild edge joins the pair to a triple chosen after inspecting the coloring. The same upper bounds transfer to K60, K66 and K72. [Graph lower bound and even-order transfer](../../verification/exact/UniversalLower.lean)

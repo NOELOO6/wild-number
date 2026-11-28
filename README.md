@@ -19,6 +19,7 @@ Dawkins, Nappo, Tong, and Zimbizi conjecture that every proper edge coloring usi
 | K₂₁, K₂₂ | 14 | Partial | 14–15 · [Graph bounds](cases/one-extra/) · [Exact cyclic cases](cases/k21/) |
 | K₂₄ | 16 | Proved by counting | [Proof and exact rational certificate](cases/k24/) · [Lean certificate](cases/k24/CutPrices24.lean) |
 | K₃₀ | 20 | ✅ Solved in Lean | [End-to-end theorem](cases/k30/Exact30.lean) · [Counting proof and certificate](cases/k30/) |
+| K₃₅ | 24 | Proved by counting | [Repair with one or two excluded triples](cases/absorption/two-block-sources.md) · [Lean endpoint alternatives](cases/absorption/ExcludedPairs.lean) |
 | K₃₆ | 24 | ✅ Solved in Lean | [End-to-end theorem and counting proof](cases/k36/) |
 | K₆ₘ for every m ≥ 5 | 4m | ✅ Solved in Lean | [Infinite-family theorem](cases/sieve/SixFamily.lean) · [First values](cases/sieve/#orders-divisible-by-six) |
 | K₄₁, K₄₉, K₅₀ | 28, 33, 33 | Proved by counting | [Marked components with a random reserved set](cases/absorption/marked-components.md) · [Lean matching signatures](cases/absorption/PlantedTriples.lean) |

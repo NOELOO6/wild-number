@@ -11,9 +11,10 @@ import os
 import subprocess
 import tempfile
 
-from small_components import avoidance_table, distinct_interval, table_envelope
+from small_components import SCALE, avoidance_table, distinct_interval, table_envelope
 from check import completions, connected
 from singleton_cuts import covered_masses
+from small_source import census, covered_singles, interference, pair_cell_sizes
 
 
 @cache
@@ -113,11 +114,14 @@ def component_counts(n, planted, special, groups):
         used = [g for i, g in enumerate(groups) if mask >> i & 1]
         sides.append(Side(mask, tuple(g.ends for g in used), sum(g.flags for g in used),
                           sum(g.planted for g in used)))
+    easy_sizes = (1, 2) if n == 35 else ((1,) if size == 1 else ())
     result = defaultdict(F)
     for side in sides:
         outside = total_ends-sum(side.ends)
         for j in range(1, t//2+1):
-            if j == 1 and (side.flags == 1 or (size == 1 and side.flags == 2)):
+            if j == 1 and side.flags == 1:
+                continue
+            if j in easy_sizes and side.flags == 2+(size+j)%2:
                 continue
             take = j-side.planted
             if 0 <= take <= free:
@@ -125,11 +129,11 @@ def component_counts(n, planted, special, groups):
                         * completions(outside, free-take))
                 result[j, side.planted] += F(ways*(2 if special else 1),
                                               denominator*(1+(2*j == t)))
-    if size == 1 and not special:
+    for easy_size in (() if special else easy_sizes):
         for easy in sides:
-            if easy.flags != 2 or easy.planted > 1:
+            if easy.flags != 2+(size+easy_size)%2 or easy.planted > easy_size:
                 continue
-            take = 1-easy.planted
+            take = easy_size-easy.planted
             count = comb(free, take)*connected(take, easy.ends, True)
             if not count:
                 continue
@@ -137,15 +141,16 @@ def component_counts(n, planted, special, groups):
                 if side.mask & easy.mask:
                     continue
                 outside = total_ends-sum(easy.ends)-sum(side.ends)
-                for j in range(1, (t-1)//2+1):
+                remaining = t-easy_size
+                for j in range(1, remaining//2+1):
                     if j == 1 and side.flags == 1:
                         continue
                     other = j-side.planted
                     if 0 <= other <= free-take:
                         ways = (count*comb(free-take, other)*connected(other, side.ends, True)
                                 * completions(outside, free-take-other))
-                        result[1+j, easy.planted+side.planted] += F(ways,
-                            denominator*(1+(2*j == t-1)))
+                        result[easy_size+j, easy.planted+side.planted] += F(
+                            ways, denominator*(1+(2*j == remaining)))
     return dict(result)
 
 
@@ -197,10 +202,10 @@ def two_inside(n, j, rows):
     return max(values)
 
 
-def estimate(n, executable):
+def estimate(n, executable, pair_rows=None):
     size, t, u = n % 3, n//3, 3*(n//3)
-    if n not in (41, 49):
-        raise ValueError("The certified orders are 41 and 49.")
+    if n not in (35, 41, 49):
+        raise ValueError("The certified orders are 35, 41 and 49.")
     labels = comb(n, 2)
     base = next(iter(profiles(n, 0).values()))
     first, second = profiles(n, 1), profiles(n, 2)
@@ -211,6 +216,13 @@ def estimate(n, executable):
     covers = [(q, mass*prod(min(F(1), F(3, 3*k-2)) for k in range(2, t-q//3)))
               for q, mass in covers]
     sizes = {u, *(u-3*j for j, *_ in shapes), *(q for q, _ in covers)}
+    if n == 35:
+        covers, all_excluded = covered_singles(n)
+        sizes.update(q for q, _ in covers)
+        sizes.update(q for cells in pair_cell_sizes for q in cells if q)
+        sizes.add(n)
+        if pair_rows is None:
+            raise ValueError("K35 needs the ordered-color-pair census.")
     tables = {q: avoidance_table(executable, n, 1, q, incidence=True) for q in sizes}
 
     @cache
@@ -219,8 +231,12 @@ def estimate(n, executable):
 
     worst = None
     for m in range((labels+2)//3, labels+1):
+        if n == 35 and tables[n][m][0] > tables[n][m][1]:
+            continue
         env = {q: bounds(q, *distinct_interval(n, 1, n, labels, m, q)) for q in sizes}
         full = env[u].lower_mean(F(m*comb(n-3, size), comb(n, size)))
+        if n == 35:
+            full = max(full, F(tables[n][m][0], SCALE))
         ordered = min(m*(m-1), m*(m+8)-F(9*m*m, n))
         charge = F(0)
         for j, mass, pair_bound in shapes:
@@ -245,6 +261,8 @@ def estimate(n, executable):
                 hit = max(hit, ((2*y+2)*inside-pairs)/((y+1)*(y+2)))
             charge -= bound.bottom*hit
         charge += sum(mass*env[q].top for q, mass in covers)
+        if n == 35:
+            charge += interference(n, pair_rows, env)
         margin = full-charge/2-all_excluded
         if worst is None or margin < worst[0]:
             worst = margin, m
@@ -253,7 +271,7 @@ def estimate(n, executable):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("orders", nargs="*", type=int, default=[41, 49])
+    parser.add_argument("orders", nargs="*", type=int, default=[35, 41, 49])
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         executable = Path(temp)/"avoidance"
@@ -261,8 +279,11 @@ def main():
                         "-fsanitize=undefined", "-fno-sanitize-recover=all",
                         str(Path(__file__).with_name("avoidance.cpp")), "-o", str(executable)],
                        check=True)
+        pair_rows = None
+        if 35 in args.orders:
+            pair_rows = census(temp)
         for n in args.orders:
-            margin, m = estimate(n, executable)
+            margin, m = estimate(n, executable, pair_rows)
             assert margin > 0
             print(f"K{n}: {int(margin*1_000_000)} repairable layouts per million, worst m={m}",
                   flush=True)

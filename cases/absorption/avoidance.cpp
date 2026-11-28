@@ -105,14 +105,17 @@ std::vector<Range> layer(I n, I roots, I q, I j,
         l = std::min(l, child[v].lo - slope * v);
         h = std::max(h, child[v].hi - slope * v);
       }
-    I den = (j + 1) * C2(q - 1);
+    // With q mod 3 vertices reserved, a specified triple is one of
+    // floor(q/3) free blocks with probability floor(q/3)/choose(q,3).
+    I den = (j+1)*C3(q), blocks = q/3;
     result[a] = {
-        scale - ceil_div(a * h + slope * (slope < 0 ? meanlo : meanhi), den),
-        scale - floor_div(a * l + slope * (slope < 0 ? meanhi : meanlo), den)};
+        scale - ceil_div(blocks*(a*h+slope*(slope < 0 ? meanlo : meanhi)), den),
+        scale - floor_div(blocks*(a*l+slope*(slope < 0 ? meanhi : meanlo)), den)};
   }
   return result;
 }
 std::vector<Range> avoidance(I n, I roots, I q, bool incidence) {
+  if (q < 3) return {{scale, scale}};
   std::vector<Range> best(cap(q, 3 * roots) + 1, {0, scale});
   // Each truncation starts at one. Odd and even depths supply independent
   // lower and upper bounds on the same avoidance probability.
@@ -136,7 +139,7 @@ int main(int argc, char **argv) {
     return 2;
   I n = std::stoll(argv[1]), r = std::stoll(argv[2]), q = std::stoll(argv[3]);
   if (n < 9 || n > 75 || n % 2 != 1 || r < 1 || r > 2 || q < 0 || q > n ||
-      q % 3 != 0)
+      (q % 3 != 0 && argc != 5))
     return 2;
   auto a = avoidance(n, r, q, argc == 5);
   for (std::size_t i = 0; i < a.size(); ++i)
