@@ -4,7 +4,7 @@ In every minimum proper coloring of K₁₅, at least **390,724** of the **1,401
 
 Fixing any one triple in advance still leaves at least **844** partitions clearing every ordinary two-triple cut. The bound rises to 1,521, 2,204 or 2,892 when one, two or three colors close the prescribed triple with the root. [Prescribed-triple proof](prescribed.md)
 
-Two triples can be prescribed on any seven-point set containing the root and at most two edges of each color. Each of its ten splits has two completions clearing all ordinary two-triple cuts, with no exterior triple in common. [Two prescribed triples](two-prescribed.md)
+Two triples can be prescribed on any seven-point set containing the root and at most two edges of each color. Each of its ten splits has at least three completions clearing all ordinary two-triple cuts, and a completion can avoid any two prescribed exterior triples. [Two prescribed triples](two-prescribed.md)
 
 Any five colors can be named in advance. At least six layouts clear every ordinary cut and connect all five, with the root partners of the same four named colors in two triples. [Five-color construction](five-prescribed.md)
 
