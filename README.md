@@ -65,6 +65,8 @@ Whenever an odd coloring has three equal teams and each color matches its home t
 
 The conjecture holds at every odd order when the color partners generate a solvable group. It also holds for reflection colorings of every finite odd group, including nonabelian groups. Binary vector-space translation colorings and all their one-vertex deletions also attain it. Lean checks explicit witnesses for the five-by-five plane at K25–K26 and the five-dimensional binary space at K31–K32. [Solvable partner groups](cases/group-colorings/solvable.md) · [Group constructions and proof by order](cases/group-colorings/)
 
+A counterexample at K15, K19, K21, K23, K25, K29, K31, K37 or K43 would have to generate the full alternating or symmetric group on the vertices. At every odd order, all other primitive partner groups are covered, including the projective action at K33. [Primitive group reduction and catalogue replay](cases/group-colorings/primitive/) · [K33 incidence proof](cases/k33/projective/)
+
 The standard round-robin coloring attains the conjectured value for every order n ≥ 3. [Uniform constructions in Lean](cases/regrouping/CyclicOrders.lean)
 
 ### Results from other sources
