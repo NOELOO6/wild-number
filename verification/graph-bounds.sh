@@ -414,7 +414,7 @@ case ${1:-bounds} in
     done
     "$lean" --root="$root" -o "$build/StarDraw.olean" "$root/cases/sieve/StarDraw.lean"
     "$lean" --root="$root" -o "$build/MatchingCuts.olean" "$root/cases/sieve/MatchingCuts.lean"
-    for name in Periodic RoundRobin Reflection CyclicOrders TwoGroups CommonHalf MergeColors SwapExamples HalfTrap Bounds21 BridgeSwitch PartnerSwitch GraphSwitch OddSwitch DetourCount ChoosePoints SwitchCases; do
+    for name in Periodic RoundRobin Reflection CyclicOrders TwoGroups CommonHalf MergeColors SwapExamples HalfTrap Bounds21 BridgeSwitch PartnerSwitch GraphSwitch OddSwitch DetourCount ChoosePoints SwitchCases OrdinaryTrap; do
       "$lean" --root="$root" -s 65536 -o "$build/$name.olean" "$root/cases/regrouping/$name.lean"
     done
     for name in SwitchFamily CycleFamilies CycleCertificates; do

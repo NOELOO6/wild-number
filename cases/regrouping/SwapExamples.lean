@@ -75,7 +75,7 @@ def swapRecord {n} [NeZero n] (g : Coloring n n) (t : List (List Nat))
   (∀ i j : Fin n, ∃ c,¬Connected (Adj (layoutEdges g (swapPoints i j t) c))) ∧
   (∀ c,Connected (Adj (layoutEdges g (swapPoints u v (swapPoints x y t)) c)))
 
-private theorem record_of_tests {n} [NeZero n] (g : Coloring n n) (t : List (List Nat))
+theorem record_of_tests {n} [NeZero n] (g : Coloring n n) (t : List (List Nat))
     (failed x y u v : Fin n)
     (initial : ∀ c, if c=failed then loses (layoutEdges g t c)=true else passes 0 (layoutEdges g t c)=true)
     (one : ∀ i j : Fin n, ∃ c, loses (layoutEdges g (swapPoints i j t) c)=true)

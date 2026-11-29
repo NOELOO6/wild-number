@@ -2,6 +2,8 @@
 
 At least 68,600 partitions clear every rooted cut and have at most one failed color. If it fails, it separates a singly closed six-set from the other nine vertices. Any three colors may be protected in advance, leaving at least 6,566 such partitions. [Palette bounds and proof](named-root.md)
 
+A single ordinary cut can defeat all 54 exchanges across it. In a checked example only one of 159,374 eligible one-cut partitions does so, and it has a two-exchange repair. [Example and enumeration](../../regrouping/single-swaps.md#a-single-ordinary-six-set-can-also-block-every-exchange)
+
 At least 354,200 clear all rooted cuts. [Design counts and Lean certificate](root-first.md)
 
 Every admissible seven-point start, at least 1,540 choices through the root, admits a layout in which every root cut is clear and every remaining two-triple cut passes through the same starting triple. Each failed color has components of sizes six and nine on K15. [One-sided cut construction](one-sided.md)
