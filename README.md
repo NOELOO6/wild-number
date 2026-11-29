@@ -15,7 +15,7 @@ Dawkins, Nappo, Tong, and Zimbizi conjecture that every proper edge coloring usi
 | K₁₃, K₁₄ | 9 | ✅ Solved in Lean | [End-to-end theorem](verification/exact/K13K14.lean) · [Proof and credits](cases/k13/) |
 | K₁₅, K₁₆ | 10 | Partial | 10–11 · [At most one ordinary cut while protecting any three colors](cases/k15/pair-cuts/named-root.md) · [All remaining cuts through one triple](cases/k15/pair-cuts/one-sided.md) · [844 clear layouts through any triple](cases/k15/pair-cuts/prescribed.md) · [Protect any six colors while clearing ordinary cuts](cases/k15/pair-cuts/six-prescribed.md) · [Two-triple cuts and a cycle-type criterion](cases/k15/pair-cuts/) · [All five-color redraws of perfect one-factorizations](cases/k16/perfect-redraw/) · [Exact for Steiner colorings](cases/k15/steiner/) · [K15](cases/k15/) · [K16](cases/k16/) |
 | K₁₇, K₁₈ | 12 | ✅ Solved in Lean | [End-to-end theorem](verification/exact/K17K18.lean) · [Counting proof](cases/k17/) |
-| K₁₉, K₂₀ | 13 | Partial | 13–14 · [K19 families](cases/k19/) · [General bound](cases/one-extra/) |
+| K₁₉, K₂₀ | 13 | Partial | 13–14 · [All invariant halves of ten](cases/k20/invariant-halves/) · [K19 families](cases/k19/) · [General bound](cases/one-extra/) |
 | K₂₁, K₂₂ | 14 | Partial | 14–15 · [Graph bounds](cases/one-extra/) · [Exact for all invariant team partitions](cases/k21/three-point-teams/) · [Exact cyclic cases](cases/k21/) |
 | K₂₄ | 16 | Proved by counting | [Proof and exact rational certificate](cases/k24/) · [Lean certificate](cases/k24/CutPrices24.lean) |
 | K₃₀ | 20 | ✅ Solved in Lean | [End-to-end theorem](cases/k30/Exact30.lean) · [Counting proof and certificate](cases/k30/) |
