@@ -70,15 +70,7 @@ theorem thinned_upper (H : Blocks V) (U : Finset V) (q a : Nat) (sz : U.card=3*(
     (fun T ht => (mem_powersetCard.mp (ku ht)).1) (fun P szP => (card_le_card (fun T h =>
       mem_filter.mpr ⟨kh (mem_filter.mp h).1,(mem_filter.mp h).2⟩)).trans (cap P szP))
   rw [szK] at count
-  have pos : 0<U.card := by omega
-  have room : pairCount K≤a*(a+8) := by
-    exact Nat.le_of_mul_le_mul_left ((Nat.le_add_right _ _).trans count) pos
-  have gap : 9*a^2≤U.card*(a*(a+8)-pairCount K) := by
-    rw [Nat.mul_sub_left_distrib]; omega
-  have ceil : (9*a^2+U.card-1)/U.card≤a*(a+8)-pairCount K := by
-    apply (Nat.div_le_iff_le_mul_add_pred pos).mpr
-    rw [Nat.mul_comm]; omega
-  have P : pairCount K≤a*(a+8)-(9*a^2+U.card-1)/U.card := by omega
+  have P := pair_arithmetic a U.card (pairCount K) (by omega) count
   have raw := (bounds_avoiding K U (q+2) 1).2
   rw [show 2*1=2 by decide,two_moments K U q sz ku,szK] at raw
   exact (div_le_div_of_nonneg_right (by exact_mod_cast avoiding_antitone kh U) (Nat.cast_nonneg _)).trans

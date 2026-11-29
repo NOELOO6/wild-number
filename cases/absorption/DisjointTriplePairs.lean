@@ -74,4 +74,15 @@ theorem pair_count_upper (U : Finset V) (H : Finset (Finset V)) (sz : ∀ T∈H,
   rw [Nat.mul_add] at scaled
   nlinarith only [scaled,cs]
 
+theorem pair_arithmetic (a u P : Nat) (pos : 0<u) (count : u*P+9*a^2≤u*(a*(a+8))) :
+    P≤a*(a+8)-(9*a^2+u-1)/u := by
+  have room : P≤a*(a+8) := by
+    exact Nat.le_of_mul_le_mul_left ((Nat.le_add_right _ _).trans count) pos
+  have gap : 9*a^2≤u*(a*(a+8)-P) := by
+    rw [Nat.mul_sub_left_distrib]; omega
+  have ceil : (9*a^2+u-1)/u≤a*(a+8)-P := by
+    apply (Nat.div_le_iff_le_mul_add_pred pos).mpr
+    rw [Nat.mul_comm]; omega
+  omega
+
 end WildSieve.TripleIncidence

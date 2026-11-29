@@ -12,7 +12,7 @@ private theorem seal_card (H : Blocks V) (X : Finset V) :
   change (FilteredCuts.layouts H ∅ univ ∩ localSeal univ X).card=_
   rw [←eq,FilteredCuts.count_insert,univ_inter,←compl_eq_univ_sdiff,MomentBounds.avoiding_card,MomentBounds.avoiding_card]
 
-private theorem sum_price (H : Blocks V) (t : Nat) (order : Fintype.card V=3*t)
+theorem sum_price (H : Blocks V) (t : Nat) (order : Fintype.card V=3*t)
     (bad : Nat → Blocks V) (size : ∀ j,∀ X∈bad j,X.card=3*j)
     (cost : Nat → ℚ) (num : Nat → Nat) (J : Finset Nat) (small : ∀ j∈J,j≤t)
     (upper : ∀ j≤t,∀ U : Finset V,U.card=3*j → (avoiding H U : ℚ)≤cost j)

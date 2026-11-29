@@ -45,6 +45,27 @@ theorem rational_tail (n t : Nat) (a : Array Nat)
   rw [rhs]
   exact_mod_cast passed
 
+theorem covered_bound (n t : Nat) (F : Factor (Fin (n+1)) (Fin n)) (B : Finset (Fin (n+1)))
+    (r x : Fin (n+1)) (rb : r∈B) (xb : x∈B) (bs : B.card=2) (ws : Bᶜ.card=3*t)
+    (rain : Rainbow F B) (j : Nat) :
+    (∑ X∈ordinaryScopes F B r j,(markedLayouts (ordinaryScopes F B x 1) X).card)≤covered n t j := by
+  let K := ordinaryScopes F B x 1
+  let bad := ordinaryScopes F B r
+  have allowed (U z) (hz : z∈U) := scope_degree F B x xb bs t ws rain U z hz
+  have mark (j U) (sz : U.card=3*j) := marked_bound K (degree n t) allowed j U sz
+  have cnt (j) := scope_count F B r rb bs t ws rain j
+  have number : K.card≤total n t 1 := scope_count F B x xb bs t ws rain 1
+  change (∑ X∈bad j,(markedLayouts K X).card)≤covered n t j
+  by_cases two : j=2
+  · subst j
+    have chi := (marked_sixes F B r rb K (scope_size F B x 1)).trans
+      (Nat.mul_le_mul_right _ number)
+    exact (Nat.le_div_iff_mul_le (by decide : 0<2)).mpr (by simpa [covered,bad,Nat.mul_comm] using chi)
+  · rw [covered,if_neg two]
+    apply (sum_le_sum (fun X hx => mark j X (scope_size F B r j X hx))).trans
+    rw [sum_const,nsmul_eq_mul]
+    exact Nat.mul_le_mul_right _ (cnt j)
+
 theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (even : t%2=0)
     (pos : 0<t) (order : n=3*t+1) (x : Fin (n+1)) (rx : Fin.last n ≠ x)
     (a : Array Nat) (yes : check n t a=true) : Upper g (2*t+1) := by
@@ -66,23 +87,12 @@ theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (even : t%2=0)
   have allowed (U z) (hz : z∈U) := scope_degree F B x xb bs t ws rain U z hz
   have mark (j U) (sz : U.card=3*j) := marked_bound K (degree n t) allowed j U sz
   have cnt (j) := scope_count F B r rb bs t ws rain j
-  have number : K.card≤total n t 1 := scope_count F B x xb bs t ws rain 1
-  have inside (j) : (∑ X∈bad j,(markedLayouts K X).card)≤covered n t j := by
-    by_cases two : j=2
-    · subst j
-      have chi := (marked_sixes F B r rb K (scope_size F B x 1)).trans
-        (Nat.mul_le_mul_right _ number)
-      exact (Nat.le_div_iff_mul_le (by decide : 0<2)).mpr (by simpa [covered,bad,Nat.mul_comm] using chi)
-    · rw [covered,if_neg two]
-      apply (sum_le_sum (fun X hx => mark j X (scope_size F B r j X hx))).trans
-      rw [sum_const,nsmul_eq_mul]
-      exact Nat.mul_le_mul_right _ (cnt j)
   obtain ⟨loc,tail⟩ := Bool.and_eq_true_iff.mp yes
   obtain ⟨positive,budget⟩ := local_of_checks (chargeDegree n t) t a loc
   have freeSize : Fintype.card (Free B)=3*t := (Fintype.card_coe Bᶜ).trans ws
   obtain ⟨L,p,hp⟩ := certificate t freeSize bad K (scope_size F B r)
     (last_mark F B r x rx rfl t even pos ws) (degree n t) (total n t) (covered n t) (markedWays (degree n t) t)
-    (scope_degree F B r rb bs t ws rain) (fun j _ => cnt j) (fun j _ => inside j)
+    (scope_degree F B r rb bs t ws rain) (fun j _ => cnt j) (fun j _ => covered_bound n t F B r x rb xb bs ws rain j)
     (mark t univ (by simpa using freeSize)) (fun u => (tableAt a u : ℚ)) positive
     (fun u p lu => by simpa [shortLevels,chargeDegree] using budget u p lu)
     (rational_tail n t a (of_decide_eq_true tail))

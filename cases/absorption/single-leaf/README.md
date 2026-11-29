@@ -9,3 +9,11 @@ Exclude single-triple ordinary cuts with the finite avoidance sieve. A cut using
 The numerical comparison needs one sharper estimate on six points. Every partition of a six-set into two marked triples gives two incidences with marked triples. Each marked triple can extend to at most 175 ordinary closed six-sets, by the matching-neighbor bound. On larger sets, choose one point, count the permitted marked triples through it and remove the chosen triple. This bounds the number of all-marked layouts by an integer recurrence. The final degree and budget inequalities are evaluated by ordinary kernel reduction. [Marked partitions](MarkedLayouts.lean) · [Six-set incidence bound](SingleCuts.lean)
 
 From the repository root run `./verification/graph-bounds.sh leaf-orders`. This also checks the exact theorems for K65, K66, K71 and K72.
+
+## The fourth moment at K67
+
+Every minimum proper coloring of K67 and K68 has wild number **45**. At K67 the final attachment vertex can be prescribed. The other 66 ordinary vertices give 22 free triples. Lean verifies 71 consecutive intervals covering every integer from 704 through 2,112 for the number of distinct rooted triples. [End-to-end theorem](Exact67.lean)
+
+The fifth Bonferroni sum bounds the number of layouts avoiding every forbidden triple from below. To bound the count on a subregion from above, retain a family of `a` forbidden triples and expand the fourth Bonferroni sum. Each ordered disjoint pair can be extended by at least `a − 6D` triples, where `D` is the maximum vertex degree. Each ordered disjoint triple has at most `a` extensions. Combining those two estimates bounds the net contribution of the third and fourth moments. [Ordered disjoint triples](../OrderedMoments.lean) · [Fourth-moment inequality](../FourthMoment.lean)
+
+The two sides of an ordinary cut partition independently. For a cut whose inside blocks all exclude the proposed attachment, the outside must still avoid the forbidden triples. Counting that restriction gives a total charge strictly below two per surviving layout. Some survivor therefore has a legal common endpoint. The ordinary Lean kernel checks the graph proof and the integer calculation. [Filtered cut counts](FilteredMarks.lean) · [Weighted calculation](SingleMomentBudget.lean)

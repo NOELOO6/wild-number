@@ -29,14 +29,16 @@ def passes (n t W a b : Nat) : Bool :=
   let v := fun j => twiceUpper j (cap j).1
   decide ((15*(charge t (LeafExact.total n t) v) : Int)<2*(integerBounds cap 0 t 5).1)
 
-def bands (n t W a : Nat) : List Nat → Bool
+def checkBands (ok : Nat → Nat → Bool) (W a : Nat) : List Nat → Bool
   | [] => decide (W<a)
-  | b::rest => passes n t W a b && bands n t W (b+1) rest
+  | b::rest => ok a b && checkBands ok W (b+1) rest
 
-private theorem some_band (n t W a m : Nat) (lo : a≤m) (hi : m≤W) (ends : List Nat)
-    (done : bands n t W a ends=true) : ∃ l h,l≤m ∧ m≤h ∧ passes n t W l h=true := by
+abbrev bands (n t W : Nat) := checkBands (passes n t W) W
+
+private theorem some_band (ok : Nat → Nat → Bool) (W a m : Nat) (lo : a≤m) (hi : m≤W) (ends : List Nat)
+    (done : checkBands ok W a ends=true) : ∃ l h,l≤m ∧ m≤h ∧ ok l h=true := by
   induction ends generalizing a with
-  | nil => simp [bands] at done; omega
+  | nil => simp [checkBands] at done; omega
   | cons b rest ih =>
     obtain ⟨now,later⟩ := Bool.and_eq_true_iff.mp done
     by_cases yes : m≤b
@@ -69,15 +71,13 @@ private theorem rational_budget (n t W a b : Nat) (done : passes n t W a b=true)
 
 local instance (priority := 2000) {n : Nat} : DecidableEq (Fin n) := (inferInstance : LinearOrder (Fin n)).toDecidableEq
 
-theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (ht : 5≤t) (order : n=3*t+2)
-    (B : Finset (Fin (n+1))) (rb : Fin.last n∈B) (bs : B.card=3) (ws : Bᶜ.card=3*t)
-    (W : Nat) (weight : W=labelHigh (n+1) (3*t)) (ends : List Nat)
-    (checked : bands n t W ((W+2)/3) ends=true) : Upper g (2*t+2) := by
-  classical
-  let r := Fin.last n
-  let F := coloringFactor (augment odd g)
-  let bad := ordinaryScopes F B r
-  let H := bad 1
+theorem select_policy {n t W : Nat} (F : Factor (Fin (n+1)) (Fin n)) (B : Finset (Fin (n+1)))
+    (r : Fin (n+1)) (rb : r∈B) (odd : n%2=1) (ws : Bᶜ.card=3*t) (few : n-3*t<3)
+    (weight : W=labelHigh (n+1) (3*t)) (ok : Nat → Nat → Bool) (ends : List Nat)
+    (checked : checkBands ok W ((W+2)/3) ends=true) :
+    ∃ a b,ok a b=true ∧ ∀ q (U : Finset (Free B)),U.card=3*q →
+      ((policy (n+1) W a b q).1≤(U.powersetCard 3∩ordinaryScopes F B r 1).card ∧
+       (U.powersetCard 3∩ordinaryScopes F B r 1).card≤(policy (n+1) W a b q).2) := by
   let S := sides F {r} Bᶜ 3
   let m := S.card
   have nq : r∉Bᶜ := not_mem_compl.mpr rb
@@ -91,16 +91,27 @@ theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (ht : 5≤t) (or
   simp only [sum_const,nsmul_eq_mul,Nat.cast_id,mul_one] at one three
   have sw : (∑ T∈S,copies F r T)=W := (sum_copies F r Bᶜ).symm.trans Wq
   rw [sw] at one three
-  obtain ⟨a,b,am,mb,done⟩ := some_band n t W ((W+2)/3) m (by change _≤S.card; omega) one ends checked
+  obtain ⟨a,b,am,mb,done⟩ := some_band ok W ((W+2)/3) m (by change _≤S.card; omega) one ends checked
+  refine ⟨a,b,done,?_⟩
+  intro q U sz
+  have actual := free_region F B r rb (n+1) orderV even U
+  rw [Wq,sz] at actual
+  have en := policy_bounds (n+1) W a b m q am mb
+  exact ⟨en.1.trans actual.1,actual.2.trans en.2⟩
+
+theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (ht : 5≤t) (order : n=3*t+2)
+    (B : Finset (Fin (n+1))) (rb : Fin.last n∈B) (bs : B.card=3) (ws : Bᶜ.card=3*t)
+    (W : Nat) (weight : W=labelHigh (n+1) (3*t)) (ends : List Nat)
+    (checked : bands n t W ((W+2)/3) ends=true) : Upper g (2*t+2) := by
+  classical
+  let r := Fin.last n
+  let F := coloringFactor (augment odd g)
+  let bad := ordinaryScopes F B r
+  let H := bad 1
+  obtain ⟨a,b,done,bound⟩ := select_policy F B r rb odd ws (by omega) weight (passes n t W) ends checked
   let cap := policy (n+1) W a b
   let v := fun j => twiceUpper j (cap j).1
   let cost := fun j => (v j : ℚ)/2
-  have bound (q) (U : Finset (Free B)) (sz : U.card=3*q) :
-      (cap q).1≤(U.powersetCard 3∩H).card ∧ (U.powersetCard 3∩H).card≤(cap q).2 := by
-    have actual := free_region F B r rb (n+1) orderV even U
-    rw [Wq,sz] at actual
-    have en := policy_bounds (n+1) W a b m q am mb
-    exact ⟨en.1.trans actual.1,actual.2.trans en.2⟩
   have rain : Rainbow F B := fun c => by
     have h := ends_bound (F.invol c) B
     change (lowerEnds (F.f c) B).card≤1

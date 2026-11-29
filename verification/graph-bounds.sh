@@ -126,7 +126,9 @@ if [[ ${1:-bounds} == leaf-orders ]]; then
         cases/absorption/single-leaf/{MarkedLayouts,SingleHost,SingleSieve,SingleCuts,SingleExact}
         cases/sieve/{LayoutSplit,SealSpectrum,RegionLayouts,OverlapCredit,FilteredCuts,TripleIncidence}
         cases/absorption/{PartitionMoments,MomentBounds,DisjointTriplePairs,ThinnedMoments,IntegerMoments,PlantedTriples,RootLabelRegions,RootRegionBounds,RootPairDegree}
-        cases/absorption/two-leaves/{WeightedHost,WeightedLayouts,FreeRootTriples,LeafMomentBudget,Exact59})
+        cases/absorption/two-leaves/{WeightedHost,WeightedLayouts,FreeRootTriples,LeafMomentBudget,Exact59}
+        cases/absorption/{OrderedMoments,FourthMoment}
+        cases/absorption/single-leaf/{FilteredMarks,SingleMomentBudget,Exact67})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 8192 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done
