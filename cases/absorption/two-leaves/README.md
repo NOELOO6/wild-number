@@ -1,0 +1,11 @@
+# A common endpoint at K65 and K71
+
+Lean proves that every minimum proper coloring of **K65 and K66 has wild number 44** and every minimum proper coloring of **K71 and K72 has wild number 48**. Each theorem starts with the original edge coloring and includes the lower bound. The odd-order construction allows any two distinct ordinary vertices to be designated in advance. All theorems in this proof use the ordinary Lean kernel. [End-to-end theorems](LeafExact.lean) · [Universal lower bound and transfer](../../../verification/exact/UniversalLower.lean)
+
+For odd order `n=3t+2`, complete the coloring with a root in the missing color of each vertex. Reserve two ordinary vertices and partition the other `3t` into triples. A remote cut is a nonempty proper union of these triples closed by a color either on its own or together with the root. If every realized remote cut contains a common vertex `p`, draw two wild edges per triple and join the two reserved vertices to `p`. Any disconnected color would have a nonempty closed side away from the three joined vertices. The root cannot form that side on its own. The free vertices on the side would form a realized remote cut missing `p`. [Graph construction](LeafGraph.lean)
+
+Exclude every remote cut consisting of one triple. The finite avoidance sieve bounds the remaining number of realized cuts on average over the surviving layouts. A cut of `j` triples is realized exactly when its complement of `t−j` triples is realized, so use the smaller support for the conditional probability bound. At `t=21` and `t=23` the total conditional mean is strictly below two. Some survivor therefore has at most one remote cut. Any point in that cut works, and if there are no cuts every free point works. [Conditional counting lemma](LeafSieve.lean) · [Common-point theorem](LeafHost.lean)
+
+The computation bounds all possible supports using the color counts for a three-vertex frozen set. It charges only one-triple events in the local recurrence. The integer comparison sequence and the final rational inequality are checked by `decide` in Lean. The original quantitative counts with more information about the fraction of successful partitions remain available. [Earlier counts](../) · [Support counts](../../sieve/FrozenRows.lean)
+
+From the repository root run `./verification/graph-bounds.sh leaf-orders`.

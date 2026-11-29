@@ -4,6 +4,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 if [[ ${1:-bounds} == exact ]]; then
     "$root/verification/graph-bounds.sh" exact-k13
     "$root/verification/graph-bounds.sh" exact-k17
+    "$root/verification/graph-bounds.sh" leaf-orders
     "$root/verification/graph-bounds.sh" sieve
     exit 0
 fi
@@ -34,12 +35,12 @@ if [[ ! -f .lake/build/lib/lean/Mathlib/GroupTheory/Perm/Sign.olean ||
       Mathlib/Data/Fintype/Perm.lean Mathlib/Data/Fintype/Prod.lean Mathlib/Data/Fintype/BigOperators.lean Mathlib/Algebra/BigOperators/Fin.lean \
       Mathlib/Data/Fintype/Powerset.lean Mathlib/Algebra/BigOperators/Group/Finset/Powerset.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean
 fi
-if [[ ${1:-bounds} == sparse-orders || ${1:-bounds} == slots || ${1:-bounds} == regrouping || ${1:-bounds} == sieve || ${1:-bounds} == exact-k36 || ${1:-bounds} == k24 || ${1:-bounds} == k30 || ${1:-bounds} == large-orders || ${1:-bounds} == anchor-packing || ${1:-bounds} == exterior || ${1:-bounds} == palette19 ]]; then
+if [[ ${1:-bounds} == leaf-orders || ${1:-bounds} == sparse-orders || ${1:-bounds} == slots || ${1:-bounds} == regrouping || ${1:-bounds} == sieve || ${1:-bounds} == exact-k36 || ${1:-bounds} == k24 || ${1:-bounds} == k30 || ${1:-bounds} == large-orders || ${1:-bounds} == anchor-packing || ${1:-bounds} == exterior || ${1:-bounds} == palette19 ]]; then
     extras=(Mathlib/Combinatorics/Hall/Finite Mathlib/Data/ZMod/Basic Mathlib/Data/Fintype/Prod Mathlib/Data/List/Dedup Mathlib/Data/Int/GCD Mathlib/Tactic/Ring)
-    if [[ ${1:-bounds} == sparse-orders || ${1:-bounds} == sieve || ${1:-bounds} == exact-k36 || ${1:-bounds} == k24 || ${1:-bounds} == k30 || ${1:-bounds} == large-orders || ${1:-bounds} == anchor-packing || ${1:-bounds} == exterior || ${1:-bounds} == palette19 ]]; then
+    if [[ ${1:-bounds} == leaf-orders || ${1:-bounds} == sparse-orders || ${1:-bounds} == sieve || ${1:-bounds} == exact-k36 || ${1:-bounds} == k24 || ${1:-bounds} == k30 || ${1:-bounds} == large-orders || ${1:-bounds} == anchor-packing || ${1:-bounds} == exterior || ${1:-bounds} == palette19 ]]; then
         extras=(Mathlib/Tactic/Linarith Mathlib/Tactic/FieldSimp)
-        if [[ ${1:-bounds} == sieve || ${1:-bounds} == large-orders ]]; then
-            extras+=(Mathlib/Tactic/Ring Mathlib/Algebra/Order/Ring/Pow)
+        if [[ ${1:-bounds} == leaf-orders || ${1:-bounds} == sieve || ${1:-bounds} == large-orders ]]; then
+            extras+=(Mathlib/Tactic/Ring Mathlib/Tactic/NormNum Mathlib/Algebra/Order/Ring/Pow)
         fi
     fi
     if [[ ${1:-bounds} == k24 || ${1:-bounds} == k30 || ${1:-bounds} == sieve ]]; then
@@ -104,6 +105,15 @@ if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} =
     files+=("cases/k$n/Cyclic$n")
     for file in "${files[@]}"; do
         "$lean" --root="$root" -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
+    done
+    exit 0
+fi
+if [[ ${1:-bounds} == leaf-orders ]]; then
+    files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower,MatchingModel}
+        cases/sieve/{FiniteSieve,Avoidance,TripleParts,TripleCounts,Coupling,Relabel,TripleCoupling,ClosedEvents,SizeBounds,MatchingCuts,Factors,Rainbow,FrozenStats,FrozenRows,RowTotals,DegreeChord,FrozenLayout,PlantedCuts,StarDraw,Numeric,GraphSieve,SplitLayout}
+        cases/absorption/two-leaves/{LeafSieve,LeafHost,LeafGraph,LeafExact})
+    for file in "${files[@]}"; do
+        "$lean" --root="$root" -j1 -s 8192 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done
     exit 0
 fi
@@ -430,5 +440,5 @@ case ${1:-bounds} in
       "$lean" --root="$pieces" -s 65536 -o "$build/$name.olean" "$pieces/$name.lean"
     done
     ;;
-  *) echo 'Use k32-four-teams, even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
+  *) echo 'Use leaf-orders, k32-four-teams, even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
 esac

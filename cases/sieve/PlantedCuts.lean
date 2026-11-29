@@ -11,7 +11,7 @@ theorem Cohesive.complement {T S : Finset A} (h : Cohesive T S) : Cohesive T S�
 def selected {B : Finset A} (L : Layout (univ : Finset (Free B))) (S : Finset A) :=
   L.val.filter fun T => ((T.map (emb B)) ∩ S).Nonempty
 
-private theorem selected_mem {B : Finset A} (L : Layout (univ : Finset (Free B))) (S : Finset A)
+theorem selected_mem {B : Finset A} (L : Layout (univ : Finset (Free B))) (S : Finset A)
     (whole : ∀ T∈L.val,Cohesive (T.map (emb B)) S) (x : Free B) :
     x ∈ vertices (selected L S) ↔ x.val∈S := by
   classical
@@ -25,7 +25,7 @@ private theorem selected_mem {B : Finset A} (L : Layout (univ : Finset (Free B))
     obtain ⟨T,tl,xt⟩ := mem_biUnion.mp (show x∈vertices L.val by rw [L.property.2]; simp)
     exact mem_biUnion.mpr ⟨T,mem_filter.mpr ⟨tl,x.val,mem_inter.mpr ⟨mem_map.mpr ⟨x,xt,rfl⟩,hx⟩⟩,xt⟩
 
-private theorem side_eq {B : Finset A} (L : Layout (univ : Finset (Free B))) (S : Finset A)
+theorem side_eq {B : Finset A} (L : Layout (univ : Finset (Free B))) (S : Finset A)
     (whole : ∀ T∈L.val,Cohesive (T.map (emb B)) S) :
     S∩B ∪ (vertices (selected L S)).map (emb B)=S := by
   ext x
