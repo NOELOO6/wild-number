@@ -47,7 +47,7 @@ Lean proves that every K30 coloring has at least 2,211,739,995,828,567 winning p
 
 All affine K16 colorings admit an optimal layout for any prescribed singleton. Lean verifies a catalogue of 645 affine partners and proves that every compatible normalized palette has a winning layout. [Affine proof and certificate](cases/k16/affine/)
 
-Every K16 coloring preserving a division into two halves attains wild number ten, with at least 256 winning layouts for each prescribed singleton. Four invariant teams of four also suffice, and deleting the singleton solves the corresponding K15 coloring in either construction. [Two halves](cases/k16/invariant-halves/) · [Four teams](cases/k16/four-teams/)
+Every K16 coloring preserving a division into two halves attains wild number ten, with at least 256 winning layouts for each prescribed singleton. Four invariant teams of four or eight invariant pairs also suffice. This covers every imprimitive K16 partner group for any prescribed singleton, and deleting it gives the corresponding K15 result. [Eight pairs](cases/k16/eight-pairs/) [Two halves](cases/k16/invariant-halves/) · [Four teams](cases/k16/four-teams/)
 
 At every order, the conjectured wild-edge budget connects all colors except possibly one. Any failed color has precisely two components. On K21, K27, and K33 this can be achieved while every rooted triple cut is clear. [Uniform one-failure theorem and exact counts](cases/two-triple-cuts/one-failure/)
 
