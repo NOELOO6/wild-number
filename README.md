@@ -71,6 +71,8 @@ The conjecture holds at every odd order when the color partners generate a solva
 
 A counterexample at K15, K19, K21, K23, K25, K29, K31, K37 or K43 would have to generate the full alternating or symmetric group on the vertices. At every odd order, all other primitive partner groups are covered, including the projective action at K33. [Primitive group reduction and catalogue replay](cases/group-colorings/primitive/) · [K33 incidence proof](cases/k33/projective/)
 
+A K15 counterexample must also generate A16 after completion. At K22, K26, K34, K38 and K46 any counterexample generates the full symmetric group. [Even partner groups and catalogue replay](cases/group-colorings/primitive-even/)
+
 The standard round-robin coloring attains the conjectured value for every order n ≥ 3. [Uniform constructions in Lean](cases/regrouping/CyclicOrders.lean)
 
 ### Results from other sources
