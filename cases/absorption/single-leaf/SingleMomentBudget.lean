@@ -58,7 +58,7 @@ theorem prescribed_moments {n t W : Nat} (g : Coloring n n) (odd : n%2=1) (even 
     change (lowerEnds (F.f c) B).card≤1
     omega
   have orderV : Fintype.card (Free B)=3*t := (Fintype.card_coe Bᶜ).trans ws
-  obtain ⟨a,b,done,bound⟩ := LeafMomentBudget.select_policy F B r rb odd ws (by omega) weight (momentCheck n t W) ends checked
+  obtain ⟨a,b,_,_,done,bound⟩ := LeafMomentBudget.select_policy F B r rb odd ws (by omega) weight (momentCheck n t W) ends checked
   let cap := LeafMomentBudget.policy (n+1) W a b
   let v := fun j => fourthUpper j (cap j).1
   let cost := fun j => (v j : ℚ)/24

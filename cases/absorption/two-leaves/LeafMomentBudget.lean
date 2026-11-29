@@ -75,7 +75,7 @@ theorem select_policy {n t W : Nat} (F : Factor (Fin (n+1)) (Fin n)) (B : Finset
     (r : Fin (n+1)) (rb : r∈B) (odd : n%2=1) (ws : Bᶜ.card=3*t) (few : n-3*t<3)
     (weight : W=labelHigh (n+1) (3*t)) (ok : Nat → Nat → Bool) (ends : List Nat)
     (checked : checkBands ok W ((W+2)/3) ends=true) :
-    ∃ a b,ok a b=true ∧ ∀ q (U : Finset (Free B)),U.card=3*q →
+    ∃ a b,a≤(sides F {r} Bᶜ 3).card ∧ (sides F {r} Bᶜ 3).card≤b ∧ ok a b=true ∧ ∀ q (U : Finset (Free B)),U.card=3*q →
       ((policy (n+1) W a b q).1≤(U.powersetCard 3∩ordinaryScopes F B r 1).card ∧
        (U.powersetCard 3∩ordinaryScopes F B r 1).card≤(policy (n+1) W a b q).2) := by
   let S := sides F {r} Bᶜ 3
@@ -92,7 +92,7 @@ theorem select_policy {n t W : Nat} (F : Factor (Fin (n+1)) (Fin n)) (B : Finset
   have sw : (∑ T∈S,copies F r T)=W := (sum_copies F r Bᶜ).symm.trans Wq
   rw [sw] at one three
   obtain ⟨a,b,am,mb,done⟩ := some_band ok W ((W+2)/3) m (by change _≤S.card; omega) one ends checked
-  refine ⟨a,b,done,?_⟩
+  refine ⟨a,b,am,mb,done,?_⟩
   intro q U sz
   have actual := free_region F B r rb (n+1) orderV even U
   rw [Wq,sz] at actual
@@ -108,7 +108,7 @@ theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (ht : 5≤t) (or
   let F := coloringFactor (augment odd g)
   let bad := ordinaryScopes F B r
   let H := bad 1
-  obtain ⟨a,b,done,bound⟩ := select_policy F B r rb odd ws (by omega) weight (passes n t W) ends checked
+  obtain ⟨a,b,_,_,done,bound⟩ := select_policy F B r rb odd ws (by omega) weight (passes n t W) ends checked
   let cap := policy (n+1) W a b
   let v := fun j => twiceUpper j (cap j).1
   let cost := fun j => (v j : ℚ)/2

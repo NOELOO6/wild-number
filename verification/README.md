@@ -13,7 +13,7 @@ Use Lean **4.19.0**, Python **3.10 or later**, Bash and gzip. The independent K1
 | All orders from 155 upward, including the uniform large-order proof | `./verification/graph-bounds.sh large-orders` |
 | Sparse rooted-cut bounds at seven odd orders and their even transfers | `./verification/graph-bounds.sh sparse-orders` |
 | Steiner triple system colorings of K15 and K16 colorings with a Steiner deletion | `./verification/graph-bounds.sh steiner-k15` |
-| Unrestricted K59–K60, K65–K68 and K71–K74 | `./verification/graph-bounds.sh leaf-orders` |
+| Unrestricted K53–K54, K59–K60, K65–K68 and K71–K74 | `./verification/graph-bounds.sh leaf-orders` |
 | Unrestricted K36 | `./verification/graph-bounds.sh exact-k36` |
 | Cyclic K27 and K28 with a cyclic deletion | `./verification/graph-bounds.sh cyclic-k27` |
 | Cyclic K25 and K26 with a cyclic deletion | `./verification/graph-bounds.sh cyclic-k25` |

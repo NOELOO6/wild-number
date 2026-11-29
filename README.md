@@ -23,7 +23,8 @@ Dawkins, Nappo, Tong, and Zimbizi conjecture that every proper edge coloring usi
 | K₃₆ | 24 | ✅ Solved in Lean | [End-to-end theorem and counting proof](cases/k36/) |
 | K₆ₘ for every m ≥ 5 | 4m | ✅ Solved in Lean | [Infinite-family theorem](cases/sieve/SixFamily.lean) · [First values](cases/sieve/#orders-divisible-by-six) |
 | K₄₁, K₄₉, K₅₀ | 28, 33, 33 | Proved by counting | [Marked components with a random reserved set](cases/absorption/marked-components.md) · [Lean matching signatures](cases/absorption/PlantedTriples.lean) |
-| K₄₇, K₅₃ | 32, 36 | Proved by counting | [Prescribed pair and singleton proofs](cases/absorption/conditioned.md) · [Exact checker](cases/absorption/small_components.py) · [Lean partition identities](cases/absorption/PartitionMoments.lean) |
+| K₄₇ | 32 | Proved by counting | [Prescribed pair and singleton proofs](cases/absorption/conditioned.md) · [Exact checker](cases/absorption/small_components.py) · [Lean partition identities](cases/absorption/PartitionMoments.lean) |
+| K₅₃, K₅₄ | 36 | ✅ Solved in Lean | [End-to-end theorem](cases/absorption/mean-cuts/Exact53.lean) · [Counting proof](cases/absorption/mean-cuts/) |
 | K₅₅, K₅₆, K₆₁, K₆₂ | 37, 37, 41, 41 | Proved by counting | [Cuts at a prescribed singleton](cases/absorption/singleton.md) · [Lean endpoint criterion](cases/absorption/AbsorbEdge.lean) |
 | K₅₇, K₅₈ | 38 | Proved by counting | [Forest sieve and long-component proof](cases/two-triple-cuts/forest-sieve.md) · [Exact checker](cases/two-triple-cuts/forest/verify.py) · [Lean alternating inequality](cases/two-triple-cuts/ForestSieve.lean) |
 | K₆₅, K₇₁ | 44, 48 | ✅ Solved in Lean | [End-to-end theorems for both odd orders and their even successors](cases/absorption/two-leaves/LeafExact.lean) · [Common endpoint proof](cases/absorption/two-leaves/) |
@@ -40,7 +41,7 @@ Dawkins, Nappo, Tong, and Zimbizi conjecture that every proper edge coloring usi
 | K₈₁, K₈₂ | 54 | ✅ Solved in Lean | [End-to-end theorem](cases/sieve/ExactJoint.lean) |
 | K₈₃ through K₁₅₄ | ⌊4⌈n/2⌉/3⌋ | ✅ Solved in Lean | [End-to-end theorem](cases/sieve/ExactRange.lean) · [Counting argument](cases/sieve/) |
 
-The conjecture holds for **every order from K53 onward**. Between K53 and K76 the proofs combine written counting arguments with exact finite checkers, with end-to-end Lean theorems at K54, K59, K60, K65, K66, K67, K68, K71, K72, K73 and K74. From K77 the uniform theorem is verified end to end in Lean. [K53](cases/absorption/conditioned.md) · [K55–K56](cases/absorption/singleton.md) · [K57–K58](cases/two-triple-cuts/forest-sieve.md) · [K73–K74 Lean theorem](cases/absorption/single-leaf/) · [Uniform theorem](cases/sieve/AllLarge.lean)
+The conjecture holds for **every order from K53 onward**. Between K53 and K76 the proofs combine written counting arguments with exact finite checkers, with end-to-end Lean theorems at K53, K54, K59, K60, K65, K66, K67, K68, K71, K72, K73 and K74. From K77 the uniform theorem is verified end to end in Lean. [K53](cases/absorption/conditioned.md) · [K55–K56](cases/absorption/singleton.md) · [K57–K58](cases/two-triple-cuts/forest-sieve.md) · [K73–K74 Lean theorem](cases/absorption/single-leaf/) · [Uniform theorem](cases/sieve/AllLarge.lean)
 
 The exact theorems start with an arbitrary minimum proper coloring and prove both bounds. Run `./verification/graph-bounds.sh exact` to replay them. K13–K14, K17–K18 and the 526 odd base orders from 155 to 1205 use Lean’s native evaluator for finite calculations. Lean’s ordinary kernel checks the full K77–K154 interval, every order from 1207 upward, and the infinite family K₆ₘ for m ≥ 6. [Full interval theorem](cases/sieve/ExactInterval.lean) · [Verification guide](verification/)
 

@@ -53,7 +53,7 @@ private theorem map_diff (B : Finset V) (X Y : Finset (Free B)) :
     (X\Y).map (emb B)=X.map (emb B)\Y.map (emb B) := by
   simpa only [map_eq_image] using image_sdiff X Y (emb B).injective
 
-private theorem complement_map (B : Finset V) (X : Finset (Free B)) :
+theorem complement_map (B : Finset V) (X : Finset (Free B)) :
     Xᶜ.map (emb B)=Bᶜ\X.map (emb B) := by
   classical
   have all : (univ : Finset (Free B)).map (emb B)=Bᶜ := by

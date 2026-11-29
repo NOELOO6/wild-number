@@ -5,7 +5,7 @@ namespace WildSieve.LeafSieve
 open Finset PartitionMoments
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-private theorem seal_card (H : Blocks V) (X : Finset V) :
+theorem seal_card (H : Blocks V) (X : Finset V) :
     (FilteredCuts.layouts H ∅ univ ∩ sealEvent X).card=avoiding H X*avoiding H Xᶜ := by
   have eq := FilteredCuts.insert_cut H ∅ (univ : Finset V) X
   rw [univ_inter] at eq
@@ -35,6 +35,35 @@ theorem sum_price (H : Blocks V) (t : Nat) (order : Fintype.card V=3*t)
   exact sum.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast count j.val)
     (mul_nonneg (nn j.val (small j.val j.property)) (nn _ (Nat.sub_le ..))))
 
+theorem host_from_counts (t : Nat) (ht : 4≤t) (order : Fintype.card V=3*t)
+    (bad : Nat → Blocks V) (size : ∀ j,∀ X∈bad j,X.card=3*j)
+    (bill : let A := FilteredCuts.layouts (bad 1) ∅ (univ : Finset V)
+      2*(∑ i : Events (SingleLeaf.middle t) bad,(A∩sealEvent (scope i)).card)+
+        (∑ i : Events {t-1} bad,(A∩sealEvent (scope i)).card)<4*A.card) :
+    ∃ (L : Layout (univ : Finset V)) (p : V),∀ j,0<j → j<t → ∀ X∈bad j,L∈sealEvent X → p∈X := by
+  classical
+  let A := FilteredCuts.layouts (bad 1) ∅ (univ : Finset V)
+  let M := SingleLeaf.middle t
+  let J : Finset Nat := {t-1}
+  let e (i : Events M bad) := sealEvent (scope i)
+  let f (i : Events J bad) := sealEvent (scope i)
+  have ms (j) (hj : j∈M) := mem_filter.mp hj
+  obtain ⟨L,hl,few⟩ := below_on A e f bill
+  obtain ⟨p,pm,pl⟩ := weighted_host t ht order (@scope V M bad) (@scope V J bad) (hits e L) (hits f L)
+    (fun i _ => by rw [scope,size _ _ i.2.property]; have := (ms _ i.1.property).2; omega)
+    (fun i _ => by rw [card_compl,order,scope,size _ _ i.2.property,show i.1.val=t-1 from mem_singleton.mp i.1.property]; omega) few
+  refine ⟨L,p,?_⟩
+  intro j pos lt X hx hit
+  by_cases one : j=1
+  · subst j
+    have block := SingleLeaf.block_of_one L X (size 1 X hx) hit
+    exact False.elim ((FilteredCuts.mem_layouts.mp hl X block).1 hx)
+  by_cases last : j=t-1
+  · let i : Events J bad := ⟨⟨j,mem_singleton.mpr last⟩,X,hx⟩
+    exact pl i (mem_filter.mpr ⟨mem_univ _,hit⟩)
+  · let i : Events M bad := ⟨⟨j,mem_filter.mpr ⟨mem_range.mpr (by omega),by omega⟩⟩,X,hx⟩
+    exact pm i (mem_filter.mpr ⟨mem_univ _,hit⟩)
+
 theorem moment_host (t : Nat) (ht : 4≤t) (order : Fintype.card V=3*t)
     (bad : Nat → Blocks V) (size : ∀ j,∀ X∈bad j,X.card=3*j)
     (cost : Nat → ℚ) (num : Nat → Nat) (count : ∀ j,(bad j).card≤num j) (nn : ∀ j≤t,0≤cost j)
@@ -59,20 +88,6 @@ theorem moment_host (t : Nat) (ht : 4≤t) (order : Fintype.card V=3*t)
       ((add_le_add (mul_le_mul_of_nonneg_left mid (by norm_num : (0:ℚ)≤2)) late).trans_lt budget).trans_le
         (mul_le_mul_of_nonneg_left lower (by norm_num))
     exact_mod_cast real
-  obtain ⟨L,hl,few⟩ := below_on A e f bill
-  obtain ⟨p,pm,pl⟩ := weighted_host t ht order (@scope V M bad) (@scope V J bad) (hits e L) (hits f L)
-    (fun i _ => by rw [scope,size _ _ i.2.property]; have := (ms _ i.1.property).2; omega)
-    (fun i _ => by rw [card_compl,order,scope,size _ _ i.2.property,show i.1.val=t-1 from mem_singleton.mp i.1.property]; omega) few
-  refine ⟨L,p,?_⟩
-  intro j pos lt X hx hit
-  by_cases one : j=1
-  · subst j
-    have block := SingleLeaf.block_of_one L X (size 1 X hx) hit
-    exact False.elim ((FilteredCuts.mem_layouts.mp hl X block).1 hx)
-  by_cases last : j=t-1
-  · let i : Events J bad := ⟨⟨j,mem_singleton.mpr last⟩,X,hx⟩
-    exact pl i (mem_filter.mpr ⟨mem_univ _,hit⟩)
-  · let i : Events M bad := ⟨⟨j,mem_filter.mpr ⟨mem_range.mpr (by omega),by omega⟩⟩,X,hx⟩
-    exact pm i (mem_filter.mpr ⟨mem_univ _,hit⟩)
+  exact host_from_counts t ht order bad size bill
 
 end WildSieve.LeafSieve

@@ -63,7 +63,7 @@ theorem candidate_mem {F : Factor A C} {c : C} {D U X : Finset A} {s : Nat} :
   classical
   simp [candidates,and_assoc]
 
-private theorem realized_class (F : Factor A C) (c : C) (B D X : Finset A)
+theorem realized_class (F : Factor A C) (c : C) (B D X : Finset A)
     (r : Rainbow F B) (db : D⊆B) (dis : Disjoint X B) (cl : Closed (F.f c) (D ∪ X)) :
     ∃ i : Fin 3, c ∈ classColors F B D i ∧
       (forced (F.f c) B D).card = (rowData (Fintype.card C) Bᶜ.card B.card D.card i).forced ∧
