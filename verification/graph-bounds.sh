@@ -107,6 +107,11 @@ if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} =
     done
     exit 0
 fi
+if [[ ${1:-bounds} == k21-teams ]]; then
+    "$lean" --root="$root" -j1 -s 8192 "$root/cases/k21/three-point-teams/CircleCover.lean"
+    python3 "$root/cases/k21/three-point-teams/circles.py"
+    exit 0
+fi
 if [[ ${1:-bounds} == group-colorings ]]; then
     for file in cases/k16/Delete cases/k19/EdgeWalk verification/exact/ExactModel \
         verification/exact/UniversalLower verification/exact/MatchingModel \
@@ -381,5 +386,5 @@ case ${1:-bounds} in
       "$lean" --root="$pieces" -s 65536 -o "$build/$name.olean" "$pieces/$name.lean"
     done
     ;;
-  *) echo 'Use group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
+  *) echo 'Use k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
 esac
