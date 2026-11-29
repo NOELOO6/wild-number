@@ -30,7 +30,7 @@ Dawkins, Nappo, Tong, and Zimbizi conjecture that every proper edge coloring usi
 | K₆₃, K₆₄ | 42 | Proved by counting | [Subdivision loss across three moments](cases/two-triple-cuts/subdivision-loss.md) · [Lean pair-incidence bound](cases/absorption/PairIncidence.lean) |
 | K₆₉, K₇₀ | 46 | Proved by counting | [Longer components and simultaneous six-sets](cases/two-triple-cuts/remaining-regions.md) · [Lean packing theorem](cases/two-triple-cuts/CommonSixes.lean) |
 | K₇₅, K₇₆ | 50 | Proved by counting | [Overlapping two-triple cuts](cases/two-triple-cuts/) · [Exact checker](cases/two-triple-cuts/six_sets.py) · [Lean overlap inequality](cases/two-triple-cuts/DisjointSixCredit.lean) |
-| Other K₂₃ through K₅₂ | ⌊4⌈n/2⌉/3⌋ | Partial | Conjectured value or one more · [General bound](cases/one-extra/NearRange.lean) · [Cyclic K23 and K24](cases/k23/) · [Cyclic K25 and K26](cases/k25/) · [Cyclic K27 and K28](cases/k27/) · [Sparse rooted cuts below K77](cases/sieve/#sparse-rooted-cuts-below-k77) |
+| Other K₂₃ through K₅₂ | ⌊4⌈n/2⌉/3⌋ | Partial | Conjectured value or one more · [General bound](cases/one-extra/NearRange.lean) · [Cyclic K23 and K24](cases/k23/) · [All invariant team partitions at K25](cases/k25/five-teams/) · [Cyclic K25 and K26](cases/k25/) · [Cyclic K27 and K28](cases/k27/) · [Sparse rooted cuts below K77](cases/sieve/#sparse-rooted-cuts-below-k77) |
 | Every Kₙ with n ≥ 77 | ⌊4⌈n/2⌉/3⌋ | ✅ Solved in Lean | [Uniform theorem](cases/sieve/AllLarge.lean) · [Proof for n ≥ 155](cases/sieve/ExactLarge.lean) |
 | K₇₇, K₇₈ | 52 | ✅ Solved in Lean | [End-to-end theorem](cases/sieve/ExactTrimmed.lean) |
 | K₇₉, K₈₀ | 53 | ✅ Solved in Lean | [End-to-end theorem](cases/sieve/ExactSplit.lean) |
