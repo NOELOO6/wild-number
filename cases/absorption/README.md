@@ -1,6 +1,6 @@
 # Choosing the last wild edge after the triples are drawn
 
-The exact values at **K65–K66 and K71–K72** also have an end-to-end proof in Lean from arbitrary minimum proper colorings. [Common endpoint theorem](two-leaves/)
+The exact values at **K59–K60, K65–K66 and K71–K72** also have an end-to-end proof in Lean from arbitrary minimum proper colorings. [Common endpoint theorem](two-leaves/)
 
 A reserved pair and a choice of final endpoint give **K35 = 24** even when an easy color excludes two free triples. [Proof and exact checker](two-block-sources.md)
 

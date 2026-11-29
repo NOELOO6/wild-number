@@ -15,6 +15,19 @@ private def passes (n t : Nat) (a : Array Nat) := (List.range (3*t+1)).all
   ((∑ j∈LeafSieve.levels t,total n t j * numerator t (LeafSieve.small t j) *
       tableAt a (3*t-3*LeafSieve.small t j)) < 2*ways t*tableAt a (3*t))
 
+theorem scope_total {n t : Nat} (F : Factor (Fin (n+1)) (Fin n)) (B : Finset (Fin (n+1)))
+    (r : Fin (n+1)) (rb : r∈B) (bs : B.card=3) (ws : Bᶜ.card=3*t) (rain : Rainbow F B) (j : Nat) :
+    (ordinaryScopes F B r j).card≤total n t j := by
+  have b := bound_gather (fun D => pullSides F B D (3*j)) (ordinaryD r)
+    (fun D => totalFor n Bᶜ.card B.card D.card (3*j) Bᶜ.card) (fun D hd => by
+      have sub : D⊆B := by
+        simp only [ordinaryD,List.mem_cons,List.not_mem_nil,or_false] at hd
+        rcases hd with rfl|rfl
+        · exact empty_subset _
+        · exact singleton_subset_iff.mpr rb
+      simpa only [Fintype.card_fin] using pull_total F B D (3*j) rain sub)
+  simpa [ordinaryScopes,ordinaryD,total,bs,ws] using b
+
 theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (ht : 0<t)
     (B : Finset (Fin (n+1))) (rb : Fin.last n∈B) (bs : B.card=3) (ws : Bᶜ.card=3*t)
     (a : Array Nat) (checks : passes n t a=true) : Upper g (2*t+2) := by
@@ -30,16 +43,6 @@ theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (ht : 0<t)
   have sz (j) (X) (hx : X∈bad j) : X.card=3*j := by
     obtain ⟨D,_,hd⟩ := (mem_gather _ _ _).mp hx
     exact (pull_mem.mp hd).1
-  have cnt (j) : (bad j).card≤total n t j := by
-    have b := bound_gather (fun D => pullSides F B D (3*j)) (ordinaryD r)
-      (fun D => totalFor n Bᶜ.card B.card D.card (3*j) Bᶜ.card) (fun D hd => by
-        have sub : D⊆B := by
-          simp only [ordinaryD,List.mem_cons,List.not_mem_nil,or_false] at hd
-          rcases hd with rfl|rfl
-          · exact empty_subset _
-          · exact singleton_subset_iff.mpr rb
-        simpa only [Fintype.card_fin] using pull_total F B D (3*j) rain sub)
-    simpa [bad,ordinaryScopes,ordinaryD,total,bs,ws] using b
   obtain ⟨loc,late⟩ := Bool.and_eq_true_iff.mp checks
   obtain ⟨pos,budget⟩ := local_of_checks (degree n t) t a loc
   let v := tableAt a
@@ -57,7 +60,7 @@ theorem prescribed {n t : Nat} (g : Coloring n n) (odd : n%2=1) (ht : 0<t)
   obtain ⟨L,p,good⟩ := LeafSieve.common_host t ht ((Fintype.card_coe Bᶜ).trans ws) bad sz
     (fun u => shortDegree n 2 t u 1) (total n t)
     (fun U z hz => by simpa only [Fintype.card_fin] using ordinary_degree F B r 2 t rb bs ws rain U z hz 1)
-    (fun j _ => cnt j) (fun u => (v u : ℚ)) pos
+    (fun j _ => scope_total F B r rb bs ws rain j) (fun u => (v u : ℚ)) pos
     (fun u p l => by simpa [shortLevels,degree,v] using budget u p l) tail
   exact LeafGraph.upper g odd B rb bs t ws L p good
 

@@ -123,7 +123,10 @@ if [[ ${1:-bounds} == leaf-orders ]]; then
         cases/sieve/{FiniteSieve,Avoidance,TripleParts,TripleCounts,Coupling,Relabel,TripleCoupling,ClosedEvents,SizeBounds,MatchingCuts,Factors,Rainbow,FrozenStats,FrozenRows,RowTotals,DegreeChord,FrozenLayout,PlantedCuts,StarDraw,Numeric,GraphSieve,SplitLayout}
         cases/absorption/two-leaves/{LeafSieve,LeafHost,LeafGraph,LeafExact}
         cases/sieve/{EvenTriples,TrimmedEvents,InnerCuts,LocalSeals,PairRegions,MatchingSixes,SixCounts,TripleNeighbors}
-        cases/absorption/single-leaf/{MarkedLayouts,SingleHost,SingleSieve,SingleCuts,SingleExact})
+        cases/absorption/single-leaf/{MarkedLayouts,SingleHost,SingleSieve,SingleCuts,SingleExact}
+        cases/sieve/{LayoutSplit,SealSpectrum,RegionLayouts,OverlapCredit,FilteredCuts,TripleIncidence}
+        cases/absorption/{PartitionMoments,MomentBounds,DisjointTriplePairs,ThinnedMoments,IntegerMoments,PlantedTriples,RootLabelRegions,RootRegionBounds,RootPairDegree}
+        cases/absorption/two-leaves/{WeightedHost,WeightedLayouts,FreeRootTriples,LeafMomentBudget,Exact59})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 8192 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done

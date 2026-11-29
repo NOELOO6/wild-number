@@ -9,3 +9,11 @@ Exclude every remote cut consisting of one triple. The finite avoidance sieve bo
 The computation bounds all possible supports using the color counts for a three-vertex frozen set. It charges only one-triple events in the local recurrence. The integer comparison sequence and the final rational inequality are checked by `decide` in Lean. The original quantitative counts with more information about the fraction of successful partitions remain available. [Earlier counts](../) · [Support counts](../../sieve/FrozenRows.lean)
 
 From the repository root run `./verification/graph-bounds.sh leaf-orders`.
+
+## A weighted count at K59
+
+Every minimum proper coloring of K59 and K60 has wild number **40**. Fix the root and any two ordinary vertices. Partition the remaining 57 vertices into 19 triples, excluding every triple that a color closes with the root. Charge two units for each realized remote cut of two through seventeen triples and one unit for a cut of eighteen triples. A charge below four guarantees a common endpoint. If one medium cut occurs, it contains at least six points and at most one large cut can exclude three of them. If no medium cut occurs, at most three large cuts exclude at most nine points. [Endpoint lemma](WeightedHost.lean) · [Graph theorem](Exact59.lean)
+
+There are 1,540 rooted triple labels on the free vertices. Repeated colors on a triple count separately, so the number of distinct triples ranges from 514 to 1,540. The fifth Bonferroni sum gives a lower bound on surviving layouts. On each side of a remote cut, retain a guaranteed number of distinct forbidden triples and use their second Bonferroni sum as an upper bound. The two side counts multiply. The bound on ordered disjoint pairs follows by counting common vertices and vertex pairs, using the fact that at most three forbidden triples contain any prescribed pair. [Regional label counts](../RootRegionBounds.lean) · [Disjoint-pair bound](../DisjointTriplePairs.lean) · [Integer bounds](../IntegerMoments.lean)
+
+Lean checks the strict weighted inequality on 61 consecutive intervals covering all 1,027 possible family sizes. The proof and finite calculation use the ordinary kernel. The replay command above checks K59 and its transfer to K60 alongside the other common-endpoint results. [Interval checker](LeafMomentBudget.lean) · [K59 and K60](Exact59.lean)
