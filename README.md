@@ -49,6 +49,8 @@ All affine K16 colorings admit an optimal layout for any prescribed singleton. L
 
 Every K16 coloring preserving a division into two halves attains wild number ten, with at least 256 winning layouts for each prescribed singleton. Four invariant teams of four or eight invariant pairs also suffice. This covers every imprimitive K16 partner group for any prescribed singleton, and deleting it gives the corresponding K15 result. [Eight pairs](cases/k16/eight-pairs/) [Two halves](cases/k16/invariant-halves/) · [Four teams](cases/k16/four-teams/)
 
+At K32, all colorings that preserve four teams of eight attain 21 wild edges for every prescribed singleton. The same construction settles their K31 restrictions. [Four-team proof and Lean certificate](cases/k32/four-teams/)
+
 At every order, the conjectured wild-edge budget connects all colors except possibly one. Any failed color has precisely two components. On K21, K27, and K33 this can be achieved while every rooted triple cut is clear. [Uniform one-failure theorem and exact counts](cases/two-triple-cuts/one-failure/)
 
 At K51–K52, the conjectured 34 wild edges connect all colors except possibly one. If it fails, both of its components contain at least nine ordinary vertices from the odd-order layout. At K45–K46 and K39–K40 the corresponding bounds are two and four excess components across all colors. [Forest sieve and exact thresholds](cases/two-triple-cuts/near-long.md)

@@ -107,6 +107,12 @@ if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} =
     done
     exit 0
 fi
+if [[ ${1:-bounds} == k32-four-teams ]]; then
+    "$lean" --root="$root" -j1 -s 8192 -o "$build/Halves16.olean" "$root/cases/k16/invariant-halves/Halves16.lean"
+    "$lean" --root="$root" -j1 -s 8192 "$root/cases/k32/four-teams/FourTeams32.lean"
+    python3 "$root/cases/k32/four-teams/verify.py"
+    exit 0
+fi
 if [[ ${1:-bounds} == even-partner-groups ]]; then
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/group-colorings/projective-line/OddField.lean"
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/group-colorings/primitive-even/EvenClasses.lean"
@@ -424,5 +430,5 @@ case ${1:-bounds} in
       "$lean" --root="$pieces" -s 65536 -o "$build/$name.olean" "$pieces/$name.lean"
     done
     ;;
-  *) echo 'Use even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
+  *) echo 'Use k32-four-teams, even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
 esac
