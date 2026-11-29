@@ -107,6 +107,10 @@ if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} =
     done
     exit 0
 fi
+if [[ ${1:-bounds} == invariant-halves ]]; then
+    "$lean" --root="$root" -j1 -s 8192 "$root/cases/k16/invariant-halves/Halves16.lean"
+    exit 0
+fi
 if [[ ${1:-bounds} == k15-named-root ]]; then
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/k15/pair-cuts/NamedRoot15.lean"
     exit 0
@@ -399,5 +403,5 @@ case ${1:-bounds} in
       "$lean" --root="$pieces" -s 65536 -o "$build/$name.olean" "$pieces/$name.lean"
     done
     ;;
-  *) echo 'Use k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
+  *) echo 'Use invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
 esac
