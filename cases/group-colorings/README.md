@@ -13,6 +13,8 @@ The proof of optimality divides by group order.
 
 The original general lower bound gives equality in each case. Restoring the missing vertex links it to each color’s unique bye and preserves the witness. The classification by order and the application of the three-team theorem are written arguments. Lean verifies the plane result end to end at both K25 and K26.
 
+The conclusion extends to every odd coloring with solvable partner group, including colorings with arbitrary matchings inside the fibers of a prime round-robin quotient. [Solvable group theorem](solvable.md)
+
 ## Binary translation colorings
 
 For the complete graph on the vectors of a binary vector space, give each edge its nonzero vector difference as color. For every dimension d ≥ 2 the full coloring and every one-vertex deletion attain the conjecture. Translation takes the deleted vertex to zero while preserving all colors. For d=2,3 use the known small orders. For d=4, the nonzero vectors form a Steiner coloring since the pairs x,y complete to the triples {x,y,x+y}. For d=5 the explicit 21-edge witness verifies K31 and K32. For d ≥ 6 both orders lie in the unrestricted range. [Steiner colorings](../k15/steiner/) · [Binary witness and restoration](GroupExamples.lean)

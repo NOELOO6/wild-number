@@ -120,6 +120,7 @@ if [[ ${1:-bounds} == group-colorings ]]; then
     for file in cases/k16/Delete cases/k19/EdgeWalk verification/exact/ExactModel \
         verification/exact/UniversalLower verification/exact/MatchingModel \
         cases/one-extra/DrawingCheck cases/group-colorings/OddReflections \
+        cases/group-colorings/TeamQuotients cases/group-colorings/FiveTeams45 \
         cases/group-colorings/GroupExamples; do
         "$lean" --root="$root" -j1 -s 8192 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done

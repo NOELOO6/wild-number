@@ -63,7 +63,7 @@ At each remaining order through K76 there are explicit families of minimum color
 
 Whenever an odd coloring has three equal teams and each color matches its home team internally and the other two across, it attains the conjecture. The construction covers K21, K27, K33, K39, K45 and K51, and gives at least 2,700 distinct K15 layouts. [Three-team theorem and Lean certificates](cases/three-teams/)
 
-Reflection colorings of every finite group of odd order attain the conjecture, including nonabelian groups. Binary vector-space translation colorings and all their one-vertex deletions also attain it. Lean checks explicit witnesses for the five-by-five plane at K25–K26 and the five-dimensional binary space at K31–K32. [Group constructions and proof by order](cases/group-colorings/)
+The conjecture holds at every odd order when the color partners generate a solvable group. It also holds for reflection colorings of every finite odd group, including nonabelian groups. Binary vector-space translation colorings and all their one-vertex deletions also attain it. Lean checks explicit witnesses for the five-by-five plane at K25–K26 and the five-dimensional binary space at K31–K32. [Solvable partner groups](cases/group-colorings/solvable.md) · [Group constructions and proof by order](cases/group-colorings/)
 
 The standard round-robin coloring attains the conjectured value for every order n ≥ 3. [Uniform constructions in Lean](cases/regrouping/CyclicOrders.lean)
 
