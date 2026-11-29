@@ -49,6 +49,8 @@ At K51–K52, the conjectured 34 wild edges connect all colors except possibly o
 
 At K43–K44, the conjectured edge budget connects every color except possibly one, and that color has exactly two components if disconnected. [Counting proof and verified arithmetic](cases/one-extra/piece-moments/)
 
+At every even order from K16 onward, a qualifying set of four, five or six vertices can be prescribed in advance. At least 1% of the exterior triple partitions send every component of every color to that set. Leaving one terminal as a singleton then requires one path test per color. This also gives a prescribed set through the root for every odd order from K15. [Prescribed-set theorem and verification](cases/prescribed-core/)
+
 Every coloring from K15 through K82 admits a common exterior that leaves six to eight vertices to regroup within the conjectured budget. Whether one split works for every color remains open at the partial orders. [Reduction and checked examples](cases/one-extra/#the-remaining-six-to-eight-vertices)
 
 At each odd order immediately below a solved multiple of six, contracting an incident wild edge of an even optimum leaves at most two pieces per color. One edge repairs every case with at most two distinct cuts. For three cuts, the precise obstruction is a choice of three pairwise disjoint sides. [Reverse-deletion theorem](cases/one-extra/#deleting-a-vertex-from-an-optimal-even-solution)
