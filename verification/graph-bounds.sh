@@ -107,6 +107,15 @@ if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} =
     done
     exit 0
 fi
+if [[ ${1:-bounds} == group-colorings ]]; then
+    for file in cases/k16/Delete cases/k19/EdgeWalk verification/exact/ExactModel \
+        verification/exact/UniversalLower verification/exact/MatchingModel \
+        cases/one-extra/DrawingCheck cases/group-colorings/OddReflections \
+        cases/group-colorings/GroupExamples; do
+        "$lean" --root="$root" -j1 -s 8192 -o "$build/${file##*/}.olean" "$root/$file.lean"
+    done
+    exit 0
+fi
 if [[ ${1:-bounds} == steiner-k15 ]]; then
     source "$root/verification/native.sh"
     native_module "$root/cases/k16/Delete.lean"
@@ -182,7 +191,7 @@ case ${1:-bounds} in
       exit 0
     fi
     if [[ ${1:-bounds} == slots ]]; then
-      for name in NearCharge NearRange ThreeGroups CoreSplit TwoGroupCore CoreRange TwoCoreCheck TwoCore19 TwoCore23 Exchange21Data; do
+      for name in NearCharge NearRange ThreeGroups CoreSplit TwoGroupCore CoreRange DrawingCheck TwoCoreCheck TwoCore19 TwoCore23 Exchange21Data; do
         "$lean" --root="$root" -s 65536 -o "$build/$name.olean" "$root/cases/one-extra/$name.lean"
       done
       for name in SlotCuts SmallSides ThreeSlots FourColors PaletteBound CutRank DecreasingTriples PaletteSizes CatalanBound SlotExamples SlotCases ReassignmentCheck QuartetCases QuintetCases OneReplacement; do
@@ -194,7 +203,7 @@ case ${1:-bounds} in
       exit 0
     fi
     "$lean" --root="$root" -s 65536 -o "$build/MatchingModel.olean" "$root/verification/exact/MatchingModel.lean"
-    for name in NearCharge NearRange ThreeGroups CoreSplit TwoGroupCore CoreRange CoreBudget CoreProfiles TwoCoreCheck Core21Data Core21Trap TwoCore19 TwoCore21 TwoCore23 CoreTransfer Exchange21Data Exchange21; do
+    for name in NearCharge NearRange ThreeGroups CoreSplit TwoGroupCore CoreRange CoreBudget CoreProfiles DrawingCheck TwoCoreCheck Core21Data Core21Trap TwoCore19 TwoCore21 TwoCore23 CoreTransfer Exchange21Data Exchange21; do
       "$lean" --root="$root" -j2 -s 65536 -o "$build/$name.olean" "$root/cases/one-extra/$name.lean"
     done
     "$lean" --root="$root" -s 65536 -o "$build/MatchingCuts.olean" "$root/cases/sieve/MatchingCuts.lean"
@@ -372,5 +381,5 @@ case ${1:-bounds} in
       "$lean" --root="$pieces" -s 65536 -o "$build/$name.olean" "$pieces/$name.lean"
     done
     ;;
-  *) echo 'Use steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
+  *) echo 'Use group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
 esac
