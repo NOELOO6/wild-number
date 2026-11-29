@@ -108,6 +108,16 @@ if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} =
     done
     exit 0
 fi
+if [[ ${1:-bounds} == two-leaf-orientations ]]; then
+    files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower,MatchingModel}
+        verification/graph-bounds/{UniformCuts,CutRepair,GraphLayouts,LegalEdges} cases/sieve/StarDraw cases/one-extra/RootContraction
+        cases/absorption/AbsorbEdge cases/absorption/two-leaves/{TwoLeaves,TwoLeafNumbers})
+    for file in "${files[@]}"; do
+        "$lean" --root="$root" -j1 -s 8192 -o "$build/${file##*/}.olean" "$root/$file.lean"
+    done
+    python3 "$root/cases/absorption/two-leaves/counts.py"
+    exit 0
+fi
 if [[ ${1:-bounds} == leaf-orders ]]; then
     files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower,MatchingModel}
         cases/sieve/{FiniteSieve,Avoidance,TripleParts,TripleCounts,Coupling,Relabel,TripleCoupling,ClosedEvents,SizeBounds,MatchingCuts,Factors,Rainbow,FrozenStats,FrozenRows,RowTotals,DegreeChord,FrozenLayout,PlantedCuts,StarDraw,Numeric,GraphSieve,SplitLayout}
@@ -440,5 +450,5 @@ case ${1:-bounds} in
       "$lean" --root="$pieces" -s 65536 -o "$build/$name.olean" "$pieces/$name.lean"
     done
     ;;
-  *) echo 'Use leaf-orders, k32-four-teams, even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
+  *) echo 'Use two-leaf-orientations, leaf-orders, k32-four-teams, even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
 esac

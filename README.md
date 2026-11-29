@@ -52,6 +52,8 @@ Every K16 coloring preserving a division into two halves attains wild number ten
 
 At K32, all colorings that preserve four teams of eight attain 21 wild edges for every prescribed singleton. The same construction settles their K31 restrictions. [Four-team proof and Lean certificate](cases/k32/four-teams/)
 
+At K23 and K29, any two prescribed vertices can be attached to the same exterior in two ways so that every color connects in at least one of them. At least 40,795 and 32,037 exterior partitions per million admit this choice. [Two assignments and exact counts](cases/absorption/two-leaves/orientations.md)
+
 At every order, the conjectured wild-edge budget connects all colors except possibly one. Any failed color has precisely two components. On K21, K27, and K33 this can be achieved while every rooted triple cut is clear. [Uniform one-failure theorem and exact counts](cases/two-triple-cuts/one-failure/)
 
 At K51–K52, the conjectured 34 wild edges connect all colors except possibly one. If it fails, both of its components contain at least nine ordinary vertices from the odd-order layout. At K45–K46 and K39–K40 the corresponding bounds are two and four excess components across all colors. [Forest sieve and exact thresholds](cases/two-triple-cuts/near-long.md)
