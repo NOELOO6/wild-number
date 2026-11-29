@@ -1,0 +1,11 @@
+# End-to-end Lean proof for K73 and K74
+
+Every minimum proper coloring of K73 and K74 has wild number **49**. For K73 an arbitrary ordinary vertex can be chosen in advance as a leaf of the wild drawing. The theorem starts from the original edge coloring, constructs the upper bound and applies the universal lower bound. Its reported axioms are propositional extensionality, classical choice and quotient soundness. [Exact theorem](SingleExact.lean)
+
+Complete the odd coloring by adding its root. Keep the root and the chosen vertex \(x\) as singletons and partition the other 72 points into 24 triples. An ordinary cut is a nonempty proper union of free triples closed under a color, either alone or with the root. If a free vertex \(p\) lies in every realized ordinary cut, one wild edge from \(x\) to \(p\) and two edges in each free triple connect every color. [Graph construction](../two-leaves/LeafGraph.lean)
+
+Exclude single-triple ordinary cuts with the finite avoidance sieve. A cut using 23 triples has a complementary triple that closes with \(x\). Call triples that close with \(x\) marked. Among the surviving layouts charge one for each ordinary cut using 2 through 22 triples, one extra if all its blocks are marked, and two if the whole layout is marked. The conditional mean charge is strictly below two. A layout with charge at most one has an unmarked block, inside the unique middle-sized cut if it has one. Any point of this block also avoids every marked complement and hence belongs to every 23-triple cut. [Host selection](SingleHost.lean) · [Conditional count](SingleSieve.lean)
+
+The numerical comparison needs one sharper estimate on six points. Every partition of a six-set into two marked triples gives two incidences with marked triples. Each marked triple can extend to at most 175 ordinary closed six-sets, by the matching-neighbor bound. On larger sets, choose one point, count the permitted marked triples through it and remove the chosen triple. This bounds the number of all-marked layouts by an integer recurrence. The final degree and budget inequalities are evaluated by ordinary kernel reduction. [Marked partitions](MarkedLayouts.lean) · [Six-set incidence bound](SingleCuts.lean)
+
+From the repository root run `./verification/graph-bounds.sh leaf-orders`. This also checks the exact theorems for K65, K66, K71 and K72.

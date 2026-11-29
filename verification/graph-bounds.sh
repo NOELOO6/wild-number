@@ -121,7 +121,9 @@ fi
 if [[ ${1:-bounds} == leaf-orders ]]; then
     files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower,MatchingModel}
         cases/sieve/{FiniteSieve,Avoidance,TripleParts,TripleCounts,Coupling,Relabel,TripleCoupling,ClosedEvents,SizeBounds,MatchingCuts,Factors,Rainbow,FrozenStats,FrozenRows,RowTotals,DegreeChord,FrozenLayout,PlantedCuts,StarDraw,Numeric,GraphSieve,SplitLayout}
-        cases/absorption/two-leaves/{LeafSieve,LeafHost,LeafGraph,LeafExact})
+        cases/absorption/two-leaves/{LeafSieve,LeafHost,LeafGraph,LeafExact}
+        cases/sieve/{EvenTriples,TrimmedEvents,InnerCuts,LocalSeals,PairRegions,MatchingSixes,SixCounts,TripleNeighbors}
+        cases/absorption/single-leaf/{MarkedLayouts,SingleHost,SingleSieve,SingleCuts,SingleExact})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 8192 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done

@@ -6,13 +6,13 @@ open Finset WildExact WildDeletion
 local instance (priority := 2000) {m : Nat} : DecidableEq (Fin m) :=
   (inferInstance : LinearOrder (Fin m)).toDecidableEq
 
-/-- Connect the two marked ordinary vertices to a common free vertex. A
+/-- Connect all marked ordinary vertices to a common free vertex. A
     disconnected side away from all three is a realized remote support. -/
-theorem upper {n : Nat} (g : Coloring n n) (odd : n%2=1) (B : Finset (Fin (n+1)))
-    (rootIn : Fin.last n∈B) (bs : B.card=3) (t : Nat) (ws : Bᶜ.card=3*t)
+theorem upper_of_size {n f : Nat} (g : Coloring n n) (odd : n%2=1) (B : Finset (Fin (n+1)))
+    (rootIn : Fin.last n∈B) (bs : B.card=f+1) (t : Nat) (ws : Bᶜ.card=3*t)
     (L : Layout (univ : Finset (Free B))) (p : Free B)
     (host : ∀ j,0<j → j<t → ∀ X∈ordinaryScopes (coloringFactor (augment odd g)) B (Fin.last n) j,
-      L∈sealEvent X → p∈X) : Upper g (2*t+2) := by
+      L∈sealEvent X → p∈X) : Upper g (2*t+f) := by
   classical
   let r := Fin.last n
   let F := coloringFactor (augment odd g)
@@ -23,7 +23,7 @@ theorem upper {n : Nat} (g : Coloring n n) (odd : n%2=1) (B : Finset (Fin (n+1))
   have pFree : p.val∉B := mem_compl.mp p.property
   have pr : p.val≠r := fun eq => pFree (eq ▸ rootIn)
   have nr : r∉core := by simp [core,fixed,Ne.symm pr]
-  have coreSize : core.card=3 := by
+  have coreSize : core.card=f+1 := by
     have pnot : p.val∉fixed := fun hp => pFree (mem_erase.mp hp).2
     rw [show core=insert p.val fixed from rfl,card_insert_of_not_mem pnot]
     simp [fixed,card_erase_of_mem rootIn,bs,r]
@@ -110,5 +110,12 @@ theorem upper {n : Nat} (g : Coloring n n) (odd : n%2=1) (B : Finset (Fin (n+1))
     exact against Sᶜ ⟨v,mem_compl.mpr hv⟩ cc (fun h => mem_compl.mp h ps) big.complement
       (fun T h => (whole T h).complement)
   · exact against S yes closed ps big whole
+
+theorem upper {n : Nat} (g : Coloring n n) (odd : n%2=1) (B : Finset (Fin (n+1)))
+    (rootIn : Fin.last n∈B) (bs : B.card=3) (t : Nat) (ws : Bᶜ.card=3*t)
+    (L : Layout (univ : Finset (Free B))) (p : Free B)
+    (host : ∀ j,0<j → j<t → ∀ X∈ordinaryScopes (coloringFactor (augment odd g)) B (Fin.last n) j,
+      L∈sealEvent X → p∈X) : Upper g (2*t+2) :=
+  upper_of_size g odd B rootIn bs t ws L p host
 
 end WildSieve.LeafGraph
