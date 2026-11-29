@@ -13,7 +13,7 @@ def pass (n t W a b : Nat) :=
   let cap := LeafMomentBudget.policy (n+1) W a b
   decide ((5*weighted t (levelPrice n t W a b) : Int)<96*(integerBounds cap 0 t 5).1)
 
-private theorem sum_levels {Z : Type} [Fintype Z] [DecidableEq Z] (bad : Nat → Blocks Z)
+theorem sum_levels {Z : Type} [Fintype Z] [DecidableEq Z] (bad : Nat → Blocks Z)
     (J : Finset Nat) (v : Finset Z → Nat) : (∑ i : Events J bad,v (scope i))=∑ j∈J,∑ X∈bad j,v X := by
   rw [Fintype.sum_sigma,←sum_attach J]
   apply sum_congr rfl

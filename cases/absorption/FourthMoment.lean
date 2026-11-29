@@ -32,30 +32,31 @@ private theorem credit_bound (P T a L w z d : Nat) (pairs : P*L≤T) (saving : a
   have assoc : T*(4*w)=4*T*w := by ring
   omega
 
-def fourthUpper (q a : Nat) :=
+def regionalUpper (q a upper : Nat) :=
   if q<4 then 12*twiceUpper q a else
     let u := 3*q
     let P := a*(a+8)-(9*a^2+u-1)/u
     let L := a-6*(3*(u-1)/2)
-    let credit := min (12*ways (q-2)) (L*(4*ways (q-3)-a*ways (q-4)))
+    let credit := min (12*ways (q-2)) (L*(4*ways (q-3)-upper*ways (q-4)))
     min (24*ways q) ((24*ways q+P*(12*ways (q-2)-credit))-24*a*ways (q-1))
 
-theorem fourth_upper (H : Blocks V) (U : Finset V) (q a : Nat) (sz : U.card=3*q)
-    (avail : a≤(U.powersetCard 3∩H).card) (cap : PairBound H 3) :
-    24*avoiding H U≤fourthUpper q a := by
+theorem regional_upper (H : Blocks V) (U : Finset V) (q a upper : Nat) (sz : U.card=3*q)
+    (avail : a≤(U.powersetCard 3∩H).card) (cap : PairBound H 3)
+    (residual : ∀ K⊆U.powersetCard 3∩H,K.card=a → chains K U 4≤chains K U 3*upper) :
+    24*avoiding H U≤regionalUpper q a upper := by
   classical
   by_cases tiny : q<4
   · have e := Nat.mul_le_mul_left 12 (twice_upper H U q a sz avail cap)
-    simpa [fourthUpper,tiny,←Nat.mul_assoc] using e
+    simpa [regionalUpper,tiny,←Nat.mul_assoc] using e
   let P := a*(a+8)-(9*a^2+3*q-1)/(3*q)
   let L := a-6*(3*(3*q-1)/2)
-  let credit := min (12*ways (q-2)) (L*(4*ways (q-3)-a*ways (q-4)))
-  rw [fourthUpper,if_neg tiny]
+  let credit := min (12*ways (q-2)) (L*(4*ways (q-3)-upper*ways (q-4)))
+  rw [regionalUpper,if_neg tiny]
   apply le_min
   · rw [avoiding_card]
     exact Nat.mul_le_mul_left 24 ((FilteredCuts.layouts H ∅ U).card_le_univ.trans_eq (card_layout q U sz))
   change 24*avoiding H U≤(24*ways q+P*(12*ways (q-2)-credit))-24*a*ways (q-1)
-  by_cases profitable : a*ways (q-4)≤4*ways (q-3)
+  by_cases profitable : upper*ways (q-4)≤4*ways (q-3)
   · obtain ⟨K,sub,ks⟩ := exists_subset_card_eq avail
     have ku := sub.trans inter_subset_left
     have kh := sub.trans inter_subset_right
@@ -67,9 +68,9 @@ theorem fourth_upper (H : Blocks V) (U : Finset V) (q a : Nat) (sz : U.card=3*q)
     rw [ks,sz] at p
     have three := chains_three K U ku capK
     rw [chains_two K U ku,ks,sz] at three
-    have fourth : chains K U 4*ways (q-4)≤chains K U 3*(a*ways (q-4)) := by
-      simpa only [ks,Nat.mul_assoc] using Nat.mul_le_mul_right (ways (q-4)) (chains_step_cap K U 3)
-    have credit' := credit_bound (pairCount K) (chains K U 3) a L (ways (q-3)) (ways (q-4)) credit
+    have fourth : chains K U 4*ways (q-4)≤chains K U 3*(upper*ways (q-4)) := by
+      simpa only [Nat.mul_assoc] using Nat.mul_le_mul_right (ways (q-4)) (residual K sub ks)
+    have credit' := credit_bound (pairCount K) (chains K U 3) upper L (ways (q-3)) (ways (q-4)) credit
       three profitable (min_le_right ..)
     have raw := four_terms K U q sz (by omega) ku
     rw [ks] at raw
@@ -94,5 +95,14 @@ theorem fourth_upper (H : Blocks V) (U : Finset V) (q a : Nat) (sz : U.card=3*q)
     change 12*(2*avoiding H U)≤12*((2*ways q+P*ways (q-2))-2*a*ways (q-1)) at bound
     rw [Nat.mul_sub_left_distrib,Nat.mul_add] at bound
     simpa only [←Nat.mul_assoc,Nat.mul_left_comm P 12] using bound
+
+abbrev fourthUpper (q a : Nat) := regionalUpper q a a
+
+theorem fourth_upper (H : Blocks V) (U : Finset V) (q a : Nat) (sz : U.card=3*q)
+    (avail : a≤(U.powersetCard 3∩H).card) (cap : PairBound H 3) :
+    24*avoiding H U≤fourthUpper q a := by
+  apply regional_upper H U q a a sz avail cap
+  intro K _ ks
+  simpa only [ks] using chains_step_cap K U 3
 
 end WildSieve.MomentBounds

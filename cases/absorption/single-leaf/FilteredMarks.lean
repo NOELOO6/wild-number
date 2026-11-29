@@ -36,15 +36,16 @@ private theorem full_mark (H K : Blocks V) :
     exact (FilteredCuts.layouts H ∅ (∅ : Finset V)).card_le_univ.trans (by rw [card_layout 0 _ (by simp)]; decide)
   exact le.trans (by simpa using Nat.mul_le_mul_left (markedLayouts K (univ : Finset V)).card small)
 
-theorem filtered_host (t : Nat) (order : Fintype.card V=3*t) (bad : Nat → Blocks V) (K : Blocks V)
+theorem filtered_host_with (t : Nat) (order : Fintype.card V=3*t) (bad : Nat → Blocks V) (K : Blocks V)
     (size : ∀ j,∀ X∈bad j,X.card=3*j) (last : ∀ X∈bad (t-1),Xᶜ∈K)
-    (num covered : Nat → Nat) (allMarked : Nat) (cnt : ∀ j,(bad j).card≤num j)
+    (plainCost : ℚ) (covered : Nat → Nat) (allMarked : Nat)
+    (plain : (∑ i : Events (middle t) bad,((FilteredCuts.layouts (bad 1) ∅ univ∩sealEvent (scope i)).card : ℚ))≤plainCost)
     (inside : ∀ j∈middle t,(∑ X∈bad j,(markedLayouts K X).card)≤covered j)
     (full : (markedLayouts K (univ : Finset V)).card≤allMarked)
     (cost : Nat → ℚ) (nn : ∀ j≤t,0≤cost j)
     (upper : ∀ j≤t,∀ U : Finset V,U.card=3*j → (avoiding (bad 1) U : ℚ)≤cost j)
     (low : ℚ) (lower : low≤(avoiding (bad 1) (univ : Finset V) : ℚ))
-    (budget : (∑ j∈middle t,(num j : ℚ)*(cost j*cost (t-j))) +
+    (budget : plainCost +
       (∑ j∈middle t,(covered j : ℚ)*cost (t-j)) +2*(allMarked : ℚ)<2*low) :
     ∃ (L : Layout (univ : Finset V)) (p : V),∀ j,0<j → j<t → ∀ X∈bad j,L∈sealEvent X → p∈X := by
   classical
@@ -54,7 +55,6 @@ theorem filtered_host (t : Nat) (order : Fintype.card V=3*t) (bad : Nat → Bloc
   let e := target cut K
   let price (i : Tests (Events M bad)) : ℚ := (A∩e i).card
   have jt (j) (h : j∈M) : j≤t := by have b := mem_range.mp (mem_filter.mp h).1; omega
-  have plain := LeafSieve.sum_price (bad 1) t order bad size cost num M jt upper cnt nn
   have marked : (∑ i : Events M bad,price (.inl (i,true)))≤∑ j∈M,(covered j : ℚ)*cost (t-j) := by
     rw [Fintype.sum_sigma,←sum_attach M]
     apply sum_le_sum
@@ -99,5 +99,20 @@ theorem filtered_host (t : Nat) (order : Fintype.card V=3*t) (bad : Nat → Bloc
   obtain ⟨p,good⟩ := host_for_levels t order K bad size last L
     (fun X hx hit => (FilteredCuts.mem_layouts.mp hl X (block_of_one L X (size 1 X hx) hit)).1 hx) few
   exact ⟨L,p,good⟩
+
+theorem filtered_host (t : Nat) (order : Fintype.card V=3*t) (bad : Nat → Blocks V) (K : Blocks V)
+    (size : ∀ j,∀ X∈bad j,X.card=3*j) (last : ∀ X∈bad (t-1),Xᶜ∈K)
+    (num covered : Nat → Nat) (allMarked : Nat) (cnt : ∀ j,(bad j).card≤num j)
+    (inside : ∀ j∈middle t,(∑ X∈bad j,(markedLayouts K X).card)≤covered j)
+    (full : (markedLayouts K (univ : Finset V)).card≤allMarked)
+    (cost : Nat → ℚ) (nn : ∀ j≤t,0≤cost j)
+    (upper : ∀ j≤t,∀ U : Finset V,U.card=3*j → (avoiding (bad 1) U : ℚ)≤cost j)
+    (low : ℚ) (lower : low≤(avoiding (bad 1) (univ : Finset V) : ℚ))
+    (budget : (∑ j∈middle t,(num j : ℚ)*(cost j*cost (t-j))) +
+      (∑ j∈middle t,(covered j : ℚ)*cost (t-j)) +2*(allMarked : ℚ)<2*low) :
+    ∃ (L : Layout (univ : Finset V)) (p : V),∀ j,0<j → j<t → ∀ X∈bad j,L∈sealEvent X → p∈X := by
+  apply filtered_host_with t order bad K size last _ covered allMarked _ inside full cost nn upper low lower budget
+  exact LeafSieve.sum_price (bad 1) t order bad size cost num (middle t)
+    (fun j h => by have b := mem_range.mp (mem_filter.mp h).1; omega) upper cnt nn
 
 end WildSieve.SingleLeaf
