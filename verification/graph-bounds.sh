@@ -158,6 +158,16 @@ if [[ ${1:-bounds} == invariant-halves ]]; then
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/k20/invariant-halves/Halves20.lean"
     exit 0
 fi
+if [[ ${1:-bounds} == k15-swap-protection ]]; then
+    source "$root/verification/native.sh"
+    src="$root/cases/k15/swap-protection"
+    "$lean" --root="$root" -j1 -s 8192 "$src/SwapCharge.lean"
+    native_module "$src/FiveSwap15.lean"
+    "$lean" --root="$root" -j1 --plugin="$build/libFiveSwap15.$ext" -s 8192 "$src/FiveSwapCheck.lean"
+    "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Werror "$src/check.cpp" -o "$build/swap-protection"
+    "$build/swap-protection" "$src/prices.txt"
+    exit 0
+fi
 if [[ ${1:-bounds} == k15-named-root ]]; then
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/k15/pair-cuts/NamedRoot15.lean"
     exit 0
@@ -450,5 +460,5 @@ case ${1:-bounds} in
       "$lean" --root="$pieces" -s 65536 -o "$build/$name.olean" "$pieces/$name.lean"
     done
     ;;
-  *) echo 'Use two-leaf-orientations, leaf-orders, k32-four-teams, even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
+  *) echo 'Use two-leaf-orientations, leaf-orders, k32-four-teams, even-partner-groups, k16-paired-teams, projective-line, affine-k16, invariant-halves, k15-swap-protection, k15-named-root, projective-k33, k25-teams, k21-teams, group-colorings, steiner-k15, sparse-orders, cyclic-k21, cyclic-k23, cyclic-k25, cyclic-k27, exact, k24, k30, exact-k36, large-orders, exact-k13, exact-k17, exact-k17-pairs, bounds, sieve, slots, anchored, exterior, palette19, anchor-packing, one-extra, regrouping, redraw, pieces or last-colors.' >&2; exit 2 ;;
 esac
