@@ -1,5 +1,7 @@
 # Clearing the two-triple cuts on fifteen vertices
 
+At least 20,300 partitions clear every rooted cut and have at most one failed color. If it fails, it separates a singly closed six-set from the other nine vertices. At least 354,200 clear all rooted cuts. [Design counts and Lean certificate](root-first.md)
+
 Every admissible seven-point start, at least 1,540 choices through the root, admits a layout in which every root cut is clear and every remaining two-triple cut passes through the same starting triple. Each failed color has components of sizes six and nine on K15. [One-sided cut construction](one-sided.md)
 
 In every minimum proper coloring of K₁₅, at least **390,724** of the **1,401,400** unordered partitions into five triples have an edge of every color leaving each union of two triples. At least **27,810** clear all these cuts and connect at least fourteen colors. In the latter partitions, any remaining disconnected color has exactly two components, one of which is a single triple. Each partition uses ten wild edges, two within each triple.

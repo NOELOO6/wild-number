@@ -58,6 +58,7 @@ if [[ $mode == k15 || $mode == all ]]; then
     "$lean_bin" -j1 -s 8192 -o "$build/TwoColors15.olean" "$root/cases/k15/pair-cuts/TwoColors15.lean"
     "$lean_bin" -j1 -s 8192 "$root/cases/k15/pair-cuts/SixColors15.lean"
     "$lean_bin" -j1 -s 8192 -o "$build/OneSided15.olean" "$root/cases/k15/pair-cuts/OneSided15.lean"
+    "$lean_bin" -j1 "$root/cases/k15/pair-cuts/RootFirst15.lean"
     "$lean_bin" -j1 -s 8192 "$root/cases/k15/pair-cuts/EverySeven15.lean"
     "$lean_bin" -s 65536 "$root/cases/k15/FirstTriple.lean"
     for file in Completion Score39 Sharp40; do
