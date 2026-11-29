@@ -109,6 +109,7 @@ if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} =
 fi
 if [[ ${1:-bounds} == invariant-halves ]]; then
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/k16/invariant-halves/Halves16.lean"
+    "$lean" --root="$root" -j1 -s 8192 "$root/cases/k16/four-teams/Quartets16.lean"
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/k20/invariant-halves/Halves20.lean"
     exit 0
 fi
