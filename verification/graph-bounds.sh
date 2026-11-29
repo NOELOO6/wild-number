@@ -156,6 +156,9 @@ check_contractions() {
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/ForestSieve.lean"
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/NearLongComponents.lean"
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/one-failure/TwoRegions.lean"
+    for name in TeamCuts TeamPrices; do
+        "$lean" --root="$root" -j1 -s 8192 "$root/cases/three-teams/$name.lean"
+    done
     "$lean" --root="$root" -j1 -s 8192 -o "$build/CommonSixes.olean" "$root/cases/two-triple-cuts/CommonSixes.lean"
     "$lean" --root="$root" -j1 -s 8192 -o "$build/PaletteFrames15.olean" "$root/cases/k15/pair-cuts/PaletteFrames15.lean"
     for name in AbsorbEdge PairAbsorbNumbers PartitionMoments PairIncidence PlantedTriples ExcludedPairs; do

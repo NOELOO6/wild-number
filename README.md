@@ -61,6 +61,8 @@ For a fixed choice of points to rearrange, the repository gives a general bound 
 
 At each remaining order through K76 there are explicit families of minimum colorings for which one layout stays optimal under simultaneous alternating-cycle switches. Examples include 2³² colorings on K19 and 2³⁵⁹ on K75 with fixed vertex labels. [Construction and Lean theorem](cases/regrouping/cycle-families/)
 
+Whenever an odd coloring has three equal teams and each color matches its home team internally and the other two across, it attains the conjecture. The construction covers K21, K27, K33, K39, K45 and K51, and gives at least 2,700 distinct K15 layouts. [Three-team theorem and Lean certificates](cases/three-teams/)
+
 The standard round-robin coloring attains the conjectured value for every order n ≥ 3. [Uniform constructions in Lean](cases/regrouping/CyclicOrders.lean)
 
 ### Results from other sources
