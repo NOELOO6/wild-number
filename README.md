@@ -6,6 +6,8 @@ Dawkins, Nappo, Tong, and Zimbizi conjecture that every proper edge coloring usi
 
 > **wld<sub>ρ</sub>(K<sub>n</sub>) = ⌊4⌈n/2⌉/3⌋**
 
+Preprint: [Zenodo (DOI: 10.5281/zenodo.24764105)](https://doi.org/10.5281/zenodo.24764105) · All versions: [10.5281/zenodo.24764104](https://doi.org/10.5281/zenodo.24764104)
+
 ## Results by graph size
 
 ### Results proved in this repository
