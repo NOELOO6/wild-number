@@ -1,0 +1,19 @@
+name: Check free elementary abelian actions of order eight on K16
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Independently count all palettes and verify a prescribed deletion
+        run: |
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-four/cyclic.cpp -o "$RUNNER_TEMP/check"
+          census=$("$RUNNER_TEMP/check" E8 count)
+          echo "$census"
+          verdict=$("$RUNNER_TEMP/check" E8 0)
+          echo "$verdict"
+          [[ "$verdict" == *"${census#*E8, }, covers split "* ]]

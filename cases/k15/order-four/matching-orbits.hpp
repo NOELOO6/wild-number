@@ -43,7 +43,14 @@ struct Motion {
   explicit Motion(const string &shape) {
     if (shape.empty())
       abort();
-    if (shape[0] == 'V')
+    if (shape == "E8") {
+      for (int h = 0; h < 8; ++h) {
+        Images perm;
+        for (int v = 0; v < 16; ++v)
+          perm[v] = v ^ h;
+        actions.push_back(perm);
+      }
+    } else if (shape[0] == 'V')
       klein(shape);
     else
       cyclic(shape);
