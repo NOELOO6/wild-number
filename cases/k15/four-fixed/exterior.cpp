@@ -1,5 +1,6 @@
 #include "layout.hpp"
 #include <unordered_map>
+#include <unordered_set>
 
 struct OrbitEdge {
   unsigned x, y, phase;
@@ -310,6 +311,130 @@ struct Search {
     return true;
   }
 };
+// Relabel only by symmetries of this fixed palette and the prescribed point.
+// The induced permutation of the three colors is realized on the fixed K4
+// by the corresponding permutation of the three neighbors of vertex 3.
+vector<array<Word, 24>> frameActions(const Fixed &fixed, const Library &lib,
+                                     int root) {
+  vector<array<Word, 24>> acts;
+  array<vector<unsigned>, 3> base;
+  for (int c = 0; c < 3; ++c) {
+    for (auto e : fixed[c])
+      if ((e & 15) == 0)
+        base[c].push_back(e);
+    sort(base[c].begin(), base[c].end());
+  }
+  array<int, 6> perm{0, 1, 2, 3, 4, 5};
+  do {
+    if (root == 4 && perm[0] != 0)
+      continue;
+    for (int flips = 0; flips < 64; flips += 2) {
+      auto rename = [&](int v) {
+        int r = (v - 4) / 2;
+        return vertex(perm[r], (v & 1) ^ ((flips >> r) & 1));
+      };
+      bool ok = true;
+      for (auto &row : base) {
+        vector<unsigned> img;
+        for (auto e : row)
+          img.push_back(edge(rename(bit(e)), rename(bit(e & (e - 1)))));
+        sort(img.begin(), img.end());
+        if (find(base.begin(), base.end(), img) == base.end()) {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok)
+        continue;
+      array<Word, 24> act{};
+      for (int i = 0; i < 24; ++i) {
+        auto e = lib.edges[i];
+        unsigned a = perm[e.x], b = perm[e.y];
+        if (a > b)
+          swap(a, b);
+        unsigned p = e.phase ^ ((flips >> e.x) & 1) ^ ((flips >> e.y) & 1);
+        for (int j = 0; j < 24; ++j) {
+          auto f = lib.edges[j];
+          if (f.x == a && f.y == b && f.phase == p) {
+            act[i] = 1u << j;
+            break;
+          }
+        }
+        assert(act[i]);
+      }
+      if (find(acts.begin(), acts.end(), act) == acts.end())
+        acts.push_back(act);
+    }
+  } while (next_permutation(perm.begin(), perm.end()));
+  assert(!acts.empty());
+  return acts;
+}
+
+// Four or five exceptional rows leave two or one regular rows. Take the
+// unordered regular prefix up to exactly the above marked-frame relabelings.
+bool normalizedPrefixes(Search &s, const Fixed &fixed, int root) {
+  const auto &lib = s.lib;
+  auto acts = frameActions(fixed, lib, root);
+  vector<vector<int>> images;
+  for (auto &act : acts) {
+    vector<int> dest(lib.rows.size(), -1);
+    for (int i : lib.regular) {
+      Word m = 0;
+      for (Word v = lib.rows[i].mask; v; v &= v - 1)
+        m |= act[__builtin_ctz(v)];
+      int j = lib.index.at(m);
+      assert(!lib.rows[j].kind);
+      dest[i] = j;
+    }
+    images.push_back(move(dest));
+  }
+  unordered_set<uint64_t> seen;
+  size_t total = 0;
+  auto key = [](int a, int b) {
+    return (uint64_t(min(a, b)) << 32) | unsigned(max(a, b));
+  };
+  auto verify = [&](int i, int j) {
+    ++total;
+    auto k = key(i, j);
+    if (seen.count(k))
+      return true;
+    auto n = seen.size();
+    for (auto &img : images)
+      seen.insert(key(img[i], img[j]));
+    uint64_t extra = seen.size() - n - 1;
+    auto before = s.v.stats;
+    s.deck[0] = &lib.rows[i];
+    Word free = 0xffffffu ^ lib.rows[i].mask;
+    int len = 1;
+    if (i != j) {
+      s.deck[1] = &lib.rows[j];
+      free ^= lib.rows[j].mask;
+      ++len;
+    }
+    if (!s.run(len, free, 0))
+      return false;
+    s.v.stats.exterior += extra * (s.v.stats.exterior - before.exterior);
+    s.v.stats.solvedCommon +=
+        extra * (s.v.stats.solvedCommon - before.solvedCommon);
+    return true;
+  };
+  for (unsigned a = 0; a < lib.regular.size(); ++a) {
+    int i = lib.regular[a];
+    if (s.exceptions == 5) {
+      if (!verify(i, i))
+        return false;
+      continue;
+    }
+    for (unsigned b = 0; b < a; ++b) {
+      int j = lib.regular[b];
+      if (!(lib.rows[i].mask & lib.rows[j].mask) && !verify(i, j))
+        return false;
+    }
+  }
+  assert(seen.size() == total);
+  return true;
+}
+
 int main(int argc, char **argv) {
   if (argc != 5)
     return 2;
@@ -333,7 +458,10 @@ int main(int argc, char **argv) {
   Library lib(fixed, layouts);
   Verify v{fixed, root};
   Search s{lib, v, {}, exceptions};
-  if (!s.run(0, 0xffffffu, 0)) {
+  bool success = (exceptions == 4 || exceptions == 5)
+                     ? normalizedPrefixes(s, fixed, root)
+                     : s.run(0, 0xffffffu, 0);
+  if (!success) {
     cerr << "Unresolved palette in frame " << frame << endl;
     return 1;
   }

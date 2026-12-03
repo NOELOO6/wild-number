@@ -10,20 +10,31 @@ on:
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.cases.outputs.matrix }}
+    steps:
+      - id: cases
+        env:
+          EXCEPTIONS: ${{ inputs.exceptions }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+          size = 1 if int(os.environ["EXCEPTIONS"]) >= 4 else 10
+          cases = [dict(root=r,first=i,last=min(i+size,n)-1)
+                   for r,n in [(3,22),(4,40)] for i in range(0,n,size)]
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print("matrix=" + json.dumps(dict(include=cases)),file=f)
+          PYTHON
   check:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix:
-        include:
-          - {root: 3, first: 0, last: 10}
-          - {root: 3, first: 11, last: 21}
-          - {root: 4, first: 0, last: 9}
-          - {root: 4, first: 10, last: 19}
-          - {root: 4, first: 20, last: 29}
-          - {root: 4, first: 30, last: 39}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - name: Generate frames and compile the checker
