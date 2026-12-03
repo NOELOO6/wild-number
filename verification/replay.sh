@@ -7,7 +7,7 @@ build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build${LEAN_PATH:+:$LEAN_PATH}"
 mode=${1:-all}
-case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three]" >&2; exit 2;; esac
+case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three|order-five) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three|order-five]" >&2; exit 2;; esac
 "$lean_bin" --version
 build_catalogue() {
     cp "$root/cases/k15/endgame/BlockCatalogue.lean" "$build/"
@@ -22,6 +22,14 @@ if [[ $mode == order-three || $mode == all || $mode == k15 ]]; then
         "$lean_bin" --root="$root" -s 65536 -o "$build/$name.olean" "$root/cases/k15/order-three/$name.lean"
     done
     if [[ $mode == order-three ]]; then exit 0; fi
+fi
+if [[ $mode == order-five || $mode == all || $mode == k15 ]]; then
+    if [[ ! -e "$build/Teams.olean" ]]; then
+        "$lean_bin" --root="$root" -s 65536 -o "$build/Teams.olean" "$root/cases/k15/Teams.lean"
+    fi
+    "$lean_bin" --root="$root" -s 65536 -o "$build/Five.olean" "$root/cases/k15/Five.lean"
+    "$lean_bin" --root="$root" -s 65536 "$root/cases/k15/FiveMoving.lean"
+    if [[ $mode == order-five ]]; then exit 0; fi
 fi
 if [[ $mode == rooted-rainbow ]]; then
     roots=${2:-5}
@@ -130,7 +138,7 @@ if [[ $mode == k15 || $mode == all ]]; then
     "$lean_bin" -o "$build/HalfSplits.olean" "$root/cases/k15/HalfSplits.lean"
     "$lean_bin" -o "$build/TwoCuts.olean" "$root/cases/k15/TwoCuts.lean"
     "$lean_bin" "$root/cases/k15/pair-cuts/PrescribedCuts15.lean"
-    for file in FiveTeams ThreeTeams Five Cyclic15 Near15 Trade HardRepair LineTrap FourChanges; do "$lean_bin" "$root/cases/k15/$file.lean"; done
+    for file in FiveTeams ThreeTeams Cyclic15 Near15 Trade HardRepair LineTrap FourChanges; do "$lean_bin" "$root/cases/k15/$file.lean"; done
     "$lean_bin" -s 65536 "$root/examples/SearchExample.lean"
     python3 "$root/cases/k15/verify_k15.py"
     python3 "$root/cases/k15/check_example.py"
