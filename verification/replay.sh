@@ -61,10 +61,10 @@ if [[ $mode == k15 || $mode == all ]]; then
     "$lean_bin" -j1 "$root/cases/k15/pair-cuts/RootFirst15.lean"
     "$lean_bin" -j1 -s 8192 "$root/cases/k15/pair-cuts/EverySeven15.lean"
     "$lean_bin" -s 65536 "$root/cases/k15/FirstTriple.lean"
-    for file in Score39 Score40 Score42 Parity40 Parity41 Repartition41 Balance42 HighDegree40; do
+    for file in Score39 Score40 Score42 Parity40 Parity41 Repartition41 Balance42 HighDegree40 TwoCenters40 FrameOrbits40; do
         "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k15/endgame/$file.lean"
     done
-    for file in Completion Repartition42 Sharp40 TwoCenters40; do
+    for file in Completion Repartition42 Sharp40 JointBlockers40; do
         "$lean_bin" -s 65536 "$root/cases/k15/endgame/$file.lean"
     done
     for file in RainbowSix TwoStars WinningProfiles ProfileStars; do

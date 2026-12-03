@@ -50,10 +50,9 @@ def frames (r : Array Nat) := doubleTypes.foldl (fun fs t =>
 /-- One color completed by pairing open interior points in order to exterior
     points, then pairing the unused exterior points consecutively. Every
     other completion of this interior matching permutes the exterior points. -/
-def degreeRows (p : Nat) : Array (Array Nat) := Id.run do
+def representativeMatching (p : Nat) : Array Nat × List Nat := Id.run do
   let i := p/22
   let j := p%22
-  if j != 21 && !doubles.contains p then return #[]
   let fixed := if j == 21 then #[edges[i]!] else #[edges[i]!,edges[j]!]
   let inside := fixed.foldl (· ||| ·) 0
   let free := (ran 7).filter (fun v => !inside.testBit v)
@@ -61,6 +60,13 @@ def degreeRows (p : Nat) : Array (Array Nat) := Id.run do
   let k := 7+free.size
   let exterior := (ran ((16-k)/2)).map (fun v => bit (k+2*v) ||| bit (k+2*v+1))
   let m := (fixed ++ bridges ++ exterior).toList
+  return (free,m)
+
+def degreeRows (p : Nat) : Array (Array Nat) := Id.run do
+  if p%22 != 21 && !doubles.contains p then return #[]
+  let (free,m) := representativeMatching p
+  let inside := free.foldl (fun acc v => acc ^^^ bit v) 127
+  let k := 7+free.size
   return splits.map fun a => Id.run do
     let marks := Endgame.blocked m a (126 ^^^ a)
     let degree (v : Nat) := (marks.filter (fun t => t.testBit v)).length
