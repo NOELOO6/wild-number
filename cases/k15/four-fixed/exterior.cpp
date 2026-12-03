@@ -1,0 +1,334 @@
+#include "layout.hpp"
+#include <unordered_map>
+
+struct OrbitEdge {
+  unsigned x, y, phase;
+};
+struct Option {
+  Word spokes;
+  vector<pair<Row, Scores>> actual;
+  Scores common;
+};
+struct Outside {
+  Word mask;
+  int kind;
+  vector<Option> options;
+  Scores common;
+};
+Scores intersect(Scores x, const Scores &y) {
+  for (int w = 0; w < windows; ++w)
+    x[w] &= y[w];
+  return x;
+}
+bool winsAny(const Scores &x) {
+  for (auto v : x)
+    if (v)
+      return true;
+  return false;
+}
+
+struct Library {
+  vector<OrbitEdge> edges;
+  vector<Outside> rows;
+  array<vector<int>, 24> regularAt;
+  vector<int> regular;
+  unordered_map<Word, int> index;
+  Library(const Fixed &f, const Layouts &layouts) {
+    unsigned occupied[6][6] = {};
+    for (auto &row : f)
+      for (auto e : row) {
+        int u = bit(e) - 4, v = bit(e & (e - 1)) - 4;
+        if (u < 0 || v < 0 || u / 2 == v / 2)
+          continue;
+        unsigned mask = 1u << ((u ^ v) & 1);
+        occupied[u / 2][v / 2] |= mask;
+        occupied[v / 2][u / 2] |= mask;
+      }
+    for (unsigned a = 0; a < 6; ++a)
+      for (unsigned b = a + 1; b < 6; ++b)
+        for (unsigned p = 0; p < 2; ++p)
+          if (!(occupied[a][b] & (1u << p)))
+            edges.push_back({a, b, p});
+    assert(edges.size() == 24);
+    for (int d = 3; d < 24; ++d)
+      for (int c = 2; c < d; ++c)
+        for (int b = 1; b < c; ++b)
+          for (int a = 0; a < b; ++a)
+            build({a, b, c, d}, layouts);
+  }
+  void build(const array<int, 4> &ix, const Layouts &layouts) {
+    Word mask = 0;
+    array<int, 6> degree{};
+    array<unsigned, 4> seen{};
+    int filled = 0;
+    for (int k : ix) {
+      auto e = edges[k];
+      auto ringPair = (1u << e.x) | (1u << e.y);
+      if (find(seen.begin(), seen.begin() + filled, ringPair) !=
+          seen.begin() + filled)
+        return;
+      seen[filled++] = ringPair;
+      if (++degree[e.x] > 2 || ++degree[e.y] > 2)
+        return;
+      mask |= 1u << k;
+    }
+    map<Word, Option> options;
+    for (int signs = 0; signs < 16; ++signs) {
+      unsigned used = 0;
+      Row row{};
+      for (int j = 0; j < 4; ++j) {
+        auto e = edges[ix[j]];
+        auto phase = (signs >> j) & 1;
+        row[4 + j] = edge(vertex(e.x, phase), vertex(e.y, phase ^ e.phase));
+        used |= row[4 + j];
+      }
+      if (__builtin_popcount(used) != 8)
+        continue;
+      array<int, 4> ends{};
+      int n = 0;
+      for (int v = 4; v < 16; ++v)
+        if (!(used & (1u << v)))
+          ends[n++] = v;
+      assert(n == 4);
+      do {
+        // Choose one representative of each pair of reflected colors.
+        if (ends[3] % 2)
+          continue;
+        Word spokes = 0;
+        for (int v = 0; v < 4; ++v) {
+          row[v] = edge(v, ends[v]);
+          spokes |= 1u << (6 * v + (ends[v] - 4) / 2);
+        }
+        auto [it, first] = options.try_emplace(spokes);
+        auto &opt = it->second;
+        if (first) {
+          opt.spokes = spokes;
+          opt.common.fill(full);
+        }
+        assert(validRow(row));
+        auto win = layouts.wins(row);
+        opt.common = intersect(opt.common, win);
+        opt.actual.emplace_back(row, win);
+      } while (next_permutation(ends.begin(), ends.end()));
+    }
+    if (options.empty())
+      return;
+    Outside out;
+    out.mask = mask;
+    out.kind = count(degree.begin(), degree.end(), 1) / 2;
+    out.common.fill(full);
+    for (auto &kv : options) {
+      out.common = intersect(out.common, kv.second.common);
+      out.options.push_back(move(kv.second));
+    }
+    index.emplace(mask, rows.size());
+    if (out.kind == 0) {
+      regular.push_back(rows.size());
+      for (int j : ix)
+        regularAt[j].push_back(rows.size());
+    }
+    rows.push_back(move(out));
+  }
+};
+
+struct Metrics {
+  uint64_t exterior = 0, solvedCommon = 0, visits = 0, leaves = 0, direct = 0;
+};
+using Deck = array<const Outside *, 6>;
+using Choices = array<const Option *, 6>;
+using Palette = array<const Row *, 6>;
+
+bool findTriple(const array<bool, 65536> &bad, unsigned left,
+                array<unsigned, 6> &groups, int g) {
+  if (!left)
+    return true;
+  unsigned first = left & -left;
+  for (unsigned b = left ^ first; b; b &= b - 1)
+    for (unsigned c = b & (b - 1); c; c &= c - 1) {
+      unsigned t = first | (b & -b) | (c & -c);
+      bool ok = true;
+      for (int i = 0; i < g; ++i)
+        if (bad[t | groups[i]]) {
+          ok = false;
+          break;
+        }
+      if (ok) {
+        groups[g] = t;
+        if (findTriple(bad, left ^ t, groups, g + 1))
+          return true;
+      }
+    }
+  return false;
+}
+bool direct(const Fixed &fixed, const Palette &pal, int root) {
+  array<bool, 65536> bad{};
+  array<bool, 65536> taken{};
+  auto mark = [&](const Row &row) {
+    assert(validRow(row));
+    for (unsigned e : row) {
+      assert(!taken[e]);
+      taken[e] = true;
+    }
+    closedCuts(row, [&](unsigned s) { bad[s] = true; });
+  };
+  for (auto &row : fixed)
+    mark(row);
+  for (auto r : pal) {
+    mark(*r);
+    Row reflected;
+    transform(r->begin(), r->end(), reflected.begin(), reflectSet);
+    mark(reflected);
+  }
+  array<unsigned, 6> groups{1u << root};
+  return findTriple(bad, 65535 ^ (1u << root), groups, 1);
+}
+struct Verify {
+  const Fixed &fixed;
+  int root;
+  Metrics stats{};
+  bool actual(int i, Scores pass, const Choices &chosen,
+              const array<Scores, 7> &suffix, Palette &pal) {
+    if (winsAny(intersect(pass, suffix[i])))
+      return true;
+    if (i == 6) {
+      ++stats.direct;
+      return direct(fixed, pal, root);
+    }
+    for (auto &variant : chosen[i]->actual) {
+      pal[i] = &variant.first;
+      if (!actual(i + 1, intersect(pass, variant.second), chosen, suffix, pal))
+        return false;
+    }
+    return true;
+  }
+  bool assign(int i, Word used, Scores common, const Deck &deck,
+              Choices &chosen, const array<Scores, 7> &remainder) {
+    if (winsAny(intersect(common, remainder[i])))
+      return true;
+    if (i == 6) {
+      assert(used == 0xffffffu);
+      ++stats.leaves;
+      array<Scores, 7> suffix;
+      suffix[6].fill(full);
+      for (int j = 5; j >= 0; --j)
+        suffix[j] = intersect(suffix[j + 1], chosen[j]->common);
+      Palette pal{};
+      Scores pass;
+      pass.fill(full);
+      return actual(0, pass, chosen, suffix, pal);
+    }
+    for (auto &opt : deck[i]->options) {
+      if (used & opt.spokes)
+        continue;
+      chosen[i] = &opt;
+      ++stats.visits;
+      if (!assign(i + 1, used | opt.spokes, intersect(common, opt.common), deck,
+                  chosen, remainder))
+        return false;
+    }
+    return true;
+  }
+  bool check(Deck deck) {
+    ++stats.exterior;
+    array<Scores, 7> remainder;
+    remainder[6].fill(full);
+    for (int i = 5; i >= 0; --i)
+      remainder[i] = intersect(remainder[i + 1], deck[i]->common);
+    if (winsAny(remainder[0])) {
+      ++stats.solvedCommon;
+      return true;
+    }
+    Scores start;
+    start.fill(full);
+    Choices opts{};
+    return assign(0, 0, start, deck, opts, remainder);
+  }
+};
+
+// First select four regular exterior rows in increasing order. The two
+// remaining irregular rows must partition the remaining eight orbits. For the
+// zero- exception case we recurse on the least uncovered bit to avoid any
+// ordering.
+struct Search {
+  const Library &lib;
+  Verify &v;
+  Deck deck{};
+  int exceptions;
+  bool run(int n, Word free, int begin) {
+    if (exceptions == 0) {
+      if (!free)
+        return v.check(deck);
+      for (int j : lib.regularAt[__builtin_ctz(free)]) {
+        auto &b = lib.rows[j];
+        if ((b.mask & free) != b.mask)
+          continue;
+        deck[n] = &b;
+        if (!run(n + 1, free ^ b.mask, 0))
+          return false;
+      }
+      return true;
+    }
+    if (n < 4) {
+      for (int k = begin; k < int(lib.regular.size()); ++k) {
+        auto &b = lib.rows[lib.regular[k]];
+        if ((b.mask & free) != b.mask)
+          continue;
+        deck[n] = &b;
+        if (!run(n + 1, free ^ b.mask, k + 1))
+          return false;
+      }
+      return true;
+    }
+    unsigned first = free & -free;
+    // Each unordered split is named by the side containing the least orbit.
+    for (Word b = free ^ first; b; b &= b - 1)
+      for (Word c = b & (b - 1); c; c &= c - 1)
+        for (Word d = c & (c - 1); d; d &= d - 1) {
+          Word take = first | (b & -b) | (c & -c) | (d & -d);
+          auto p = lib.index.find(take), q = lib.index.find(free ^ take);
+          if (p == lib.index.end() || q == lib.index.end())
+            continue;
+          deck[4] = &lib.rows[p->second];
+          deck[5] = &lib.rows[q->second];
+          if (deck[4]->kind == 0 || deck[5]->kind == 0)
+            continue;
+          if (!v.check(deck))
+            return false;
+        }
+    return true;
+  }
+};
+int main(int argc, char **argv) {
+  if (argc != 5)
+    return 2;
+  int frame = stoi(argv[2]), root = stoi(argv[3]), exceptions = stoi(argv[4]);
+  if (frame < 0 || (root != 3 && root != 4) ||
+      (exceptions != 0 && exceptions != 2))
+    return 2;
+  ifstream file(argv[1]);
+  Fixed fixed{};
+  for (int i = 0; i <= frame; ++i)
+    for (int c = 0; c < 3; ++c) {
+      fixed[c][0] = edge(3, c);
+      fixed[c][1] = edge((c + 1) % 3, (c + 2) % 3);
+      for (int j = 2; j < 8; ++j)
+        if (!(file >> fixed[c][j]))
+          return 2;
+      if (!validRow(fixed[c]))
+        return 2;
+    }
+  Layouts layouts(fixed, root);
+  Library lib(fixed, layouts);
+  Verify v{fixed, root};
+  Search s{lib, v, {}, exceptions};
+  if (!s.run(0, 0xffffffu, 0)) {
+    cerr << "Unresolved palette in frame " << frame << endl;
+    return 1;
+  }
+  auto &m = v.stats;
+  cout << "frame " << frame << ", singleton " << root << ", exceptions "
+       << exceptions << ", exterior covers " << m.exterior
+       << ", universally covered " << m.solvedCommon << ", compatible prefixes "
+       << m.visits << ", variant-level assignments " << m.leaves
+       << ", direct searches " << m.direct << endl;
+}

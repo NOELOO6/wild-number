@@ -1,0 +1,49 @@
+name: Check two exceptional color pairs under four-fixed K16 involutions
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {root: 3, first: 0, last: 10}
+          - {root: 3, first: 11, last: 21}
+          - {root: 4, first: 0, last: 9}
+          - {root: 4, first: 10, last: 19}
+          - {root: 4, first: 20, last: 29}
+          - {root: 4, first: 30, last: 39}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate frames and compile the checker
+        env:
+          ROOT: ${{ matrix.root }}
+        run: |
+          cd cases/k15/four-fixed
+          args=(edges)
+          if [[ "$ROOT" == 4 ]]; then args+=(moved); fi
+          python3 fixed_frames.py "${args[@]}" > "$RUNNER_TEMP/frames"
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror exterior.cpp -o "$RUNNER_TEMP/check"
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror exterior-count.cpp -o "$RUNNER_TEMP/census"
+      - name: Compare both exterior-cover enumerations and check all attachments
+        env:
+          ROOT: ${{ matrix.root }}
+          FIRST: ${{ matrix.first }}
+          LAST: ${{ matrix.last }}
+        run: |
+          for ((i=FIRST; i<=LAST; i++)); do
+            counts=$("$RUNNER_TEMP/census" "$RUNNER_TEMP/frames" "$i")
+            echo "$counts"
+            read -ra totals <<< "${counts##*exceptions }"
+            [[ "${#totals[@]}" == 7 && "${totals[1]}" == 0 ]]
+            for k in 0 2; do
+              result=$("$RUNNER_TEMP/check" "$RUNNER_TEMP/frames" "$i" "$ROOT" "$k")
+              echo "$result"
+              [[ "$result" == *"exterior covers ${totals[$k]},"* ]]
+            done
+          done
