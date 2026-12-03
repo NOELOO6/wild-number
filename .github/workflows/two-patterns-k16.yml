@@ -11,10 +11,12 @@ on:
         description: 'Star configuration to verify'
         required: true
         type: choice
+        default: 'all'
         options: ['all', '0', '1', '2']
       shard:
         description: 'Run all four shards or repeat one shard'
         type: choice
+        default: 'all'
         options: ['all', '0', '1', '2', '3']
 permissions:
   contents: read
