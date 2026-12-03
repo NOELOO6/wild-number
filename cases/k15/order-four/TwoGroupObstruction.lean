@@ -51,8 +51,14 @@ theorem klein_types_exhaustive (f a b c v : Nat) (ab : a ≤ b) (bc : b ≤ c)
     (hb : f+2*b=0 ∨ f+2*b=2 ∨ f+2*b=4)
     (hc : f+2*c=0 ∨ f+2*c=2 ∨ f+2*c=4) :
     (f,a,b,c,v) ∈ kleinTypes := by
-  simp only [kleinTypes, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
-  have fixed : f=0 ∨ f=2 ∨ f=4 := by omega
-  rcases fixed with rfl|rfl|rfl <;> rcases ha with h|h|h <;> rcases hb with h'|h'|h' <;> rcases hc with j|j|j <;> omega
+  let bounded : ∀ (f : Fin 5) (a b c : Fin 3) (v : Fin 5),
+      a.val ≤ b.val → b.val ≤ c.val →
+      f.val+2*(a.val+b.val+c.val)+4*v.val=16 →
+      (f.val+2*a.val=0 ∨ f.val+2*a.val=2 ∨ f.val+2*a.val=4) →
+      (f.val+2*b.val=0 ∨ f.val+2*b.val=2 ∨ f.val+2*b.val=4) →
+      (f.val+2*c.val=0 ∨ f.val+2*c.val=2 ∨ f.val+2*c.val=4) →
+      (f.val,a.val,b.val,c.val,v.val) ∈ kleinTypes := by native_decide
+  exact bounded ⟨f,by omega⟩ ⟨a,by omega⟩ ⟨b,by omega⟩ ⟨c,by omega⟩
+    ⟨v,by omega⟩ ab bc vertices ha hb hc
 
 end WildSymmetry
