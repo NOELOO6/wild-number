@@ -47,9 +47,12 @@ def main():
     parser.add_argument('lower',type=int)
     parser.add_argument('dband',type=int)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--minimum-density',action='store_true')
     args=parser.parse_args()
     lo,hi=next(band for band in MINIMUM if band[0]==args.lower)
-    budget=250
+    # A root minimizing m forces the global square count below 13 times
+    # the largest local square count allowed at that minimum.
+    budget=13*(3*(1275-lo)//2) if args.minimum_density else 250
     q=min(budget//13,3*(1275-lo)//2)
     cap=7*PAIRS+q
     j=args.dband

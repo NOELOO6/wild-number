@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin]
         default: ordinary
 permissions:
   contents: read
@@ -141,6 +141,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 cases/two-triple-cuts/forest/verify_joint_socket_bands.py --cross-check
+  highmin:
+    if: inputs.scope == 'highmin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        lower: [1256,1261]
+        duplicates: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test a minimum-density root with the square count derived from its own coloring
+        env:
+          LOWER: ${{ matrix.lower }}
+          DUPLICATES: ${{ matrix.duplicates }}
+        run: python3 cases/two-triple-cuts/forest/test_square_count.py "$LOWER" "$DUPLICATES" result.txt --minimum-density
+      - uses: actions/upload-artifact@v4
+        with:
+          name: min-density-${{ matrix.lower }}-${{ matrix.duplicates }}
+          path: result.txt
+          if-no-files-found: error
   minimum:
     if: inputs.scope == 'minimum' || inputs.scope == 'both'
     runs-on: ubuntu-latest
