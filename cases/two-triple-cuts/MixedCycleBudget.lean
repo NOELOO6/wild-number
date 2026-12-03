@@ -42,4 +42,35 @@ theorem mixed_price {ι : Type*} (pairs : Finset ι) (count : pairs.card=1275)
   norm_num at h
   linarith
 
+
+/-- Among the vertices that avoid every square, select one hitting sufficiently
+many six-cycles. Each cycle is counted separately for its pair of colors. -/
+theorem choose_root {ι : Type*} (roots : Finset ι) (touches : ι → Nat)
+    (q four : Nat) (leTotal : ∀ r ∈ roots, touches r ≤ q)
+    (gain : roots.card*(q+four) < roots.card*251 + ∑ r ∈ roots, touches r) :
+    ∃ r ∈ roots, four + (q-touches r) ≤ 250 := by
+  by_contra none
+  have low (r) (hr : r ∈ roots) : 251 + touches r ≤ q + four := by
+    have h : ¬ four + (q-touches r) ≤ 250 := fun h => none ⟨r,hr,h⟩
+    have := leTotal r hr
+    omega
+  have h := Finset.sum_le_sum low
+  simp [Finset.sum_add_distrib] at h
+  exact (not_lt_of_ge h) gain
+
+/-- With no squares, every six-cycle has all six vertices available as roots. -/
+theorem root_for_283 (touches : Fin 52 → Nat) (q : Nat) (hq : q ≤ 283)
+    (leTotal : ∀ r, touches r ≤ q) (incidences : ∑ r, touches r = 6*q) :
+    ∃ r, q-touches r ≤ 250 := by
+  obtain ⟨r,_,bound⟩ := choose_root Finset.univ touches q 0
+    (fun r _ => leTotal r) (by simp [incidences]; omega)
+  exact ⟨r,by simpa using bound⟩
+
+/-- For one square, at least two vertices of every six-cycle remain available. -/
+theorem root_for_260 {ι : Type*} (outside : Finset ι) (size : outside.card = 48)
+    (touches : ι → Nat) (q : Nat) (hq : q ≤ 260) (leTotal : ∀ r ∈ outside, touches r ≤ q)
+    (incidences : 2*q ≤ ∑ r ∈ outside, touches r) :
+    ∃ r ∈ outside, 1+(q-touches r) ≤ 250 :=
+  choose_root outside touches q 1 leTotal (by rw [size]; omega)
+
 end WildNumber.MixedCycleBudget

@@ -85,10 +85,10 @@ trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build:$("$lake" env printenv LEAN_PATH)"
 "$lean" --version
 if [[ ${1:-bounds} == rooted-k51 ]]; then
-    files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower}
+    files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower,MatchingModel}
         cases/two-triple-cuts/{NearLongComponents,RepairDistribution,DestinationRepairs,SocketTransfers}
         cases/two-triple-cuts/{FourShore,DistinctTransfers,SixSocketFrame,SubsystemRedraw,Endpoint750,LevelTransfers,TwoFailureRepairs,PlantedRootRepairs,PlantedSix,NineRootSplits,TransversalFrame}
-        cases/one-extra/DrawingCheck cases/two-triple-cuts/{FivePointSubsystem,TwoBlockTrap,RootSwapCount,NineObstruction,BlockedNine,PlantedRootFree,DenseSources,HubRatio,BlockerCatalog,Wolfe52,HamiltonianPairs,SparseCyclePairs,SquareBudget,ManySquares,MixedCycleBudget})
+        cases/one-extra/DrawingCheck cases/two-triple-cuts/{FivePointSubsystem,TwoBlockTrap,RootSwapCount,NineObstruction,BlockedNine,PlantedRootFree,DenseSources,HubRatio,BlockerCatalog,Wolfe52,HamiltonianPairs,SparseCyclePairs,SquareBudget,ManySquares,SquareColorings,MixedCycleBudget})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done

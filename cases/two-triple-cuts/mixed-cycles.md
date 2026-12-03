@@ -4,6 +4,8 @@ Fix a vertex r in a one-factorization of K52. Suppose r belongs to no alternatin
 
 In particular a K52 coloring with at most twelve alternating four-cycles and at most 250 alternating four- and six-cycles in total attains 34. Each of its at least 52−4q vertices outside the q four-cycles gives a winning deletion. This extends the earlier square estimates to colorings with ordinary alternating six-cycles. [Square-only bounds](square-budget.md)
 
+If there are no alternating squares, as many as **283 alternating six-cycles** are allowed for K52. Each six-cycle contains six possible roots, so some root avoids at most ⌊46·283/52⌋ = 250 of them. With exactly one alternating square, 48 roots lie outside it and every six-cycle meets at least two of those roots. Thus up to **260 six-cycles** are allowed: some such root avoids at most ⌊46·260/48⌋ = 249 six-cycles and the square costs one. The final two Lean lemmas check these selection inequalities.
+
 ## Repeated six-sets and the charge per color pair
 
 The exclusion of a square through r gives 1,275 distinct rooted triples. Let D be the number of extra color labels on the ordinary closed six-sets. A six-set labeled by t colors contributes t−1 to D and exactly binom(t,2) to the number of ordinary alternating six-cycles. Indeed, on these six points any two of its matchings are edge-disjoint and their union must be a six-cycle. Conversely each such six-cycle specifies its six-set and two colors. Hence D is at most the number of ordinary six-cycles, which is at most 250. The [forest incidence bounds](forest-sieve.md) now give 58,650 ≤ X ≤ 119,800.
