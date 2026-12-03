@@ -345,7 +345,8 @@ int main(int argc, char **argv) {
         return 2;
     frames.push_back(entry);
   }
-  if (!file.eof() || frames.size() != 140)
+  if (!file.eof() || (frames.size() != 140 && !(target == 6 && frames.size() == 108)) ||
+      last >= int(frames.size()))
     return 2;
   for (int index = first; index <= last; ++index) {
     init(frames[index]);

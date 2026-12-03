@@ -48,12 +48,28 @@ def enumerate_frames(options, used=frozenset(), indices=()):
         if used.isdisjoint(row):
             yield from enumerate_frames(options, used | row, indices+(i,))
 
-def actions(options):
+def permitted_color_permutations(moved):
+    # At a moving deletion none of the six fixed vertices is distinguished.
+    # Enumerate their actual relabelings before using the induced color action.
+    factors = [fixed(c) for c in RINGS]
+    names = set()
+    for p in permutations(range(6)):
+        if not moved and p[5] != 5:
+            continue
+        images = [{relabel(e, p) for e in row} for row in factors]
+        if any(row not in factors for row in images):
+            continue
+        names.add(tuple(factors.index(row) for row in images))
+    if moved:
+        assert names == set(permutations(RINGS))
+        names = {p for p in names if p[0] == 0}
+    assert len(names) == (24 if moved else 20)
+    return sorted(names)
+
+
+def actions(options, moved):
     result = []
-    for a, b in product(range(1, 5), RINGS):
-        perm = [(a*c+b)%5 for c in RINGS]
-        for c in RINGS:
-            assert {relabel(e, perm+[5]) for e in fixed(c)} == fixed(perm[c])
+    for perm in permitted_color_permutations(moved):
         for mask in range(16):
             shifts = [0] + [(mask >> i) & 1 for i in range(4)]
             p = list(range(6)) + [6 + 2*perm[r] + (i^shifts[r]) for r in RINGS for i in range(2)]
@@ -63,11 +79,14 @@ def actions(options):
     return result
 
 def main():
+    if sys.argv[1:] not in ([], ["moved"]):
+        raise SystemExit("Usage: fixed_frames.py [moved]")
+    moved = bool(sys.argv[1:])
     check_six_points()
     options = [list(moving_rows(c)) for c in RINGS]
     all_frames = set(enumerate_frames(options))
     assert len(all_frames) == 37248
-    group = actions(options)
+    group = actions(options, moved)
     seen = set()
     count = 0
     for frame in sorted(all_frames):
@@ -80,8 +99,8 @@ def main():
             for c in RINGS:
                 image[perm[c]] = send[c][frame[c]]
             seen.add(tuple(image))
-    assert count == 140 and seen == all_frames
-    print("Checked 6 fixed-point factorizations, 37,248 frames and 140 representatives.", file=sys.stderr)
+    assert seen == all_frames and count == (108 if moved else 140)
+    print(f"Checked 6 fixed-point factorizations, 37,248 frames and {count} representatives.", file=sys.stderr)
 
 if __name__ == "__main__":
     main()

@@ -29,3 +29,9 @@ python3 cases/k15/six-fixed/fixed_frames.py > /tmp/six-fixed-frames.txt
 g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/six-fixed/six-fixed.cpp -o /tmp/six-fixed-check
 /tmp/six-fixed-check /tmp/six-fixed-frames.txt 0 0 5
 ```
+
+## A prescribed moving vertex needs 108 frames
+
+If the deletion lies in an exchanged pair, the auxiliary vertex used to enumerate the fixed K6 can be any of its six vertices. Enumerating the 720 vertex permutations of that K6 shows that the permutations preserving its factorization induce **all 120 permutations of the five fixed colors**. Each color also labels the exchanged pair on which it occurs. Name the pair containing the prescribed point first and choose its phase to put the point at vertex 6. The allowed color permutations now form the 24-element stabilizer of this pair. Independent flips of the four other pairs give sixteen phase choices. These 384 actions cover all 37,248 fixed-color frames from 108 representatives while preserving the prescribed vertex. A relabeling is required to preserve the factorization and the marked point; its action on the unmarked fixed auxiliary vertex is unrestricted.
+
+Use `python3 cases/k15/six-fixed/fixed_frames.py moved` to generate these frames and pass singleton 6 to the checker. The `moved` workflow input runs all 108 cases.
