@@ -276,6 +276,7 @@ check_contractions() {
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/NearLongComponents.lean"
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/SwapBoundary.lean"
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/RepairDistribution.lean"
+    "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/ConditionalRepairs.lean"
     "$lean" --root="$root" -j1 -s 8192 "$root/cases/two-triple-cuts/one-failure/TwoRegions.lean"
     for name in TeamCuts TeamPrices; do
         "$lean" --root="$root" -j1 -s 8192 "$root/cases/three-teams/$name.lean"
