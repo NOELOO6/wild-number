@@ -84,6 +84,8 @@ def main():
     ap.add_argument('--depth',type=int,default=6)
     ap.add_argument('--max-square',action='store_true',help='use a root maximizing its incident square count')
     ap.add_argument('--advanced',action='store_true')
+    ap.add_argument('--both-roots',action='store_true')
+    ap.add_argument('--wide',action='store_true',help='start with the entire assigned D and X range')
     ap.add_argument('--boxes',type=Path,help='explicit residual rectangles, one per line')
     arg=ap.parse_args()
     if not 0<=arg.group<arg.groups or not 0<=arg.depth<=14:
@@ -136,7 +138,7 @@ def main():
                 outside=conditional_outside_prices(bounds[0],cap,by_count)
             # The maximum-square root is fixed across all rectangles. For
             # exploratory residual shards optimize only for that one choice.
-            choices={True:[]} if arg.advanced else {False:[],True:[]}
+            choices={True:[]} if arg.advanced and not arg.both_roots else {False:[],True:[]}
             for distinct in (True, False):
                 classes=different_prices(cap,progs['transfer'],support,masks,min_size=6 if distinct else 3,expected_outside=outside)
                 for minimum in choices:
@@ -144,6 +146,27 @@ def main():
                     choices[minimum].append((u,distinct,slopes))
             for minimum,options in choices.items():
                 u,distinct,slopes=min(options)
+                if arg.wide:
+                    a,b,d,e,x,y=bounds
+                    missed=None
+                    # Check corners before an expensive full-box lower bound.
+                    for point_m in sorted({a,b},reverse=True):
+                        H=114*point_m-22*PAIRS
+                        for D in sorted({d,e}):
+                            start=max(x,10*D+max((H+9)//10,(H-9*D+1)//2))
+                            end=min(y,10*D+H)
+                            if start>end: continue
+                            for X in sorted({start,end}):
+                                args=[progs['mass'],'joint','9',point_m,point_m,D,D,X,X,u+same+1]
+                                trial=subprocess.run(list(map(str,args)),cwd=dirs[9],capture_output=True,text=True)
+                                if trial.returncode==1 and trial.stderr.startswith('uncovered '):
+                                    missed=[point_m,D,X]; break
+                                trial.check_returncode()
+                            if missed: break
+                        if missed: break
+                    if missed:
+                        if minimum==list(choices)[-1]: return dict(bounds=bounds,failed=missed)
+                        continue
                 result=subprocess.run(cmd('mass','joint',9,u+same+1),cwd=dirs[9],capture_output=True,text=True)
                 if result.returncode==0:
                     mass,cells,tests=map(int,result.stdout.split())
@@ -182,7 +205,9 @@ def main():
                     left[axis],right[axis]=lower,upper
                     refine((left[0],right[0],left[1],right[1],left[2],right[2]),depth-1)
 
-            if boxes:
+            if arg.wide:
+                refine((lo,hi,dl,dh,xmin,xmax),arg.depth)
+            elif boxes:
                 for i,line in enumerate(boxes.read_text().splitlines()):
                     if i%arg.groups==arg.group:
                         refine(tuple(map(int,line.split())),arg.depth)
