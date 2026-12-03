@@ -26,7 +26,7 @@ theorem count_four_times (blocks : Sets) (four : ∀ s ∈ blocks, s.card=4)
   rw [← four s hs]
   simp [Finset.sum_ite_mem]
 
-private theorem excess_at (blocks : Sets) (labels : Finset V → Nat)
+theorem rooted_excess_identity (blocks : Sets) (labels : Finset V → Nat)
     (positive : ∀ s ∈ blocks, 1 ≤ labels s) (r : V) :
     atVertex blocks (fun _ => 1) r + atVertex blocks (fun s => labels s - 1) r =
       atVertex blocks labels r := by
@@ -67,7 +67,7 @@ theorem few_rooted_of_many_squares (blocks : Sets) (four : ∀ s ∈ blocks, s.c
   by_contra allLarge
   have localCap (r : V) : atVertex blocks (fun s => (labels s).choose 2) r ≤ 748 := by
     have m : ¬ atVertex blocks (fun _ => 1) r ≤ 775 := fun h => allLarge ⟨r,h⟩
-    have e := excess_at blocks labels (fun s hs => (mult s hs).1) r
+    have e := rooted_excess_identity blocks labels (fun s hs => (mult s hs).1) r
     have q := pairs_at blocks labels mult r
     have l := load r
     omega
@@ -84,7 +84,7 @@ theorem few_rooted_of_many_repetitions (blocks : Sets) (four : ∀ s ∈ blocks,
   by_contra allLarge
   have localCap (r : V) : atVertex blocks (fun s => labels s-1) r ≤ 499 := by
     have m : ¬ atVertex blocks (fun _ => 1) r ≤ 775 := fun h => allLarge ⟨r,h⟩
-    have e := excess_at blocks labels positive r
+    have e := rooted_excess_identity blocks labels positive r
     have l := load r
     omega
   have bound := Finset.sum_le_sum (s := (univ : Finset V)) (fun r _ => localCap r)
@@ -100,7 +100,7 @@ theorem square_cap_at_minimum (blocks : Sets) (four : ∀ s ∈ blocks, s.card=4
     (minimum : ∀ r, m ≤ atVertex blocks (fun _ => 1) r) :
     4 * (∑ s ∈ blocks, (labels s).choose 2) ≤ 52 * (3*(1275-m)/2) := by
   have localCap (r : V) : atVertex blocks (fun s => (labels s).choose 2) r ≤ 3*(1275-m)/2 := by
-    have e := excess_at blocks labels (fun s hs => (mult s hs).1) r
+    have e := rooted_excess_identity blocks labels (fun s hs => (mult s hs).1) r
     have q := pairs_at blocks labels mult r
     have l := load r
     have h := minimum r

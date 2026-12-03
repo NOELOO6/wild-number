@@ -1,17 +1,47 @@
-name: Check mixed alternating four- and six-cycle budgets at K51
-on: workflow_dispatch
+name: Verify K51 rooted socket and short-cycle bounds
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Certificate to replay
+        type: choice
+        options: [ordinary, distinct, minimum, both]
+        default: ordinary
 permissions:
   contents: read
 jobs:
-  verify:
+  ordinary:
+    if: inputs.scope == 'ordinary'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Price every rooted alternating type and check every feasible forest parameter
-        run: python3 cases/two-triple-cuts/forest/verify_mixed_cycles.py
+      - run: python3 cases/two-triple-cuts/forest/verify_mixed_cycles.py
+  distinct:
+    if: inputs.scope == 'distinct' || inputs.scope == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 cases/two-triple-cuts/check_distinct_socket_pairs.py
+      - run: python3 cases/two-triple-cuts/forest/verify_distinct_sockets.py
+  minimum:
+    if: inputs.scope == 'minimum' || inputs.scope == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        band: [[1256,1260], [1261,1265], [1266,1270], [1271,1275]]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check all two-color types including squares through the deleted vertex
+        env:
+          LOWER: ${{ matrix.band[0] }}
+          HIGHER: ${{ matrix.band[1] }}
+        run: python3 cases/two-triple-cuts/forest/verify_root_cycles.py "$LOWER" "$HIGHER" 250 certificate.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: mixed-cycle-interval-certificate
-          path: cases/two-triple-cuts/forest/mixed-cycle-margins.txt
+          name: minimum-square-root-${{ matrix.band[0] }}
+          path: certificate.txt
           if-no-files-found: error

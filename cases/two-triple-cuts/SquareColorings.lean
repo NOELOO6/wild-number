@@ -171,6 +171,44 @@ theorem exists_deletion_of_many_repetitions (g : G) (h : 6488 ≤ ∑ s ∈ bloc
   few_rooted_of_many_repetitions (blocks g) (four g) (labels g)
     (fun s hs => (multiplicity g s hs).1) (total_labels g) h
 
+/-- A global alternating-square budget forcing a deletion at any supplied cutoff. -/
+theorem deletion_of_square_budget (g : G) (k : Nat)
+    (h : 52 * (3 * (1275 - (k+1)) / 2) < 4 * squareCount g) :
+    ∃ r, atVertex (blocks g) (fun _ => 1) r ≤ k := by
+  by_contra noRoot
+  have minimum (r : V) : k+1 ≤ atVertex (blocks g) (fun _ => 1) r := by
+    exact Nat.lt_of_not_ge (fun hr => noRoot ⟨r,hr⟩)
+  exact (not_lt_of_ge (square_cap_at_minimum _ (four g) _ (multiplicity g)
+    (total_labels g) (k+1) minimum)) h
+
+/-- Weight each four-set by its number of color labels beyond the first. -/
+theorem deletion_of_repetition_budget (g : G) (k : Nat)
+    (h : 52 * (1275 - (k+1)) < 4 * ∑ s ∈ blocks g, (labels g s - 1)) :
+    ∃ r, atVertex (blocks g) (fun _ => 1) r ≤ k := by
+  by_contra noRoot
+  have cap (r : V) : atVertex (blocks g) (fun s => labels g s - 1) r ≤ 1275-(k+1) := by
+    have minRoot : k < atVertex (blocks g) (fun _ => 1) r := Nat.lt_of_not_ge (fun hr => noRoot ⟨r,hr⟩)
+    have identity := rooted_excess_identity (blocks g) (labels g)
+      (fun s hs => (multiplicity g s hs).1) r
+    have load := total_labels g r
+    omega
+  have bound := sum_le_sum (s := (univ : Finset V)) (fun r _ => cap r)
+  rw [count_four_times (blocks g) (four g)] at bound
+  exact (not_lt_of_ge (by simpa using bound)) h
+
+theorem deletion_850_of_squares (g : G) (h : 8269 ≤ squareCount g) :
+    ∃ r, atVertex (blocks g) (fun _ => 1) r ≤ 850 := by
+  apply deletion_of_square_budget
+  omega
+
+theorem deletion_850_of_repetitions (g : G) (h : 5513 ≤ ∑ s ∈ blocks g, (labels g s - 1)) :
+    ∃ r, atVertex (blocks g) (fun _ => 1) r ≤ 850 := by
+  apply deletion_of_repetition_budget
+  omega
+
+#print axioms deletion_850_of_squares
+#print axioms deletion_850_of_repetitions
+
 #print axioms exists_deletion_of_many_squares
 #print axioms exists_deletion_of_many_repetitions
 
