@@ -69,6 +69,8 @@ At K51, **34 wild edges connect every color** whenever the coloring has at most 
 
 At unrestricted K51, prescribe any triple closed with the root. A second triple can be chosen so that merging the six points connects all colors. When the prescribed triple has a single color label, at least five of the nine exchanges between the two triples repair every initially disconnected color, and each initially connected color rules out at most two exchanges. Any two such colors can therefore be protected together. In a connected nine-point frame one can avoid all rooted triples and any twelve additional triples. An explicit K51 layout resists every single swap but admits 42 winning nine-point subdivisions. [Six-point reduction](cases/two-triple-cuts/planted-six.md) · [Twelve additional triples](cases/two-triple-cuts/nine-point-blockers.md) · [Coloring and 42 repairs](cases/two-triple-cuts/two-block-trap.md)
 
+Every perfect one-factorization of K52 and every one of its K51 deletions has wild number 34. This covers the maximum rooted-triple count of 1,275 under the Hamiltonian-pair hypothesis. [Class theorem and exact checker](cases/two-triple-cuts/hamiltonian-factorizations.md)
+
 The wild number of Wolfe’s perfect one-factorization of K52 and of all 52 vertex deletions is 34, verified end to end in Lean. [Construction and three witness layouts](cases/two-triple-cuts/wolfe52.md)
 
 For every K51 coloring, one can select a connected nine-point frame where at least 43 of the 84 triples can be split off while preserving every color. Any obstruction in that selected frame contains one of 137 minimal families. [Uniform frame selection](cases/two-triple-cuts/hub-selection.md) · [Blocker catalog and pair tests](cases/two-triple-cuts/blocker-catalog.md)

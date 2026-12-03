@@ -505,10 +505,10 @@ Census census(int n) {
     c.planes[i] = rootLines(minima[i]);
   return c;
 }
-vector<vector<Range>> readTables(int n) {
+vector<vector<Range>> readTables(int n, int reserve = 0) {
   vector<vector<Range>> rootAvoid(n + 1);
   rootAvoid[0] = {{unit, unit}};
-  for (int q = 3; q <= n; q += 3) {
+  for (int q = reserve ? reserve : 3; q <= n; q += 3) {
     ifstream f("root-" + to_string(q) + ".txt");
     if (!f)
       throw runtime_error("missing rooted avoidance table");

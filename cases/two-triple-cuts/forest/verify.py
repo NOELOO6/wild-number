@@ -79,9 +79,9 @@ def upper_line(points, mean):
     return min(candidates, key=lambda line: line[0] + line[1]*mean)
 
 
-def price(n, mode, weights, proposed, hub=None):
+def price(n, mode, weights, proposed, hub=None, marks=2):
     """Bound the summed marked-component cost by pricing each matching individually."""
-    target, rows, closures = charts(n, mode, hub)
+    target, rows, closures = charts(n, mode, hub, marks)
     costs = [sum((weights.get(key, 0)*value for key, value in chart.items()), Fraction(0))
              for _, chart in rows]
     if callable(proposed):
@@ -114,13 +114,13 @@ def triple_moments(n, m, j, probability, chart):
     return inside, outside
 
 
-def coefficients(n, lo, hi, proposal, dual, double_through=2, hub=None, cancellation=Fraction(0)):
+def coefficients(n, lo, hi, proposal, dual, double_through=2, hub=None, cancellation=Fraction(0), marks=2):
     t = n//3
-    if hub is not None and (n != 51 or hub not in ("forward", "reverse") or not 0 <= cancellation <= 1):
+    if hub is not None and (n != 51 or marks not in (2, 3) or hub not in ("forward", "reverse") or not 0 <= cancellation <= 1):
         raise ValueError("invalid six-point hub parameters")
     def inverse_triple_probability(q):
         if hub == "forward":
-            return Fraction(comb(q,3), q//3-2)
+            return Fraction(comb(q,3), q//3-marks)
         return comb(q-1, 2)
     mid = (lo + hi)//2
     if n % 6 != 3 or set(proposal) != set(map(str, range(3, t//2 + 1))):
@@ -129,17 +129,17 @@ def coefficients(n, lo, hi, proposal, dual, double_through=2, hub=None, cancella
     p = [Fraction(1)]
     for i in range(4):
         p.append(p[-1] * Fraction(t-i, comb(n-3*i, 3)))
-    _, unmarked = grouped(n, (0,), hub)
+    _, unmarked = grouped(n, (0,), hub, marks)
     mass = {j: n*v for (j, _), v in next(iter(unmarked.values())).items()}
-    _, triple = grouped(n, (0, 1), hub)
-    _, six = grouped(n, (0, 1, 1), hub)
+    _, triple = grouped(n, (0, 1), hub, marks)
+    _, six = grouped(n, (0, 1, 1), hub, marks)
     weights = {key: {} for key in SETTINGS}
     raw_first = [Fraction(0)]*8
     baseline = [Fraction(0), Fraction(0)]
 
     for j, mass_j in sorted(mass.items()):
         q = n - 3*j
-        inside = j-2 if hub == "reverse" else j
+        inside = j-marks if hub == "reverse" else j
         component_size = t-j if hub == "reverse" else j
         rule = proposal[str(max(3,inside))]
         alpha, beta, slopes = (rule[key] for key in ("alphaI", "betaI", "slopeI"))
@@ -148,11 +148,11 @@ def coefficients(n, lo, hi, proposal, dual, double_through=2, hub=None, cancella
         if (any(a < 0 or a > QUADRATIC_UNIT for a in alpha) or min(beta) < 0
                 or max(slopes) > 0):
             raise ValueError("incorrect quadratic signs")
-        denominator = max(QUADRATIC_UNIT, quadratic_max(inside, t-2 if hub else t, alpha, beta))
+        denominator = max(QUADRATIC_UNIT, quadratic_max(inside, t-marks if hub else t, alpha, beta))
         _, exterior = triple_moments(n, mid, j, p[1], triple)
         intercept, upper_slope = upper_line(table(n, lo, hi, q), exterior*inverse_triple_probability(q)/mass_j)
 
-        multiplier = (1-cancellation + cancellation*Fraction(component_size, t-2)
+        multiplier = (1-cancellation + cancellation*Fraction(component_size, t-marks)
                       if hub else 1 + (j <= double_through))
         intercept *= multiplier
         upper_slope *= multiplier
@@ -202,7 +202,7 @@ def coefficients(n, lo, hi, proposal, dual, double_through=2, hub=None, cancella
     result = [ceil(baseline[0]*COEFFICIENT_UNIT), ceil((baseline[1]-baseline[0])*COEFFICIENT_UNIT)]
     factors = {"J": 10*p[2], "badJ": p[2], "HH": p[2], "JH": 10*p[3], "JJ": 100*p[4], "W": p[3]}
     for mode, factor in factors.items():
-        result.append(ceil(price(n, mode, weights[mode], dual[mode], hub)*factor*COEFFICIENT_UNIT))
+        result.append(ceil(price(n, mode, weights[mode], dual[mode], hub, marks)*factor*COEFFICIENT_UNIT))
     result.extend(floor(value*10*p[2]*COEFFICIENT_UNIT) for value in raw_first)
     return result
 

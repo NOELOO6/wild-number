@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: cases/two-triple-cuts
@@ -40,6 +40,8 @@ jobs:
       - run: python3 check_hub_coupling.py
       - run: python3 same_color_pairs.py
       - run: python3 check_wolfe52.py
+      - run: python3 check_socket_pair_moment.py
+      - run: python3 forest/verify_hamiltonian.py
       - run: python3 forest/verify_hubs.py
       - run: python3 planted_root_free_repair.py
       - run: python3 check_root_free_repair.py

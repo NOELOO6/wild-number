@@ -190,6 +190,7 @@ struct Verification {
            cover(m, d, {b + 1, x.hi}, depth + 1);
   }
 };
+#ifndef WILD_NUMBER_FOREST_LIBRARY
 int main(int argc, char **argv) {
   if (argc == 6 && string(argv[1]) == "--hub-ratio") {
     int lo = stoi(argv[2]), hi = stoi(argv[3]), numerator = stoi(argv[4]), denominator = stoi(argv[5]);
@@ -275,3 +276,5 @@ int main(int argc, char **argv) {
   if (last != hi)
     throw logic_error("missing last range");
 }
+
+#endif
