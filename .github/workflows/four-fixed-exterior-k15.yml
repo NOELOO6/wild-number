@@ -1,6 +1,12 @@
-name: Check two exceptional color pairs under four-fixed K16 involutions
+name: Check exceptional color pairs under four-fixed K16 involutions
 on:
   workflow_dispatch:
+    inputs:
+      exceptions:
+        description: Number of color pairs using three or four rings
+        type: choice
+        options: ['2', '3', '4', '5', '6']
+        default: '2'
 permissions:
   contents: read
 jobs:
@@ -33,6 +39,7 @@ jobs:
       - name: Compare both exterior-cover enumerations and check all attachments
         env:
           ROOT: ${{ matrix.root }}
+          EXCEPTIONS: ${{ inputs.exceptions }}
           FIRST: ${{ matrix.first }}
           LAST: ${{ matrix.last }}
         run: |
@@ -41,7 +48,7 @@ jobs:
             echo "$counts"
             read -ra totals <<< "${counts##*exceptions }"
             [[ "${#totals[@]}" == 7 && "${totals[1]}" == 0 ]]
-            for k in 0 2; do
+            for k in 0 "$EXCEPTIONS"; do
               result=$("$RUNNER_TEMP/check" "$RUNNER_TEMP/frames" "$i" "$ROOT" "$k")
               echo "$result"
               [[ "$result" == *"exterior covers ${totals[$k]},"* ]]

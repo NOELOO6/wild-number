@@ -30,7 +30,7 @@ bool winsAny(const Scores &x) {
 struct Library {
   vector<OrbitEdge> edges;
   vector<Outside> rows;
-  array<vector<int>, 24> regularAt;
+  array<vector<int>, 24> regularAt, irregularAt;
   vector<int> regular;
   unordered_map<Word, int> index;
   Library(const Fixed &f, const Layouts &layouts) {
@@ -126,6 +126,9 @@ struct Library {
       regular.push_back(rows.size());
       for (int j : ix)
         regularAt[j].push_back(rows.size());
+    } else {
+      for (int j : ix)
+        irregularAt[j].push_back(rows.size());
     }
     rows.push_back(move(out));
   }
@@ -245,10 +248,8 @@ struct Verify {
   }
 };
 
-// First select four regular exterior rows in increasing order. The two
-// remaining irregular rows must partition the remaining eight orbits. For the
-// zero- exception case we recurse on the least uncovered bit to avoid any
-// ordering.
+// Order regular rows by their catalog indices, and order exceptional rows by
+// their least uncovered orbit. Each exterior partition then occurs once.
 struct Search {
   const Library &lib;
   Verify &v;
@@ -268,13 +269,24 @@ struct Search {
       }
       return true;
     }
-    if (n < 4) {
+    if (n < 6 - exceptions) {
       for (int k = begin; k < int(lib.regular.size()); ++k) {
         auto &b = lib.rows[lib.regular[k]];
         if ((b.mask & free) != b.mask)
           continue;
         deck.at(n) = &b;
         if (!run(n + 1, free ^ b.mask, k + 1))
+          return false;
+      }
+      return true;
+    }
+    if (n < 4) {
+      for (int j : lib.irregularAt[__builtin_ctz(free)]) {
+        const auto &b = lib.rows[j];
+        if ((b.mask & free) != b.mask)
+          continue;
+        deck.at(n) = &b;
+        if (!run(n + 1, free ^ b.mask, 0))
           return false;
       }
       return true;
@@ -303,7 +315,7 @@ int main(int argc, char **argv) {
     return 2;
   int frame = stoi(argv[2]), root = stoi(argv[3]), exceptions = stoi(argv[4]);
   if (frame < 0 || (root != 3 && root != 4) ||
-      (exceptions != 0 && exceptions != 2))
+      (exceptions != 0 && (exceptions < 2 || exceptions > 6)))
     return 2;
   ifstream file(argv[1]);
   Fixed fixed{};
