@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Ring
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Filter
 
@@ -73,15 +74,29 @@ theorem two_swaps (f : V → V) (inv : Function.Involutive f) (move : ∀ v, f v
     · simp [inv b,Ne.symm ab]
     · simp [inv a,ab,pair_comm]
 
+/-- Any two components of at least three triples in an order divisible by
+three give a linear lower bound in the total number of triples. -/
+theorem repair_budget (a b : Nat) (aa : 3 ≤ a) (bb : 3 ≤ b) :
+    17*(a+b)-41 ≤ (3*a)*(3*b) - (2*a-1)*(2*b-2) := by
+  obtain ⟨u,rfl⟩ := Nat.exists_eq_add_of_le aa
+  obtain ⟨v,rfl⟩ := Nat.exists_eq_add_of_le bb
+  have ha : 2*(3+u)-1 = 5+2*u := by omega
+  have hb : 2*(3+v)-2 = 4+2*v := by omega
+  rw [ha,hb]
+  have poly : (3*(3+u))*(3*(3+v)) =
+      (5+2*u)*(4+2*v) + (61+17*u+17*v) + (2*u+5*u*v) := by ring
+  rw [poly]
+  omega
+
 /-- The minimum repair budget when the two components have at least three
 triples each and seventeen triples in total. The root is on side a. -/
 theorem repair_budget_51 (a b : Nat) (aa : 3 ≤ a) (bb : 3 ≤ b) (total : a+b=17) :
     248 ≤ (3*a)*(3*b) - (2*a-1)*(2*b-2) := by
-  have table : ∀ i j : Fin 18, 3 ≤ i.val → 3 ≤ j.val → i.val+j.val=17 →
-      248 ≤ (3*i.val)*(3*j.val) - (2*i.val-1)*(2*j.val-2) := by decide +kernel
-  exact table ⟨a,by omega⟩ ⟨b,by omega⟩ aa bb total
+  have h := repair_budget a b aa bb
+  simpa only [total] using h
 
 #print axioms close_iff
 #print axioms two_swaps
+#print axioms repair_budget
 #print axioms repair_budget_51
 end WildSwapBoundary

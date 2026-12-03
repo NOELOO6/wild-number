@@ -43,4 +43,4 @@ The checker groups complete matchings first by these six projected edges and the
 
 At every even order there is also an exact criterion and a closed count for lifting a prescribed family of projected rows to a full coloring. It uses the parity on the components of a multigraph with one edge for each pair of rings. [General lifting formula and examples](lifts.md)
 
-If five rings are aligned at the two stars, each fixed-vertex deletion has wild number ten, across all projected shapes. Three explicitly given layouts and their relabelings suffice. [Fixed-deletion theorem and count](five-aligned.md)
+If five rings are aligned at the two stars, **every deletion has wild number ten**, across all projected shapes. Three explicitly given layouts and their relabelings suffice for the fixed vertices. The moving-deletion search covers both marked orbits. [Five-aligned theorem and counts](five-aligned.md)

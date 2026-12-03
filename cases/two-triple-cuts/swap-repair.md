@@ -20,7 +20,7 @@ Such a swap must cross between the components. It removes the two selected match
 
 At K51 the previous forest sieve gives a layout with at most one failed color. When there is a failure, it has exactly two components containing $a,b\ge3$ ordinary triples, with $a+b=17$. Let the root be on side $A$. A connected graph on $k$ vertices has at most $k-1$ bridges. Thus side $A$ has at most $a$ bridges and at most $2a-1$ ordinary bridge endpoints, since the root edge itself is a bridge. Side $B$ has at most $b-1$ bridges and at most $2b-2$ such endpoints. The number of repairs is at least
 $$9ab-(2a-1)(2b-2)\ \ge\ 248.$$
-Lean checks the last inequality at every admissible pair of sizes. [Numerical lemma](SwapBoundary.lean)
+More generally, when both components contain at least three triples and there are $t=a+b$ triples in total, this bound is at least $17t-41$. Substituting $a=3+u$ and $b=3+v$ leaves the nonnegative difference $2u+5uv$. Lean proves the inequality for all such orders. [Numerical lemma](SwapBoundary.lean)
 
 Consequently, if every repair fails, the other fifty colors satisfy
 $$\sum_{d\ne c} \big((b_d-1)^2+2p_d\big)\ \ge\ v_Av_B-e_Ae_B\ \ge\ 248.$$
