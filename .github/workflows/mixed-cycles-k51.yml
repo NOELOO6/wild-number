@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension]
+        options: [ordinary, distinct, minimum, both, extension, singletons]
         default: ordinary
 permissions:
   contents: read
@@ -32,6 +32,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 cases/two-triple-cuts/forest/verify_cycle_socket_bands.py
+  singletons:
+    if: inputs.scope == 'singletons'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [1272, 1273, 1274]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install scipy
+      - name: Try exact singleton designs, retaining the largest successful short-cycle budget
+        env:
+          MASS: ${{ matrix.m }}
+        run: |
+          for budget in 250 100 50 25; do
+            if (( 13 * (1275-MASS) > budget )); then continue; fi
+            if python3 cases/two-triple-cuts/forest/verify_root_cycles.py "$MASS" "$MASS" "$budget" certificate.txt; then exit 0; fi
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-m-${{ matrix.m }}
+          path: |
+            certificate.txt
+            certificate.json.gz
+          if-no-files-found: error
   minimum:
     if: inputs.scope == 'minimum' || inputs.scope == 'both'
     runs-on: ubuntu-latest
