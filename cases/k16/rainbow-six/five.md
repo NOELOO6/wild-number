@@ -57,6 +57,19 @@ Indeed, suppose a counterexample has no such path on any qualifying six-set. The
 
 The four-single-partner rows cover 44 position configurations. The mixed-partner search has 3,689 representatives at order nine. All four shards ran each partner configuration on the same revision with base shape 2 and allowed shapes 2 and 3. To reproduce an individual shard, compile the [search](two_cycle.cpp) with `-std=c++17 -O3 -DFULL_PROFILES` and pass the shard index, 4, 2, the partner mode (2, 1 or 0), and `2,3`. Lean verifies the starting reduction and the counts of possible dual stars. The extension search is exhaustive C++ with a written reduction. [All four shards and all three partner configurations](https://github.com/NOELOO6/wild-number/actions/runs/47031523521) · [Lean star counts](SingleShape.lean)
 
+## Every counterexample must realize all three remaining shapes
+
+A counterexample to the ten-edge bound would have to exhibit **all three** of the following configurations on six vertices, each using thirteen colors with two doubled colors. The four repeated edges form a five-vertex path, a four-vertex path with a separate edge, and two disjoint three-vertex paths, respectively. The three six-sets may overlap.
+
+The five-vertex path is forced by the preceding result. If only that shape occurs, the single-shape check below supplies ten wild edges. If the four-vertex path with a separate edge is missing, take a two-three-vertex-path base and allow both that shape and the five-vertex path throughout the coloring. If the two-three-vertex-path shape is missing, take a four-vertex path plus edge as the base and allow it and the five-vertex path throughout. The following exhaustive runs cover both possibilities. Each checked all four shards and all three partner configurations.
+
+| Base in the mixed case | Labeled eight-point seeds with two duals | Labeled nine-point seeds with one dual | Labeled ten-point seeds with four singles | Eleven-point extensions across all three searches |
+| --- | ---: | ---: | ---: | ---: |
+| Four-vertex path plus edge | 0 | 41,281 | 2,356,771 | 0 |
+| Two three-vertex paths | 74 | 167,540 | 4,808,324 | 0 |
+
+[Five-vertex path and four-vertex path plus edge](https://github.com/NOELOO6/wild-number/actions/runs/47031752251) · [Five-vertex path and two three-vertex paths](https://github.com/NOELOO6/wild-number/actions/runs/47031719029)
+
 ## A counterexample must realize at least two different shapes
 
 The five-vertex path must occur together with a four-vertex path plus an edge, or with two disjoint three-vertex paths, on another six-set in the same coloring. Indeed the preceding argument forces the five-vertex path, and the exhaustive search with the five-vertex path as its only admitted shape closes the remaining single-shape case.
