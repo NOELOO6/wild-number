@@ -22,6 +22,11 @@ theorem shape : centerTriples.size = 28 ∧ (blockers[68]!).size = 38 ∧
     (blockers[88]!).size = 28 ∧ centerTriples.all (blockers[88]!.contains ·) = true := by
   native_decide
 
+/-- Other vertices in either omitted triple have small degree in blocker 68. -/
+theorem hole_degrees : (#[0,1,2] : Array Nat).map (fun v =>
+    ((blockers[68]!).filter (fun t => t.testBit v)).size) = #[5,8,8] := by
+  native_decide
+
 /-- Two degree-26 centers would already cover at least 45 triples: only
     seven triples of a nine-point set can contain both. -/
 theorem common_centers : (Array.range 9).all (fun i => (Array.range 9).all fun j =>
