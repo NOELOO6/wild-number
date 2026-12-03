@@ -1,4 +1,5 @@
 """Extend minimum-square-root selection while allowing all ordinary six-cycles."""
+from verify_root_cycles import make_tables, write_rules, six_rules
 import argparse
 from fractions import Fraction
 from math import ceil
@@ -12,7 +13,7 @@ import tempfile
 from verify_short_spectra import HERE, UNIT, PAIRS, SCALE, ABSORPTION, MINIMUM, prepare, elementary, rooted, price_function
 
 
-def two_prices(caps, mlo, mhi, dlo, dhi, budget):
+def two_prices(caps, mlo, mhi, dlo, dhi, budget, xmax=None):
     def cap(h,q):
         return min(caps[h,q],caps[0,q-h])
     evaluate=price_function(26,cap,10**9)
@@ -26,6 +27,13 @@ def two_prices(caps, mlo, mhi, dlo, dhi, budget):
     minq=1275-mhi
     q6lo=Fraction(dlo,PAIRS)
     q6hi=min(Fraction(5*dhi,2*PAIRS),7+Fraction(maxq,PAIRS))
+    if xmax is not None:
+        # Each closed six-set with t labels has at most 15-3t intrinsic
+        # triples. Half its distinct triples lower-bound its spoiled divisions.
+        ordinary_cap = (2*xmax - 5*dlo - (114*mlo-22*1275)) // 6
+        q6hi = min(q6hi, Fraction(ordinary_cap, PAIRS))
+        if q6hi < q6lo:
+            raise ArithmeticError("infeasible six-cycle enclosure")
     best=None
     for a in [Fraction(i,25) for i in range(11)]+[Fraction(1),Fraction(2)]:
         peak={}
@@ -48,8 +56,14 @@ def main():
     parser.add_argument('dband',type=int)
     parser.add_argument('output',type=Path)
     parser.add_argument('--minimum-density',action='store_true')
+    parser.add_argument('--coupled', action='store_true')
     args=parser.parse_args()
-    lo,hi=next(band for band in MINIMUM if band[0]==args.lower)
+    if args.coupled:
+        if args.lower not in (1236,1241,1246,1251) or not args.minimum_density:
+            parser.error('unsupported coupled band')
+        lo,hi=args.lower,args.lower+4
+    else:
+        lo,hi=next(band for band in MINIMUM if band[0]==args.lower)
     # A root minimizing m forces the global square count below 13 times
     # the largest local square count allowed at that minimum.
     budget=13*(3*(1275-lo)//2) if args.minimum_density else 250
@@ -65,7 +79,12 @@ def main():
         check,mix,avoid=[work/k for k in ('cap','mix','avoid')]
         for src,exe in ((HERE/'rooted_socket_bounds.cpp',check),(HERE/'joint_hub_bounds.cpp',mix),(ABSORPTION/'avoidance.cpp',avoid)):
             subprocess.run([os.environ.get('CXX','c++'),'-O2','-std=c++20','-fsanitize=undefined','-fno-sanitize-recover=all',str(src),'-o',str(exe)],check=True)
-        dirs=prepare(work,avoid,lo,hi,bank[f'{lo}-{hi}'])
+        if args.coupled:
+            dirs=make_tables(work,avoid,lo,hi)
+            write_rules(dirs,lo,hi,overall.with_suffix('.nine.json.gz'))
+            six_rules(dirs,avoid,lo,hi,overall.with_suffix('.six.json.gz'))
+        else:
+            dirs=prepare(work,avoid,lo,hi,bank[f'{lo}-{hi}'])
         H=114*lo-22*1275
         first=10*dlo+max((H+9)//10,(H-9*dlo+1)//2)
         last=114*hi-22*1275+10*dhi
@@ -79,7 +98,7 @@ def main():
             for h in (0,1,2,5):
                 for line in query('caps',h,0).splitlines():
                     k,v=map(int,line.split());caps[h,k]=Fraction(v,UNIT)
-            upper,same=two_prices(caps,lo,hi,dlo,dhi,budget)
+            upper,same=two_prices(caps,lo,hi,dlo,dhi,budget,end if args.coupled else None)
             p,cells,tests=map(int,query('joint',9,upper+same+1).split())
             if p<=upper+same:raise ArithmeticError('insufficient margin')
             print(f'm={lo}..{hi} D={dlo}..{dhi} X={x}..{end} margin={p-upper-same}',flush=True)
