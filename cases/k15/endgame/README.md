@@ -28,6 +28,10 @@ Call a triple T of the remaining nine blocked for a color when the color pairs u
 
 The sets involving only the starting triples have already been checked. A partition of the nine into three unblocked triples therefore works.
 
+Lean now takes such a partition all the way to the original graph statement on both orders. A proper closed side consists of whole odd blocks. The matching makes its size even, so either the side or its complement consists of two of the six blocks. The fifteen possible pairs are exactly the cuts above, including the two fixed root cuts. The union of the two fixed triples would require three pairs of one color on the starting seven. On K15 the proof draws its edges entirely among the ordinary vertices and projects each augmented matching back. [Six-block lemma](../../k16/rainbow-six/SixBlocks.lean) · [Four tests for an exterior triple](../../k16/rainbow-six/EndgameCuts.lean) · [K15 graph theorem](FiveTriples15.lean)
+
+Run `bash verification/graph-bounds.sh rainbow-k16` for the even graph and `bash verification/graph-bounds.sh sieve` for the odd graph. These graph implications use ordinary Lean kernel axioms. Establishing that a suitable partition exists for every input coloring is the separate existence question.
+
 Count a blocked triple once per color that blocks it. This total is exactly the score in step 4. For a single color, write $u$ for its number of blocked triples, $r$ for its number of root pairs inside the seven, $a,b$ for its numbers of pairs inside A and B, and $c$ for its number of A-to-B pairs. Its contribution satisfies $u+2r+c=3+2(a+b)+h+3j$. The finite matching check verifies this identity. Summing over the fifteen colors gives $36+h+3j$ because there are six root pairs, six pairs within the triples, and nine A-to-B pairs. [Lean matching check](../Endgame.lean)
 
 If the score is at most 38, the individual matching checks also give the following limits on the set of distinct blocked triples. The proof assigns prices to the possible types of edges of a matching. Adding the prices over all colors counts each edge of the complete graph once. [Integer prices and certificate checks](../Endgame.lean)

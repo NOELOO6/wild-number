@@ -83,7 +83,7 @@ if [[ ${1:-bounds} == rainbow-k16 ]]; then
         cases/anchored/{PairTable,CycleTemplates,MaskSum,CycleLists,LocalFrames}
         verification/exact/MatchingModel cases/anchored/{AlternatingLists,MatchingCycles}
         cases/sieve/{MatchingCuts,Factors,FrozenStats}
-        cases/k16/rainbow-six/{RootedFive,RootedRainbow,FindRainbow,HighColorSix,FiveStarOrbits,PartnerCounts})
+        cases/k16/rainbow-six/{RootedFive,RootedRainbow,FindRainbow,HighColorSix,FiveStarOrbits,PartnerCounts,SixBlocks,EndgameCuts,SixShapes})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done
@@ -321,6 +321,11 @@ case ${1:-bounds} in
     for name in FiniteSieve Avoidance TripleParts TripleCounts Coupling Relabel TripleCoupling ClosedEvents SizeBounds MatchingCuts Factors Rainbow FrozenStats FrozenRows RowTotals DegreeChord FrozenLayout PlantedCuts StarDraw Numeric GraphSieve GraphRule; do
       "$lean" --root="$root" -j2 -s 65536 -o "$build/$name.olean" "$root/cases/sieve/$name.lean"
     done
+    if [[ ${1:-bounds} == sieve ]]; then
+      for file in cases/k16/rainbow-six/{SixBlocks,EndgameCuts} cases/k15/endgame/FiveTriples15; do
+        "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
+      done
+    fi
     if [[ ${1:-bounds} == sparse-orders || ${1:-bounds} == sieve ]]; then
       "$lean" --root="$root" -s 65536 -o "$build/SteinerSystem.olean" "$root/verification/exact/SteinerSystem.lean"
       for name in SplitLayout RootTriples SparseOrders SteinerOrders; do
