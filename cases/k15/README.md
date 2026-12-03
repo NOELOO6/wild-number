@@ -6,7 +6,7 @@
 
 [All completions with an order-four symmetry are solved for every deletion](order-four/). In a counterexample every nonidentity symmetry must be an involution and all symmetries commute.
 
-[Every deletion under a four-fixed involution with two-ring attachments has wild number ten](four-fixed/). The three fixed colors of an arbitrary four-fixed involution also reduce to 22 fixed-deletion or 40 exchanged-deletion frames.
+[Every deletion under a four-fixed involution with at least three two-ring color pairs has wild number ten](four-fixed/). The three fixed colors of an arbitrary four-fixed involution also reduce to 22 fixed-deletion or 40 exchanged-deletion frames.
 
 [Every deletion under an involution fixing six vertices has wild number ten](six-fixed/). An explicit coloring requires a partition that breaks the symmetry.
 
@@ -88,3 +88,5 @@ Ariavitt gives seven colorings with a starting partition from which every single
 | 10 | 416,879 | 123,610 |
 
 Run `node cases/k15/count-partitions.mjs /path/to/one-swap-obstructions.json` from the repository root with the linked source file. The counts describe those seven colorings. The unrestricted result would require a winning partition for every proper coloring.
+
+[Under an order-eight symmetry, every deletion still works after an arbitrary redraw of any two colors](order-four/#arbitrary-two-color-redraws-of-an-eightfold-coloring).

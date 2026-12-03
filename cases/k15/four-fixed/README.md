@@ -37,3 +37,6 @@ A part whose four fixed points use three rings has two singly occupied rings. A 
 
 
 **Four of the six moving color pairs having two-ring attachments suffice for every deletion.** The only additional possibility has exactly two exceptional pairs. Across the 22 fixed-deletion frames the checker exhausted 7,258,624 exterior covers with two exceptions. Across the 40 exchanged-deletion frames it exhausted 12,988,032. Every count matched a separate dynamic program. All compatible palettes were certified by the 512 layouts in their frame. The fixed-deletion checks required 160 fixed-attachment assignments to be split into individual variants; the exchanged-deletion checks required 31. [All frame verdicts](https://github.com/NOELOO6/wild-number/actions/runs/47053844889)
+
+
+**Three of the six moving color pairs having two-ring attachments also suffice.** For exactly three exceptional pairs, all 279,366,272 fixed-deletion exterior covers and 504,177,312 exchanged-deletion covers agreed with the independent counts. Every palette had a winning partition in the frame's list. The searches refined 6,894 and 3,113 complete attachment assignments, respectively, to individual variants. Four or more exceptional pairs still require separate checks. [All 62 frame verdicts](https://github.com/NOELOO6/wild-number/actions/runs/47054153646)
