@@ -43,6 +43,20 @@ There are 45 possibilities for an individual repeated color on six labeled point
 
 Call an outside vertex good here if its six edges to the base avoid both repeated colors. The base misses two colors. Each missing color has at least two good outside partners, since at most four outside vertices can be partners of base vertices in the repeated colors. For the four patterns in the table, respectively, there are **0, 440, 52 and 86** possible labeled stars at a good vertex that uses *both* missing colors while avoiding a known six- or seven-point win. These are counts of individual stars. They do not assert that any such star extends to a counterexample. [Independent Lean enumeration](TwoStars.lean)
 
+## Every K16 counterexample must contain a five-vertex path
+
+**It suffices to handle colorings containing a six-set with thirteen colors in which the four repeated edges form a path on five vertices.** The sixth vertex is isolated among those four edges. In the normalized labeling the repeated pairs are 01 and 23 of the first color, 02 and 14 of the second. The coloring may also contain other two-repeat shapes elsewhere.
+
+Indeed, suppose a counterexample has no such path on any qualifying six-set. The earlier reduction supplies a two-repeat six-set. The alternating four-cycle case is already settled. If every remaining six-set has two disjoint three-vertex paths, the single-shape search below supplies a solution. Otherwise there is a base consisting of a four-vertex path and a separate edge. In this last case the search allows both remaining shapes on all other six-sets. All three ways of choosing the good outside partners are exhausted.
+
+| Partners at the selected base | Labeled seeds | Next-order extensions | Last order reached |
+| --- | ---: | ---: | ---: |
+| Two dual partners | 1 at order 8 | 11 at order 9 | 9 |
+| One dual and two single partners | 4,321 at order 9 | 3 at order 10 | 10 |
+| Four single partners | 158,797 at order 10 | 0 at order 11 | 10 |
+
+The four-single-partner rows cover 44 position configurations. The mixed-partner search has 3,689 representatives at order nine. All four shards ran each partner configuration on the same revision with base shape 2 and allowed shapes 2 and 3. To reproduce an individual shard, compile the [search](two_cycle.cpp) with `-std=c++17 -O3 -DFULL_PROFILES` and pass the shard index, 4, 2, the partner mode (2, 1 or 0), and `2,3`. Lean verifies the starting reduction and the counts of possible dual stars. The extension search is exhaustive C++ with a written reduction. [All four shards and all three partner configurations](https://github.com/NOELOO6/wild-number/actions/runs/47031523521) · [Lean star counts](SingleShape.lean)
+
 ## If every two-repeat six-set has the same shape
 
 Consider a putative counterexample where every thirteen-color six-set with two doubled colors has the same shape. Such a six-set exists by the reduction above. Pick one as a base. For the three open shapes, in table order, **272, zero and two** of the earlier dual stars (good outside vertices carrying both absent colors) remain possible. For the two-paths shape the two surviving labeled stars agree on a spoke color at the same base vertex. They cannot both occur. These counts use the six other deletions from the seven-set formed by adjoining the star. [Lean classifier and counts](SingleShape.lean)
