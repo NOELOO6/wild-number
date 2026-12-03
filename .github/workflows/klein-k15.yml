@@ -1,0 +1,93 @@
+name: Check prescribed K15 deletions under Klein four-group symmetries
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and reproduce the separate eight-cycle test
+        run: |
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-four/cyclic.cpp -o check
+          ./check 88 0 | tee smoke.log
+          grep -F 'weighted covers 56616, weighted palettes 1709056,' smoke.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klein-k15
+          path: check
+          retention-days: 1
+  census:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shape: ['V00004', 'V00023', 'V00113', 'V00222', 'V01122', 'V02221', 'V20013', 'V21112', 'V40003']
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: klein-k15
+      - name: Count all covers independently of normalization
+        env:
+          SHAPE: ${{ matrix.shape }}
+        run: |
+          chmod +x check
+          ./check "$SHAPE" count
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {shape: 'V00004', root: 0, shard: 0, stride: 6}
+          - {shape: 'V00004', root: 0, shard: 1, stride: 6}
+          - {shape: 'V00004', root: 0, shard: 2, stride: 6}
+          - {shape: 'V00004', root: 0, shard: 3, stride: 6}
+          - {shape: 'V00004', root: 0, shard: 4, stride: 6}
+          - {shape: 'V00004', root: 0, shard: 5, stride: 6}
+          - {shape: 'V00023', root: 0, shard: 0, stride: 1}
+          - {shape: 'V00023', root: 12, shard: 0, stride: 1}
+          - {shape: 'V00113', root: 0, shard: 0, stride: 1}
+          - {shape: 'V00113', root: 12, shard: 0, stride: 1}
+          - {shape: 'V00113', root: 14, shard: 0, stride: 1}
+          - {shape: 'V00222', root: 0, shard: 0, stride: 1}
+          - {shape: 'V00222', root: 8, shard: 0, stride: 1}
+          - {shape: 'V00222', root: 12, shard: 0, stride: 1}
+          - {shape: 'V01122', root: 0, shard: 0, stride: 1}
+          - {shape: 'V01122', root: 8, shard: 0, stride: 1}
+          - {shape: 'V01122', root: 10, shard: 0, stride: 1}
+          - {shape: 'V01122', root: 12, shard: 0, stride: 1}
+          - {shape: 'V02221', root: 0, shard: 0, stride: 1}
+          - {shape: 'V02221', root: 4, shard: 0, stride: 1}
+          - {shape: 'V02221', root: 8, shard: 0, stride: 1}
+          - {shape: 'V02221', root: 12, shard: 0, stride: 1}
+          - {shape: 'V20013', root: 0, shard: 0, stride: 1}
+          - {shape: 'V20013', root: 12, shard: 0, stride: 1}
+          - {shape: 'V20013', root: 14, shard: 0, stride: 1}
+          - {shape: 'V21112', root: 0, shard: 0, stride: 1}
+          - {shape: 'V21112', root: 8, shard: 0, stride: 1}
+          - {shape: 'V21112', root: 10, shard: 0, stride: 1}
+          - {shape: 'V21112', root: 12, shard: 0, stride: 1}
+          - {shape: 'V21112', root: 14, shard: 0, stride: 1}
+          - {shape: 'V40003', root: 0, shard: 0, stride: 1}
+          - {shape: 'V40003', root: 12, shard: 0, stride: 1}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: klein-k15
+      - name: Verify the exact covers and their matching variants
+        env:
+          SHAPE: ${{ matrix.shape }}
+          ROOT: ${{ matrix.root }}
+          SHARD: ${{ matrix.shard }}
+          STRIDE: ${{ matrix.stride }}
+        run: |
+          chmod +x check
+          ./check "$SHAPE" "$ROOT" "$SHARD" "$STRIDE"

@@ -14,49 +14,121 @@
 #include <vector>
 using namespace std;
 using Mask = uint64_t;
+using Count = unsigned __int128;
+string decimal(Count v) {
+  if (!v)
+    return "0";
+  string s;
+  while (v) {
+    s.push_back(char('0' + v % 10));
+    v /= 10;
+  }
+  reverse(s.begin(), s.end());
+  return s;
+}
 using Row = array<unsigned, 8>;
 int first(unsigned x) { return __builtin_ctz(x); }
 int lowest(Mask x) { return __builtin_ctzll(x); }
 unsigned edge(int a, int b) { return (1u << a) | (1u << b); }
+using Images = array<int, 16>;
 struct Motion {
-  array<int, 16> p{};
-  array<unsigned, 65536> image{};
+  vector<Images> actions;
+  vector<array<unsigned, 65536>> images;
   array<int, 65536> orbit{};
-  int orbits = 0, order = 1;
+  vector<vector<int>> vertexOrbits;
+  vector<unsigned> stabilizers;
+  int orbits = 0;
   vector<int> roots;
-  explicit Motion(const string &type) {
-    int n = 0;
-    vector<int> lengths;
-    for (char c : type) {
+  explicit Motion(const string &shape) {
+    if (shape.empty())
+      abort();
+    if (shape[0] == 'V')
+      klein(shape);
+    else
+      cyclic(shape);
+    images.resize(actions.size());
+    orbit.fill(-1);
+    for (size_t h = 0; h < actions.size(); ++h)
+      for (unsigned t = 1; t < 65536; ++t)
+        images[h][t] = images[h][t & (t - 1)] | (1u << actions[h][first(t)]);
+    for (int a = 0; a < 16; ++a)
+      for (int b = a + 1; b < 16; ++b) {
+        unsigned e = edge(a, b);
+        if (orbit[e] >= 0)
+          continue;
+        for (auto &img : images)
+          orbit[img[e]] = orbits;
+        ++orbits;
+      }
+    assert(orbits < 64);
+    unsigned used = 0;
+    for (int v = 0; v < 16; ++v)
+      if (!(used & (1u << v))) {
+        unsigned stab = 0;
+        vector<int> pts;
+        for (size_t h = 0; h < actions.size(); ++h) {
+          int u = actions[h][v];
+          if (u == v)
+            stab |= 1u << h;
+          if (!(used & (1u << u))) {
+            pts.push_back(u);
+            used |= 1u << u;
+          }
+        }
+        if (find(stabilizers.begin(), stabilizers.end(), stab) ==
+            stabilizers.end())
+          roots.push_back(v);
+        stabilizers.push_back(stab);
+        vertexOrbits.push_back(pts);
+      }
+  }
+  void cyclic(const string &shape) {
+    Images step;
+    int n = 0, ord = 1;
+    for (char c : shape) {
       int k = c - '0';
       if ((k != 1 && k != 2 && k != 4 && k != 8) || n + k > 16)
         abort();
-      if (find(lengths.begin(), lengths.end(), k) == lengths.end())
-        roots.push_back(n);
-      lengths.push_back(k);
-      order = max(order, k);
+      ord = max(ord, k);
       for (int i = 0; i < k; ++i)
-        p[n + i] = n + (i + 1) % k;
+        step[n + i] = n + (i + 1) % k;
       n += k;
     }
     if (n != 16)
       abort();
-    orbit.fill(-1);
-    for (unsigned t = 1; t < 65536; ++t)
-      image[t] = image[t & (t - 1)] | (1u << p[first(t)]);
-    for (int a = 0; a < 16; ++a)
-      for (int b = a + 1; b < 16; ++b) {
-        auto e = edge(a, b);
-        if (orbit[e] >= 0)
-          continue;
-        auto x = e;
-        do {
-          orbit[x] = orbits;
-          x = image[x];
-        } while (x != e);
-        ++orbits;
-      }
-    assert(orbits < 64);
+    Images power;
+    iota(power.begin(), power.end(), 0);
+    for (int h = 0; h < ord; ++h) {
+      actions.push_back(power);
+      for (int &v : power)
+        v = step[v];
+    }
+  }
+  void klein(const string &shape) {
+    if (shape.size() != 6)
+      abort();
+    array<int, 5> n;
+    for (int i = 0; i < 5; ++i) {
+      n[i] = shape[i + 1] - '0';
+      if (n[i] < 0 || n[i] > 8)
+        abort();
+    }
+    if (n[0] + 2 * (n[1] + n[2] + n[3]) + 4 * n[4] != 16 || n[4] == 0)
+      abort();
+    for (int h = 0; h < 4; ++h) {
+      Images perm;
+      int p = 0;
+      for (int i = 0; i < n[4]; ++i, p += 4)
+        for (int j = 0; j < 4; ++j)
+          perm[p + j] = p + (j ^ h);
+      for (int stabilizer = 1; stabilizer <= 3; ++stabilizer)
+        for (int i = 0; i < n[stabilizer]; ++i, p += 2)
+          for (int j = 0; j < 2; ++j)
+            perm[p + j] = p + (j ^ (h != 0 && h != stabilizer));
+      for (int i = 0; i < n[0]; ++i, ++p)
+        perm[p] = p;
+      actions.push_back(perm);
+    }
   }
 };
 
@@ -91,29 +163,27 @@ struct Catalogue {
     ++matchings;
     Row start = original;
     sort(start.begin(), start.end());
-    Row cur = start, opp{};
-    // Reject an overlap as soon as it is known; check all relative powers
-    // until the matching returns. Disjointness from the first implies
-    // pairwise disjointness of the whole cyclic orbit.
-    int length = 0;
-    do {
+    int stabilizer = 0;
+    Row opp;
+    for (auto &image : m.images) {
       for (int j = 0; j < 8; ++j)
-        opp[j] = m.image[cur[j]];
+        opp[j] = image[start[j]];
       sort(opp.begin(), opp.end());
-      ++length;
       if (opp < start)
         return;
-      if (opp != start) {
-        for (int i = 0, j = 0; i < 8 && j < 8;)
-          if (start[i] == opp[j])
-            return;
-          else if (start[i] < opp[j])
-            ++i;
-          else
-            ++j;
+      if (opp == start) {
+        ++stabilizer;
+        continue;
       }
-      cur = opp;
-    } while (cur != start);
+      for (int i = 0, j = 0; i < 8 && j < 8;)
+        if (start[i] == opp[j])
+          return;
+        else if (start[i] < opp[j])
+          ++i;
+        else
+          ++j;
+    }
+    int length = int(m.images.size()) / stabilizer;
     ++canonical;
     Mask used = 0;
     for (unsigned e : start)
@@ -129,13 +199,13 @@ struct Catalogue {
 struct CoverCount {
   const Catalogue &cat;
   vector<vector<int>> at;
-  unordered_map<Mask, pair<uint64_t, uint64_t>> seen;
+  unordered_map<Mask, pair<Count, Count>> seen;
   explicit CoverCount(const Catalogue &c) : cat(c), at(c.m.orbits) {
     for (unsigned i = 0; i < c.bundles.size(); ++i)
       for (Mask x = c.bundles[i].occupied; x; x &= x - 1)
         at[lowest(x)].push_back(i);
   }
-  pair<uint64_t, uint64_t> count(Mask remaining) {
+  pair<Count, Count> count(Mask remaining) {
     if (!remaining)
       return {1, 1};
     auto it = seen.find(remaining);
@@ -147,7 +217,7 @@ struct CoverCount {
       if (pivot < 0 || at[k].size() < at[pivot].size())
         pivot = k;
     }
-    uint64_t covers = 0, models = 0;
+    Count covers = 0, models = 0;
     for (auto j : at[pivot]) {
       auto &b = cat.bundles[j];
       if ((b.occupied & remaining) != b.occupied)
@@ -160,31 +230,17 @@ struct CoverCount {
   }
 };
 
-using Images = array<int, 16>;
 struct Centralizer {
   const Motion &g;
   int root, anchor;
-  vector<vector<int>> cycles;
   vector<array<Mask, 64>> maps;
   Centralizer(const Motion &a, int v, int edgeOrbit)
       : g(a), root(v), anchor(edgeOrbit) {
-    unsigned used = 0;
-    for (int u = 0; u < 16; ++u)
-      if (!(used >> u & 1)) {
-        vector<int> c;
-        int k = u;
-        do {
-          c.push_back(k);
-          used |= 1u << k;
-          k = g.p[k];
-        } while (k != u);
-        cycles.push_back(c);
-      }
     Images p;
     perms(0, 0, p);
   }
   void perms(size_t i, unsigned used, Images &p) {
-    if (i == cycles.size()) {
+    if (i == g.vertexOrbits.size()) {
       if (p[root] != root)
         return;
       array<Mask, 64> map{};
@@ -200,13 +256,12 @@ struct Centralizer {
         maps.push_back(map);
       return;
     }
-    auto &src = cycles[i];
-    int len = src.size();
-    for (size_t j = 0; j < cycles.size(); ++j)
-      if (!(used >> j & 1) && cycles[j].size() == src.size())
-        for (int s = 0; s < len; ++s) {
-          for (int k = 0; k < len; ++k)
-            p[src[k]] = cycles[j][(k + s) % len];
+    int source = g.vertexOrbits[i][0];
+    for (size_t j = 0; j < g.vertexOrbits.size(); ++j)
+      if (!(used >> j & 1) && g.stabilizers[j] == g.stabilizers[i])
+        for (int dest : g.vertexOrbits[j]) {
+          for (auto &h : g.actions)
+            p[h[source]] = h[dest];
           perms(i + 1, used | (1u << j), p);
         }
   }
@@ -284,11 +339,9 @@ struct Layouts {
         blocks[1 + k / 3] |= 1u << pts[k];
       for (int k = 1; k < 6; ++k)
         for (int j = 0; j < k; ++j) {
-          auto x = blocks[k] | blocks[j], z = x;
-          do {
-            bad[z][i / 128] |= Bits(1) << (i % 128);
-            z = c.m.image[z];
-          } while (z != x);
+          auto x = blocks[k] | blocks[j];
+          for (auto &image : c.m.images)
+            bad[image[x]][i / 128] |= Bits(1) << (i % 128);
         }
     }
     for (auto &b : c.bundles) {
@@ -331,7 +384,7 @@ bool partition(const array<bool, 65536> &bad, unsigned rest,
 struct Node {
   vector<pair<int, int>> edges;
   Scores universal;
-  uint64_t covers, models;
+  Count covers, models;
 };
 struct Search {
   const Catalogue &c;
@@ -380,7 +433,7 @@ struct Search {
       n.models += b.variants.size() * a.models;
     }
     int id = 0;
-    if (n.covers) {
+    if (!n.edges.empty()) {
       id = nodes.size();
       nodes.push_back(move(n));
     }
@@ -393,8 +446,16 @@ struct Search {
     int colors = 0;
     for (auto [id, var] : actual) {
       auto &b = c.bundles[id];
-      auto row = b.variants[var];
-      for (int l = 0; l < b.length; ++l) {
+      auto base = b.variants[var];
+      vector<Row> checked;
+      for (auto &image : c.m.images) {
+        Row row;
+        for (int i = 0; i < 8; ++i)
+          row[i] = image[base[i]];
+        sort(row.begin(), row.end());
+        if (find(checked.begin(), checked.end(), row) != checked.end())
+          continue;
+        checked.push_back(row);
         ++colors;
         unsigned vertices = 0;
         for (unsigned e : row) {
@@ -404,9 +465,8 @@ struct Search {
         }
         assert(vertices == 65535);
         closed(row, [&](unsigned u) { bad[u] = true; });
-        for (auto &e : row)
-          e = c.m.image[e];
       }
+      assert(int(checked.size()) == b.length);
     }
     assert(colors == 15);
     array<unsigned, 6> blocks{1u << root};
@@ -468,8 +528,9 @@ int main(int argc, char **argv) {
     assert(cat.matchings == 2027025);
     CoverCount count(cat);
     auto [covers, models] = count.count((Mask(1) << g.orbits) - 1);
-    cout << "independent type " << argv[1] << ", weighted covers " << covers
-         << ", weighted palettes " << models << endl;
+    cout << "independent type " << argv[1] << ", weighted covers "
+         << decimal(covers) << ", weighted palettes " << decimal(models)
+         << endl;
     return 0;
   }
   int root, shard = 0, stride = 1;
@@ -490,7 +551,7 @@ int main(int argc, char **argv) {
        << g.orbits << ", anchor " << anchor << ", heads " << s.at[anchor].size()
        << ", symmetries " << group.maps.size() << ", representatives "
        << reps.size() << endl;
-  uint64_t covers = 0, models = 0;
+  Count covers = 0, models = 0;
   int done = 0;
   for (int k = shard; k < int(reps.size()); k += stride) {
     auto [i, weight] = reps[k];
@@ -507,6 +568,7 @@ int main(int argc, char **argv) {
   }
   cout << "checked type " << argv[1] << ", root " << root << ", shard " << shard
        << "/" << stride << ", representatives " << done << ", weighted covers "
-       << covers << ", weighted palettes " << models << ", covers split "
-       << s.splits << ", direct searches " << s.direct << endl;
+       << decimal(covers) << ", weighted palettes " << decimal(models)
+       << ", covers split " << s.splits << ", direct searches " << s.direct
+       << endl;
 }
