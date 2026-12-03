@@ -4,6 +4,8 @@
 
 Name the six vertices 0 through 5, and name each of the fifteen colors by its edge among the six. For each of the ten vertices outside, record the colors of its edges to 0 through 5, in that order. Call the resulting six-tuple a star. It has distinct entries and its entry at position $i$ cannot name an edge through $i$.
 
+Every prescribed vertex lies in a rainbow five-set that extends to a six-set with at least thirteen colors. This leaves six-sets with one or two doubled colors as the next cases. [Counting proof](five.md)
+
 ## Which seven-point tests are used?
 
 For each set of seven, discard it if some color appears three times. Try all seven choices of singleton and all ten unordered divisions of the other points into triples A and B. Discard a division if a matching closes the singleton together with either triple. Count the doubled colors. Let $h$ count the doubles meeting the singleton, $j$ the doubles with two vertices from each triple, and $w$ the doubles whose pair opposite the singleton crosses from A to B. The [endgame results](../../k15/endgame/) guarantee ten wild edges under any of the following conditions.
