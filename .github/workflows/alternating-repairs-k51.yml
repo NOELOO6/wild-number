@@ -13,3 +13,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 check_cut_transfer.py
       - run: python3 cut_transfer.py
+      - run: python3 check_conditional.py
+      - run: python3 conditional_swaps.py
