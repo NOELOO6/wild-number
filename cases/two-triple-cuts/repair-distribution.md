@@ -1,6 +1,6 @@
 # How many exchanges can repair the last disconnected color?
 
-Every minimum proper coloring of K51 has a layout of 34 wild edges which wins outright or has a single failed color that **at least 338 ordinary vertex exchanges** can repair. In the corresponding K52 layout, allowing exchanges with the singleton gives **at least 372** repairs of the same color. Both bounds hold on the same choice of layout. At least 381 layouts per million qualify for each prescribed singleton. A repair may disconnect a different color. The full conjecture remains open at both orders.
+Every minimum proper coloring of K51 has a layout of 34 wild edges which wins outright or has a single failed color that **at least 338 ordinary vertex exchanges** can repair. In the corresponding K52 layout, allowing exchanges with the singleton gives **at least 372** repairs of the same color. Both bounds hold on the same choice of layout. At least 381 layouts per million qualify for each prescribed singleton. A further selection gives at least twelve repairs preserving any three other colors chosen after the layout. [Three-color protection](protected-repairs.md) The full conjecture remains open at both orders.
 
 The earlier lower bound of 248 applies to *every* qualifying layout with two long components. The stronger bound comes from selecting among the layouts guaranteed by the forest sieve. The argument also gives repair counts at all the smaller open odd orders and their even successors. [Pointwise swap counts](swap-repair.md) · [Forest sieve at K51](near-long.md)
 

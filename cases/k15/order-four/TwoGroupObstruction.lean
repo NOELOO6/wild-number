@@ -61,4 +61,32 @@ theorem klein_types_exhaustive (f a b c v : Nat) (ab : a ≤ b) (bc : b ≤ c)
   exact bounded ⟨f,by omega⟩ ⟨a,by omega⟩ ⟨b,by omega⟩ ⟨c,by omega⟩
     ⟨v,by omega⟩ ab bc vertices ha hb hc
 
+/-- Once all Klein actions are excluded, the order obstruction leaves only
+    the identity and at most one involution. -/
+theorem card_le_two_after_klein [Fintype G]
+    (noFour : ∀ x : G, orderOf x ≠ 4)
+    (twoPower : ∀ x : G, ∃ k : Nat, x^(2^k) = 1)
+    (noPair : ∀ a b : G, a ≠ 1 → b ≠ 1 → a^2 = 1 → b^2 = 1 →
+      a*b = b*a → a = b) : Fintype.card G ≤ 2 := by
+  classical
+  let mark (x : G) : Bool := decide (x = 1)
+  have sq (x : G) : x^2 = 1 := by
+    obtain ⟨k, h⟩ := twoPower x
+    exact square_one_of_no_order_four noFour x k h
+  have inj : Function.Injective mark := by
+    intro a b h
+    by_cases ha : a = 1 <;> by_cases hb : b = 1
+    · exact ha.trans hb.symm
+    · simp [mark, ha, hb] at h
+    · simp [mark, ha, hb] at h
+    · exact noPair a b ha hb (sq a) (sq b) (commute_of_two_power_orders noFour twoPower a b)
+  simpa using Fintype.card_le_of_injective mark inj
+
+theorem free_klein_totals :
+    96375150052368 + 50874161401896 = 147249311454264 ∧
+    393933059063808 + 202212017995776 = 596145077059584 := by decide
+
+#print axioms card_le_two_after_klein
+#print axioms free_klein_totals
+
 end WildSymmetry

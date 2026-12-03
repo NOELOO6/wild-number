@@ -95,6 +95,35 @@ def distribution(n, minimum):
     return result
 
 
+@cache
+def worst_cross(smaller):
+    triples = smaller // 3
+    worst = 0
+    for bridges in range(1, 14):
+        k = max(8, bridges - 1)
+        h = 17 - bridges
+        loss = min(2*(triples-u)*(k-8) + 8*comb(u, 2) for u in range(triples+1))
+        total = (bridges-1)**2 + min(9*h, h*(h+1))
+        worst = max(worst, min(total, k*smaller-loss))
+    return worst
+
+
+def protection():
+    high = sum(w for b,w in bridge_counts((0,1,0,17)).items() if b > 13)
+    weak = 0
+    for a in range(3, 15):
+        b = 17-a
+        damage = worst_cross(3*min(a,b))
+        for i, x in bridge_counts((0,1,0,a)).items():
+            for j, y in bridge_counts((0,0,0,b)).items():
+                r = 9*a*b - (2*i-1)*2*j
+                if r < 338 or r+3*b-2*j < 372 or r < 3*damage+12:
+                    weak += comb(17,a)*x*y
+    assert (weak, high) == (41661435042159724056545280000, 15869484256103423469748224000)
+    assert 51000*(weak+high) < pairings(52)
+    return weak, high
+
+
 def brute(degrees):
     """Enumerate distinct socket pairings, deleting each edge to test connectivity."""
     sockets = tuple(v for v, degree in enumerate(degrees) for _ in range(degree))
@@ -160,3 +189,4 @@ if __name__ == "__main__":
         if (n, minimum) == (51, 3):
             assert (ordinary, total, weak) == (338, 372, 36124178328707746090125312000)
         print(n, minimum, ordinary, total, weak)
+    print("K51 three-color protection, weak and high-bridge counts:", *protection())

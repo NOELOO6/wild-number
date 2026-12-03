@@ -201,7 +201,53 @@ theorem all_budgets : audit = true := by native_decide
 
 theorem budget51 : 1000*51*36124178328707746090125312000 < pairings 52 := by decide
 
+/-- Upper bound for cross-shore spoilers of one connected color at K51.
+    b counts its bridges and m counts ordinary vertices on the smaller shore. -/
+def crossDamage (b m : Nat) : Nat := Id.run do
+  let k := max 8 (b-1)
+  let s := m/3
+  let mut loss := k*m
+  for u in [:s+1] do
+    loss := min loss (2*(s-u)*(k-8) + 8*u.choose 2)
+  let h := 17-b
+  return min (k*m-loss) ((b-1)^2 + min (9*h) (h*(h+1)))
+
+def worstCross (m : Nat) : Nat := Id.run do
+  let mut worst := 0
+  for b in [1:14] do worst := max worst (crossDamage b m)
+  return worst
+
+/-- Per fixed color, the two-component exceptions and the connected
+    high-bridge exceptions are disjoint and are counted separately. -/
+def protectionCounts : Nat × Nat := Id.run do
+  let tab := table 18
+  let bridges := tab[(Shape.mk 1 0 17 0).key]!.coeff
+  let mut high := 0
+  for b in [14:bridges.size] do high := high + bridges[b]!
+  let mut weak := 0
+  for a in [3:15] do
+    let b := 17-a
+    let p := tab[(Shape.mk 1 0 a 0).key]!.coeff
+    let q := tab[(Shape.mk 0 0 b 0).key]!.coeff
+    let damage := worstCross (3*min a b)
+    for i in [:p.size] do
+      for j in [:q.size] do
+        let r := 9*a*b - (2*i-1)*2*j
+        if r < 338 || r+3*b-2*j < 372 || r < 3*damage+12 then
+          weak := weak + Nat.choose 17 a * p[i]! * q[j]!
+  return (weak,high)
+
+theorem protectedCounts : protectionCounts =
+    (41661435042159724056545280000,15869484256103423469748224000) := by
+  native_decide
+
+theorem protection_budget :
+    51000*(41661435042159724056545280000+15869484256103423469748224000) <
+      pairings 52 := by decide
+
 #print axioms density_survive
 #print axioms all_budgets
 #print axioms budget51
+#print axioms protectedCounts
+#print axioms protection_budget
 end WildSieve.RepairDistribution
