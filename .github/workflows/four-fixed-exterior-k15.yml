@@ -7,6 +7,11 @@ on:
         type: choice
         options: ['2', '3', '4', '5', '6']
         default: '2'
+      frames:
+        description: Optional list of deletion type and frame, such as 3/0,4/6
+        type: string
+        default: ''
+run-name: Check four-fixed K15 deletions with ${{ inputs.exceptions }} exceptional pairs
 permissions:
   contents: read
 jobs:
@@ -18,12 +23,24 @@ jobs:
       - id: cases
         env:
           EXCEPTIONS: ${{ inputs.exceptions }}
+          FRAMES: ${{ inputs.frames }}
         run: |
           python3 - <<'PYTHON'
           import json, os
           size = 1 if int(os.environ["EXCEPTIONS"]) >= 4 else 10
-          cases = [dict(root=r,first=i,last=min(i+size,n)-1)
-                   for r,n in [(3,22),(4,40)] for i in range(0,n,size)]
+          limits = {3: 22, 4: 40}
+          frames = os.environ["FRAMES"].strip()
+          if frames:
+              selected = set()
+              for item in frames.split(","):
+                  root, frame = map(int, item.strip().split("/"))
+                  if root not in limits or not 0 <= frame < limits[root]:
+                      raise ValueError(f"invalid deletion and frame {item}")
+                  selected.add((root, frame))
+              cases = [dict(root=r, first=i, last=i) for r,i in sorted(selected)]
+          else:
+              cases = [dict(root=r,first=i,last=min(i+size,n)-1)
+                       for r,n in limits.items() for i in range(0,n,size)]
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               print("matrix=" + json.dumps(dict(include=cases)),file=f)
           PYTHON
