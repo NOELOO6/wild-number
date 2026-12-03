@@ -71,7 +71,7 @@ At unrestricted K51, prescribe any triple closed with the root. A second triple 
 
 Every perfect one-factorization of K52 and every one of its K51 deletions has wild number 34. This covers the maximum rooted-triple count of 1,275 under the Hamiltonian-pair hypothesis. [Class theorem and exact checker](cases/two-triple-cuts/hamiltonian-factorizations.md)
 
-The wild number of Wolfe’s perfect one-factorization of K52 and of all 52 vertex deletions is 34, verified end to end in Lean. [Construction and three witness layouts](cases/two-triple-cuts/wolfe52.md)
+The wild number of Wolfe’s perfect one-factorization of K52 and of all 52 vertex deletions is 34, verified end to end in Lean. [Construction and three witness layouts](cases/two-triple-cuts/wolfe52.md) · [All 4,096 normalized lifts of Wolfe’s starter](cases/two-triple-cuts/wolfe-lifts.md)
 
 For every K51 coloring, one can select a connected nine-point frame where at least 43 of the 84 triples can be split off while preserving every color. Any obstruction in that selected frame contains one of 137 minimal families. [Uniform frame selection](cases/two-triple-cuts/hub-selection.md) · [Blocker catalog and pair tests](cases/two-triple-cuts/blocker-catalog.md)
 

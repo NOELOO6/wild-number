@@ -1,0 +1,23 @@
+name: Verify every normalized Wolfe starter lift at K51 and K52
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: cases/two-triple-cuts
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find a wild drawing at every deletion orbit
+        run: |
+          c++ -O2 -std=c++20 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all wolfe_lifts.cpp -o /tmp/wolfe-lifts
+          /tmp/wolfe-lifts /tmp/wolfe-receipts.txt
+      - name: Check rank and traverse every projected color graph independently
+        run: python3 check_wolfe_lifts.py /tmp/wolfe-receipts.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wolfe-deletion-witnesses
+          path: /tmp/wolfe-receipts.txt
