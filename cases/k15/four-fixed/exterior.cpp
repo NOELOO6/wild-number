@@ -153,7 +153,7 @@ bool findTriple(const array<bool, 65536> &bad, unsigned left,
           break;
         }
       if (ok) {
-        groups[g] = t;
+        groups.at(g) = t;
         if (findTriple(bad, left ^ t, groups, g + 1))
           return true;
       }
@@ -262,7 +262,7 @@ struct Search {
         auto &b = lib.rows[j];
         if ((b.mask & free) != b.mask)
           continue;
-        deck[n] = &b;
+        deck.at(n) = &b;
         if (!run(n + 1, free ^ b.mask, 0))
           return false;
       }
@@ -273,7 +273,7 @@ struct Search {
         auto &b = lib.rows[lib.regular[k]];
         if ((b.mask & free) != b.mask)
           continue;
-        deck[n] = &b;
+        deck.at(n) = &b;
         if (!run(n + 1, free ^ b.mask, k + 1))
           return false;
       }
