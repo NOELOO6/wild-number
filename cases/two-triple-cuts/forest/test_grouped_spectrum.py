@@ -14,17 +14,18 @@ from scipy.optimize import linprog
 from verify_joint_socket_bands import ABSORPTION, HERE, UNIT, fit_rules, make_tables, six_tables
 from socket_price_transfer import support_bank, different_prices, overlap_credit
 from distinct_socket_pairs import rooted_prices
+from socket_cell_average import conditional_outside_prices
 from verify_hamiltonian import elementary
 
 PAIRS = 1275
 
 
-def price(caps, bounds, classes, distinct, minimum, maximum_square=False):
+def price(caps, bounds, classes, distinct, minimum, maximum_square=False, outside=None, facets=False):
     lo,hi,dl,dh,x,y = bounds
     def cap(h,q):
         return min(caps[h,q],caps[0,q-h])
     if distinct:
-        cost_by_labels = rooted_prices(cap)
+        cost_by_labels = rooted_prices(cap,outside)
         pair = F(comb(9,4),comb(51,4))*cap(5,47)-overlap_credit(cap)
     # c charges the root-square flag, a charges every alternating square,
     # and b charges each ordinary alternating six-cycle. The two signs of b
@@ -35,7 +36,12 @@ def price(caps, bounds, classes, distinct, minimum, maximum_square=False):
         Q = 13*(3*(1275-m)//2) if minimum else 0
         # The termwise inequality 6C+5D+H<=2X holds for every proper coloring.
         chi = min(F(5*dh,2),7*PAIRS+3*(1275-m)//2,(2*y-5*dl-114*m+22*PAIRS)//6)
-        if chi < dl:
+        clo=dl
+        if facets:
+            H=114*m-22*PAIRS
+            chi=min(chi,(2*y-8*dl-H)//4,(22*y-190*dl-5*H)//12)
+            clo=max(clo,-((4*y-46*dl-H)//6),-((23*y-233*dl-4*H)//3))
+        if chi < clo:
             continue
         for n3 in {max(0,PAIRS-2*m),(PAIRS-m)//2}:
             n2=PAIRS-m-2*n3
@@ -46,7 +52,7 @@ def price(caps, bounds, classes, distinct, minimum, maximum_square=False):
             charge=0
             if distinct:
                 charge=(3825-6*n2-9*n3)*pair+sum(n*w for n,w in zip((n1,n2,n3),cost_by_labels))
-            roots.append((F(q,PAIRS),F(Q,PAIRS),F(chi,PAIRS),F(dl,PAIRS),charge))
+            roots.append((F(q,PAIRS),F(Q,PAIRS),F(chi,PAIRS),F(clo,PAIRS),charge))
     if not roots:
         raise ArithmeticError('empty feasible region')
     matrix=[[-1,0,-r,-s,-k,k] for r,s,k,v in types]
@@ -77,9 +83,12 @@ def main():
     ap.add_argument('--groups',type=int,default=1)
     ap.add_argument('--depth',type=int,default=6)
     ap.add_argument('--max-square',action='store_true',help='use a root maximizing its incident square count')
+    ap.add_argument('--advanced',action='store_true')
+    ap.add_argument('--boxes',type=Path,help='explicit residual rectangles, one per line')
     arg=ap.parse_args()
     if not 0<=arg.group<arg.groups or not 0<=arg.depth<=14:
         ap.error('invalid subdivision controls')
+    boxes=arg.boxes.resolve() if arg.boxes else None
     prev=arg.previous.resolve() if arg.previous else None
     lo,hi,j=arg.lower,arg.lower+24,arg.part
     if not (425<=lo<=hi<=1275 and 0<=j<4): raise ValueError('invalid band')
@@ -100,7 +109,7 @@ def main():
         for key,src in [('mass',HERE/'joint_hub_bounds.cpp'),('caps',HERE/'rooted_socket_bounds.cpp'),
                         ('transfer',HERE/'accumulate_cycle_prices.cpp'),('avoid',ABSORPTION/'avoidance.cpp')]:
             progs[key]=work/key
-            subprocess.run(['c++','-O2','-std=c++20','-DWILD_NUMBER_GROUPED_REGIONS','-fsanitize=undefined',
+            subprocess.run(['c++','-O2','-std=c++20','-DWILD_NUMBER_GROUPED_REGIONS',*(['-DWILD_NUMBER_SIX_FACETS'] if arg.advanced else []),'-fsanitize=undefined',
                             '-fno-sanitize-recover=all',str(src),'-o',str(progs[key])],check=True)
         dirs=make_tables(work,progs['avoid'],lo,hi)
         six_tables(dirs,progs['avoid'],lo,hi)
@@ -119,11 +128,19 @@ def main():
             def cap(h,q):
                 return min(caps[h,q],caps[0,q-h])
             same=ceil(UNIT*elementary(cap))
-            choices={False:[],True:[]}
+            outside=None
+            if arg.advanced:
+                by_count={}
+                for line in subprocess.check_output(cmd('caps','caps-by-count',5,0),cwd=dirs[5],text=True).splitlines():
+                    q,v,cost=map(int,line.split());by_count.setdefault(q,[]).append((v,F(cost,UNIT)))
+                outside=conditional_outside_prices(bounds[0],cap,by_count)
+            # The maximum-square root is fixed across all rectangles. For
+            # exploratory residual shards optimize only for that one choice.
+            choices={True:[]} if arg.advanced else {False:[],True:[]}
             for distinct in (True, False):
-                classes=different_prices(cap,progs['transfer'],support,masks,min_size=6 if distinct else 3)
+                classes=different_prices(cap,progs['transfer'],support,masks,min_size=6 if distinct else 3,expected_outside=outside)
                 for minimum in choices:
-                    u,slopes=price(caps,bounds,classes,distinct,minimum,arg.max_square and minimum)
+                    u,slopes=price(caps,bounds,classes,distinct,minimum,arg.max_square and minimum,outside,arg.advanced)
                     choices[minimum].append((u,distinct,slopes))
             for minimum,options in choices.items():
                 u,distinct,slopes=min(options)
@@ -132,7 +149,7 @@ def main():
                     mass,cells,tests=map(int,result.stdout.split())
                     if mass<=u+same: raise ArithmeticError('insufficient margin')
                     row=dict(bounds=bounds,minimum=minimum,distinct=distinct,slopes=slopes,
-                             upper=u,same=same,mass=mass,maximum_square=(arg.max_square and minimum))
+                             upper=u,same=same,mass=mass,maximum_square=(arg.max_square and minimum),advanced=arg.advanced)
                     print('passed',bounds,minimum,distinct,mass-u-same,flush=True)
                     return row
                 if not result.stderr.startswith('uncovered '):
@@ -165,7 +182,11 @@ def main():
                     left[axis],right[axis]=lower,upper
                     refine((left[0],right[0],left[1],right[1],left[2],right[2]),depth-1)
 
-            if prev:
+            if boxes:
+                for i,line in enumerate(boxes.read_text().splitlines()):
+                    if i%arg.groups==arg.group:
+                        refine(tuple(map(int,line.split())),arg.depth)
+            elif prev:
                 old=[json.loads(line) for line in prev.read_text().splitlines()]
                 expected=[(lo,hi,dl,dh,x,min(x+6499,xmax)) for x in range(xmin,xmax+1,6500)]
                 if [tuple(rec['bounds']) for rec in old]!=expected:

@@ -27,8 +27,8 @@ def support_bank(filename, by_squares=False):
     return masks
 
 
-def different_prices(cap,program,filename,masks,min_size=6):
-    signature=price_function(26,cap,SHORE_SCALE,signature_only=True)
+def different_prices(cap,program,filename,masks,min_size=6,expected_outside=None):
+    signature=price_function(26,cap,SHORE_SCALE,signature_only=True,expected_outside=expected_outside)
     denominator=FRAMES*SHORE_SCALE**2
     def upward(value):
         return (value*1275*TYPE_SCALE+denominator-1)//denominator

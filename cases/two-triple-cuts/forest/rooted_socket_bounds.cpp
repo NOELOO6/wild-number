@@ -52,10 +52,6 @@ struct RootBox {
       if(ok)return true;
     }
     if(m.lo==m.hi && d.lo==d.hi && x.lo==x.hi) {
-      Model exactModel(51,m,d,x,f,100,data.rootAvoid,data.cs,9);
-      auto achieved=exactModel.shortAvoidance(m.lo,d,x,true).lo
-        -charge(data.rr,exactModel,m.lo,d,x)-charge(reverse,exactModel,m.lo,d,x);
-      cerr<<"available "<<achieved<<" required "<<goal<<'\n';
       cerr<<"uncovered "<<m.lo<<' '<<d.lo<<' '<<x.lo<<'\n';return false;
     }
     Int sm=(m.hi-m.lo)*100, sd=(d.hi-d.lo)*6,sx=x.hi-x.lo;
@@ -70,13 +66,19 @@ int main(int argc,char **argv) {
   string mode=argv[1];int r=stoi(argv[2]);
   Range m={stoi(argv[3]),stoi(argv[4])},d={stoi(argv[5]),stoi(argv[6])},x={stoi(argv[7]),stoi(argv[8])};
   Int target=stoll(argv[9]);
-  if(mode=="caps"){
+  if(mode=="caps" || mode=="caps-by-count"){
     auto H=[](Int i) {return 114*i-22*1275;};
     Range f={max({Int(0),x.lo-10*d.hi,ceilDiv(H(m.lo),10),ceilDiv(H(m.lo)-9*d.hi,2)}),
              min(x.hi-10*d.lo,H(m.hi))};
     if(f.lo>f.hi)throw logic_error("empty regional box");
     Model model(51,m,d,x,f,48,readTables(51,r),census(51),r);
-    for(int q=r;q<=51;q+=3)cout<<q<<' '<<regionalCap(model,q,r)<<'\n';
+    for(int q=r;q<=51;q+=3){
+      if(mode=="caps"){cout<<q<<' '<<regionalCap(model,q,r)<<'\n';continue;}
+      vector<Int> values;
+      Int top=regionalCap(model,q,r,&values);
+      for(Int v=0;v<Int(values.size());v++)
+        if(values[v]>=0)cout<<q<<' '<<v<<' '<<min(top,values[v])<<'\n';
+    }
   }else if(mode=="p9" && r==9){
     Verification data(51,100,target,1);
     RootBox proof{data,{},target};data.readRules("reverse-bounds.txt",proof.reverse);

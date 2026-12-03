@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine, budgetrelease, rootrelease, maxscan]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine, budgetrelease, rootrelease, maxscan, regionalgaps]
         default: ordinary
       lower:
         description: First rooted-triple count
@@ -152,6 +152,50 @@ jobs:
           LOWER: ${{ inputs.lower }}
           PART: ${{ matrix.shard }}
         run: python3 cases/two-triple-cuts/forest/verify_chosen_root.py "$LOWER" --part "$PART" --parts 4
+  regional-check:
+    if: inputs.scope == 'regionalgaps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check actual proper colorings against both new regional estimates
+        run: |
+          python3 cases/two-triple-cuts/forest/check_grouped_regions.py
+          python3 cases/two-triple-cuts/forest/check_socket_cell_average.py
+  regionalgaps:
+    if: inputs.scope == 'regionalgaps'
+    needs: regional-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        part: [2,3]
+        shard: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install scipy
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47159067386
+          name: spectrum-1126-${{ matrix.part }}
+          path: initial
+      - name: Check the remaining middle-density rectangles with both regional improvements
+        env:
+          PART: ${{ matrix.part }}
+          SHARD: ${{ matrix.shard }}
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python3 cases/two-triple-cuts/forest/test_grouped_spectrum.py 1126 "$PART" result.jsonl \
+            --previous initial/result.jsonl --boxes "cases/two-triple-cuts/forest/1126-part-$PART-gaps.txt" \
+            --group "$SHARD" --groups 4 --depth 2 --max-square --advanced
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gap-1126-${{ matrix.part }}-${{ matrix.shard }}
+          path: result.*
   maxscan:
     if: inputs.scope == 'maxscan'
     runs-on: ubuntu-latest

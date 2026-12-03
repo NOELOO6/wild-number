@@ -2,7 +2,15 @@
 #define WILD_NUMBER_FOREST_LIBRARY
 #include "check.cpp"
 
-Int regionalCap(Model &model, int q, int reserve) {
+Int regionalCap(Model &model, int q, int reserve, vector<Int>* byCount=nullptr) {
+  if(byCount){
+    const auto roots=model.reg[q].v;
+    byCount->assign(roots.hi+1,-1);
+    for(Int v=roots.lo;v<=roots.hi;v++){
+      auto value=model.rootAvoid[q][v];
+      if(value.lo<=value.hi)(*byCount)[v]=value.hi;
+    }
+  }
   if (!q) return unit;
   Int cap = model.disjointSum(q,0,0).p.hi;
   if (q < reserve+12) return cap;
@@ -23,6 +31,7 @@ Int regionalCap(Model &model, int q, int reserve) {
     Int lo=limits.lo, hi=limits.hi;
     if (hi<lo) continue;
     const Int bins=min(Int(64),hi-lo+1);
+    Int fixedCount=0;
     for(Int k=0;k<bins;k++){
       Range b={lo+(hi-lo+1)*k/bins,lo+(hi-lo+1)*(k+1)/bins-1};
       Int w=model.normalized({0,model.maxW(q,v,b)},q,3).hi;
@@ -45,8 +54,10 @@ Int regionalCap(Model &model, int q, int reserve) {
       int qr=q-9;
       Int w2=model.normalized({0,model.maxW(qr,model.reg[qr].v.lo,model.reg[qr].b)},qr,3).hi;
       extra+=prod(prod({0,half},{0,ceilDiv(w2,4)}),model.disjointSum(q-18,0,0).p).hi;
-      best=max(best,min(upper,roots.hi-four.lo+extra));
+      fixedCount=max(fixedCount,min(upper,roots.hi-four.lo+extra));
     }
+    best=max(best,fixedCount);
+    if(byCount)(*byCount)[v]=fixedCount;
   }
   return min(cap,best);
 }

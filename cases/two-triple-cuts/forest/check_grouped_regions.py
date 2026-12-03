@@ -74,7 +74,11 @@ def run(n,seed,all_subsets,program):
         lower=max(0,(n-6-3*z)*v+B)
         bad=10*raw-good
         assert lower<=I<=upper and 2*bad>=I and 2*(X-bad)>=H-I
-        assert 6*C<=2*bad-5*D-I # local ordinary six-cycle relation
+        assert C<=comb(q,3)//2 and D<=C
+        F=bad-10*D
+        assert I<=8*F and I+6*D<=4*F+6*C and I+4*C<=2*F+12*D
+        assert I+6*C<=2*F+15*D and 4*I+3*D<=23*F+3*C and 5*I+12*C<=22*F+30*D
+        assert 7*I<=38*F+6*D and 5*I<=14*F+24*D and I<=2*F+8*D
         assert B<=q*max((q-1)//2,0) and B>=w-3*k*z+3*comb(z,2)-z*max((z-1)//2,0)
         assert good>=10*raw-X+(max(0,H-upper,(n-6+3*(k-2))*(tot-v)-(k-3)*(w-B))+1)//2
         ins=[];out=[]
@@ -87,6 +91,7 @@ def run(n,seed,all_subsets,program):
     return len(sets)
 DRIVER = '''
 #define WILD_NUMBER_GROUPED_REGIONS
+#define WILD_NUMBER_SIX_FACETS
 #include "forest_bounds.hpp"
 int main(int argc,char** argv){
   if(argc!=5)return 1;

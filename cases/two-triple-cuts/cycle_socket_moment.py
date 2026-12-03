@@ -22,10 +22,10 @@ def exterior_classes(cap):
     return prices
 
 
-def joint_cost(lo,hi,min_duplicate,max_duplicate,cap,prices=None,root_pair_credit=0):
+def joint_cost(lo,hi,min_duplicate,max_duplicate,cap,prices=None,root_pair_credit=0,expected_outside=None):
     if prices is None:
         prices=exterior_classes(cap)
-    root_prices=rooted_prices(cap)
+    root_prices=rooted_prices(cap,expected_outside)
     roots=[]
     for m in range(lo,hi+1):
         for n3 in {max(0,1275-2*m),(1275-m)//2}:

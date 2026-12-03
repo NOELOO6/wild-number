@@ -15,6 +15,9 @@ from verify_joint_socket_bands import (
 )
 
 
+from socket_cell_average import conditional_outside_prices
+
+
 def feasible_x(lo, hi, d, e):
     h = 114 * lo - 22 * 1275
     return 10*d + max((h+9)//10, (h-9*d+1)//2), 10*e + 114*hi - 22*1275
@@ -26,6 +29,7 @@ def main():
     parser.add_argument("hi", type=int)
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--shards", type=int, default=1)
+    parser.add_argument("--averaged",action="store_true",help="use conditional expected rooted counts in the outside cell")
     parser.add_argument("--boxes", type=Path, help="replay listed six-integer boxes")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--bank", type=Path, help="reuse a fitted bank for this interval")
@@ -93,9 +97,17 @@ def main():
                     cs[h,q]=Fraction(v,UNIT)
             def cap(h,q):
                 return min(cs[h,q],cs[0,q-h])
-            prices=different_prices(cap,programs["transfer"],types,masks)
+            outside=None
+            if args.averaged:
+                counts={}
+                cmd=[programs["caps"],"caps-by-count","5",*map(str,bounds),"0"]
+                for line in subprocess.check_output(cmd,cwd=folders[5],text=True).splitlines():
+                    q,v,c=map(int,line.split())
+                    counts.setdefault(q,[]).append((v,Fraction(c,UNIT)))
+                outside=conditional_outside_prices(lo,cap,counts)
+            prices=different_prices(cap,programs["transfer"],types,masks,expected_outside=outside)
             same=ceil(UNIT*elementary(cap))
-            two=ceil(UNIT*joint_cost(lo,hi,*bounds[2:4],cap,prices,overlap_credit(cap)))
+            two=ceil(UNIT*joint_cost(lo,hi,*bounds[2:4],cap,prices,overlap_credit(cap),outside))
             target=same+two+1
             a,b,d,e,x,y=bounds
             if not replay:
