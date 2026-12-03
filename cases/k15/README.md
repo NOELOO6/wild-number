@@ -1,5 +1,7 @@
 # Fifteen points
 
+[Four moved vertices can be necessary in all five rooted profiles](root-rotations/four-vertices.md)
+
 [Three-vertex repairs for all five of ariavitt’s rooted examples](root-rotations/)
 
 You can name any nine colors that must stay connected. At least 666 groupings connect those nine and at least five of the other six. [New counting proof](nine-named/)
