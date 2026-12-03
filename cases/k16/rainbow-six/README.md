@@ -4,7 +4,7 @@
 
 Name the six vertices 0 through 5, and name each of the fifteen colors by its edge among the six. For each of the ten vertices outside, record the colors of its edges to 0 through 5, in that order. Call the resulting six-tuple a star. It has distinct entries and its entry at position $i$ cannot name an edge through $i$.
 
-Every prescribed vertex lies in a rainbow five-set that extends to a six-set with at least thirteen colors. This leaves six-sets with one or two doubled colors as the next cases. [Counting proof](five.md)
+Every prescribed vertex lies in a rainbow five-set that extends to a six-set with at least thirteen colors. A [separate exhaustive C++ search](one-repeat.md) also settles one doubled color. Four patterns with two doubled colors remain. [Counting proof](five.md)
 
 ## Which seven-point tests are used?
 

@@ -1,6 +1,13 @@
 # Extending a six-set with one repeated color
 
-The [six-point reduction](five.md) leaves one pattern on six points with fourteen colors. The following exhaustive search tests that pattern. The output counts partial colorings that have a rainbow six-set or a winning seven-point start nowhere among their vertices. A surviving partial coloring alone would give no counterexample.
+**Ten wild edges suffice on K16 whenever the fifteen edges among some six vertices use fourteen colors.** The full [hosted replay at commit 72d3c85](https://github.com/NOELOO6/wild-number/actions/runs/47019470885) passed all four searches. None of the ten-vertex seeds could even be extended to the prescribed eleventh vertex while avoiding a known winning layout. Together with [the rainbow-six theorem](README.md) and [the rooted rainbow-five count](five.md), this leaves only the four patterns on six vertices with two repeated colors for unrestricted K16.
+
+| Base positions for the four stars | Labeled ten-point seeds | Up to base symmetry | Extensions to eleven |
+| --- | ---: | ---: | ---: |
+| 4, 5, 0, 1 | 2,444 | 307 | 0 |
+| 4, 5, 0, 2 | 3,830 | 973 | 0 |
+| 4, 0, 1, 2 | 5,306 | 2,653 | 0 |
+| 0, 1, 2, 3 | 13,246 | 860 | 0 |
 
 Give edges 01 and 23 color 0. Use the other edge indices in lexicographic order as their colors, leaving color 9 unused. Each of the six base vertices must have a different outside partner in color 9. Of these six partners, at most two also have an edge of color 0 to a base vertex. Indeed, only base vertices 4 and 5 still need such an edge. Choose four of the six color-9 partners that have no color-0 base edge. Up to symmetries of edges 01 and 23, the four corresponding base vertices have one of four shapes. The four lists in the program represent the complements of a paired pair, a pair on distinct doubled edges, a mixed pair, and the pair 45.
 

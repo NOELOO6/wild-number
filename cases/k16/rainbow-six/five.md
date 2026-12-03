@@ -12,9 +12,9 @@ If $n_0=0$, the first two counts give $n_2+2n_3+3n_4+4n_5=210$. Multiply by five
 
 On any rainbow five-set each of the ten internal colors uses three edges from base vertices to outside vertices. Consequently the eleven possible extensions have exactly thirty repeated-color incidences between them. Some extension repeats at most two colors. The five new edges have distinct colors, so the resulting six-set has no color occurring three times. If there is no extension with zero or one repeat, **at least three** have exactly two.
 
-## Five remaining six-point patterns
+## Five six-point patterns, of which four remain
 
-Up to relabeling points and colors, the one-repeat case has a single pattern. In the two-repeat case fix the first color on edges 01 and 23. The second repeated color can be chosen from the following four possibilities. All other edges in the six-set have different colors.
+Up to relabeling points and colors, the one-repeat case has a single pattern. [The completed C++ search](one-repeat.md) rules it out as a counterexample. In the two-repeat case fix the first color on edges 01 and 23. The second repeated color can be chosen from the following four possibilities. All other edges in the six-set have different colors.
 
 | Second pair | Shape of the four repeated edges together |
 | --- | --- |
