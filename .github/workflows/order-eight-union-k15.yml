@@ -1,0 +1,63 @@
+name: Check redraws of the union of several colors at K15
+on:
+  workflow_dispatch:
+    inputs:
+      colors:
+        description: Number of matching colors redrawn
+        required: true
+        type: choice
+        default: '3'
+        options: ['3', '4']
+run-name: Check all ${{ inputs.colors }}-color redraws of two eight-cycles
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the checker with all invariants enabled
+        run: g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-four/union-redraw.cpp -o "$RUNNER_TEMP/union-redraw"
+      - name: Check every recoloring of each selected edge union
+        env:
+          COLORS: ${{ inputs.colors }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          "$RUNNER_TEMP/union-redraw" "$COLORS" "$SHARD" 6 | tee "shard-$SHARD.txt"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: counts-${{ matrix.shard }}
+          path: shard-*.txt
+  totals:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: counts-*
+          merge-multiple: true
+      - name: Reconcile all shards with the independent eight-cycle census
+        env:
+          COLORS: ${{ inputs.colors }}
+        run: |
+          python3 - <<'PY'
+          from math import comb
+          import os, pathlib, re
+          k = int(os.environ['COLORS'])
+          totals = [0, 0, 0, 0]
+          for i in range(6):
+              line = pathlib.Path(f'shard-{i}.txt').read_text().strip()
+              print(line)
+              m = re.fullmatch(rf'colors {k}, shard {i}/6, classes (\d+), weighted palettes (\d+), actual palettes (\d+), selections (\d+), .*', line)
+              assert m, line
+              totals = [a + int(b) for a, b in zip(totals, m.groups())]
+          assert totals == [18, 1709056, 438528, 438528 * comb(15, k)], totals
+          print('Verified totals:', *totals)
+          PY
