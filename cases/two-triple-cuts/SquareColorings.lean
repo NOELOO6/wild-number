@@ -206,6 +206,18 @@ theorem deletion_850_of_repetitions (g : G) (h : 5513 ≤ ∑ s ∈ blocks g, (l
   apply deletion_of_repetition_budget
   omega
 
+theorem deletion_975_of_squares (g : G) (h : 5825 ≤ squareCount g) :
+    ∃ r, atVertex (blocks g) (fun _ => 1) r ≤ 975 := by
+  apply deletion_of_square_budget
+  omega
+
+theorem deletion_975_of_repetitions (g : G) (h : 3888 ≤ ∑ s ∈ blocks g, (labels g s - 1)) :
+    ∃ r, atVertex (blocks g) (fun _ => 1) r ≤ 975 := by
+  apply deletion_of_repetition_budget
+  omega
+
+#print axioms deletion_975_of_squares
+#print axioms deletion_975_of_repetitions
 #print axioms deletion_850_of_squares
 #print axioms deletion_850_of_repetitions
 

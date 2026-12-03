@@ -118,6 +118,143 @@ theorem three_labels_through_triangle (g : G) {x y z : V} (xy : x≠y) (xz : x�
   rw [Finset.sum_ite_mem]
   simp [a,b,d]
 
+/-- Four-sets containing the fixed root and both points of an ordinary pair. -/
+def cofaces (g : G) (r : V) (p : Finset V) : Sets :=
+  (blocks g).filter (fun s => r ∈ s ∧ p ⊆ s)
+
+theorem coface_load (g : G) {r x y : V} (rx : r ≠ x) (ry : r ≠ y) (xy : x ≠ y) :
+    ∑ s ∈ cofaces g r {x,y}, labels g s = 3 := by
+  classical
+  let inside := cofaces g r {x,y}
+  have byColor (c : C) : inside.filter (fun s => c ∈ colors g s) = throughThree g c r x y := by
+    ext s
+    simp only [inside,cofaces,throughThree,colors,mem_filter,mem_univ,true_and]
+    have registered (hs : s ∈ colorFours g c) : s ∈ blocks g :=
+      mem_biUnion.mpr ⟨c,mem_univ _,hs⟩
+    simp only [insert_subset_iff,singleton_subset_iff]
+    constructor
+    · rintro ⟨⟨_,hr,hx,hy⟩,hc⟩
+      exact ⟨hc,hr,hx,hy⟩
+    · rintro ⟨hc,hr,hx,hy⟩
+      exact ⟨⟨registered hc,hr,hx,hy⟩,hc⟩
+  calc
+    ∑ s ∈ inside, labels g s = ∑ s ∈ inside, ∑ c : C, if c ∈ colors g s then 1 else 0 := by
+      apply sum_congr rfl
+      intro s _
+      rw [sum_ite_mem]
+      simp [labels]
+    _ = ∑ c : C, ∑ s ∈ inside, if c ∈ colors g s then 1 else 0 := sum_comm
+    _ = ∑ c : C, (throughThree g c r x y).card := by
+      apply sum_congr rfl
+      intro c _
+      rw [← byColor c,card_filter]
+    _ = 3 := three_labels_through_triangle g rx ry xy
+
+def weight (v : Nat) : Nat := if v=2 then 2 else if v=3 then 3 else 0
+
+private theorem local_pairs (a : Sets) (f : Finset V → Nat)
+    (label : ∀ s ∈ a, f s = 1 ∨ f s = 2 ∨ f s = 3)
+    (load : ∑ s ∈ a, f s = 3) :
+    a.card.choose 2 + ∑ s ∈ a, weight (f s) = 3 := by
+  classical
+  let n₂ := (a.filter (fun s => f s = 2)).card
+  let n₃ := (a.filter (fun s => f s = 3)).card
+  have e : a.card + n₂ + 2*n₃ = 3 := by
+    rw [← load]
+    simp only [n₂,n₃,card_filter,mul_sum]
+    have ones : a.card = ∑ _ ∈ a, (1:Nat) := by simp
+    rw [ones]
+    rw [← sum_add_distrib,← sum_add_distrib]
+    apply sum_congr rfl
+    intro s hs
+    rcases label s hs with h|h|h <;> simp [h]
+  have dis : n₂ + n₃ ≤ a.card := by
+    calc
+      n₂ + n₃ = ∑ s ∈ a, ((if f s = 2 then 1 else 0)+(if f s = 3 then 1 else 0)) := by
+        simp only [n₂,n₃,card_filter,sum_add_distrib]
+      _ ≤ ∑ _ ∈ a, 1 := by
+        apply sum_le_sum
+        intro s hs
+        rcases label s hs with h|h|h <;> simp [h]
+      _ = a.card := by simp
+  have prices : (∑ s ∈ a, weight (f s)) = 2*n₂+3*n₃ := by
+    simp only [n₂,n₃,card_filter,mul_sum,← sum_add_distrib]
+    apply sum_congr rfl
+    intro s hs
+    rcases label s hs with h|h|h <;> simp [h,weight]
+  rw [prices]
+  have cases : a.card=1 ∨ a.card=2 ∨ a.card=3 := by omega
+  rcases cases with h|h|h <;> rw [h] <;> norm_num <;> omega
+
+theorem coface_pair_identity (g : G) {r x y : V} (rx : r≠x) (ry : r≠y) (xy : x≠y) :
+    (cofaces g r {x,y}).card.choose 2 + ∑ s ∈ cofaces g r {x,y}, weight (labels g s) = 3 := by
+  apply local_pairs _ _ _ (coface_load g rx ry xy)
+  intro s hs
+  have := multiplicity g s (mem_filter.mp hs).1
+  omega
+
+/-- All unordered pairs away from the deleted vertex. -/
+def ordinaryPairs (r : V) : Sets := (univ.erase r).powersetCard 2
+
+private theorem ordinary_pair_count (r : V) : (ordinaryPairs r).card = 1275 := by
+  simp [ordinaryPairs, card_erase_of_mem]
+  decide
+
+private theorem local_for_pair (g : G) (r : V) {p : Finset V} (hp : p ∈ ordinaryPairs r) :
+    (cofaces g r p).card.choose 2 + ∑ s ∈ cofaces g r p, weight (labels g s) = 3 := by
+  obtain ⟨inside,sz⟩ := mem_powersetCard.mp hp
+  obtain ⟨x,y,xy,rfl⟩ := card_eq_two.mp sz
+  have rx : r ≠ x := (mem_erase.mp (inside (by simp : x ∈ ({x,y} : Finset V)))).1.symm
+  have ry : r ≠ y := (mem_erase.mp (inside (by simp : y ∈ ({x,y} : Finset V)))).1.symm
+  exact coface_pair_identity g rx ry xy
+
+private theorem three_pairs (r : V) (s : Finset V) :
+    ((ordinaryPairs r).filter (fun p => p ⊆ s)) = (s.erase r).powersetCard 2 := by
+  ext p
+  simp only [ordinaryPairs,mem_filter,mem_powersetCard]
+  constructor
+  · rintro ⟨⟨outside,two⟩,inside⟩
+    exact ⟨fun x hx => mem_erase.mpr ⟨(mem_erase.mp (outside hx)).1,inside hx⟩,two⟩
+  · rintro ⟨sub,two⟩
+    exact ⟨⟨fun x hx => mem_erase.mpr ⟨(mem_erase.mp (sub hx)).1,mem_univ _⟩,two⟩,
+      fun x hx => (mem_erase.mp (sub hx)).2⟩
+
+/-- The intrinsic shared-pair moment is exact for every K52 coloring and
+every deletion. The correction is six per doubly labeled rooted triple
+and nine per triply labeled rooted triple. -/
+theorem intrinsic_pair_moment (g : G) (r : V) :
+    (∑ p ∈ ordinaryPairs r, (cofaces g r p).card.choose 2) +
+      3 * atVertex (blocks g) (fun s => weight (labels g s)) r = 3825 := by
+  classical
+  let cost (s : Finset V) := weight (labels g s)
+  have swap (p : Finset V) :
+      (∑ s ∈ cofaces g r p, cost s) =
+        ∑ s ∈ blocks g, if r∈s ∧ p⊆s then cost s else 0 := by
+    simp [cofaces,sum_filter]
+  have total (s : Finset V) (hs : s ∈ blocks g) :
+      (∑ p ∈ ordinaryPairs r, if r∈s ∧ p⊆s then cost s else 0) =
+        3*(if r∈s then cost s else 0) := by
+    by_cases inside : r∈s
+    · simp only [inside,true_and,if_true]
+      rw [← sum_filter, sum_const, three_pairs, card_powersetCard, card_erase_of_mem inside, four g s hs]
+      rfl
+    · simp [inside]
+  have count :
+      (∑ p ∈ ordinaryPairs r, ∑ s ∈ cofaces g r p, cost s) =
+        3 * atVertex (blocks g) cost r := by
+    simp_rw [swap]
+    rw [sum_comm, atVertex, mul_sum]
+    exact sum_congr rfl total
+  change (∑ p ∈ ordinaryPairs r, (cofaces g r p).card.choose 2) +
+      3 * atVertex (blocks g) cost r = 3825
+  rw [← count, ← sum_add_distrib]
+  calc
+    _ = ∑ _ ∈ ordinaryPairs r, (3:Nat) := sum_congr rfl fun p hp => local_for_pair g r hp
+    _ = 3825 := by simp [ordinary_pair_count]
+
+#print axioms intrinsic_pair_moment
+
+#print axioms coface_pair_identity
 #print axioms three_labels_through_triangle
 end
 end WildNumber.SquareColorings
