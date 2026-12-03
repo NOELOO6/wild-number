@@ -1,9 +1,19 @@
 name: Find integer certificates for simultaneous K15 splits
-on: workflow_dispatch
+on:
+  push:
+    branches: [verify/k15-paired-prices]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Replay the Lean certificate or search for prices'
+        type: choice
+        default: replay
+        options: [replay, discover]
 permissions:
   contents: read
 jobs:
   prices:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'discover'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -31,3 +41,17 @@ jobs:
           name: paired-prices-${{ matrix.group }}
           path: ${{ runner.temp }}/prices
           if-no-files-found: error
+  replay:
+    if: github.event_name == 'push' || inputs.action == 'replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned Lean release
+        run: |
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl -fL --retry 3 -o "$archive" https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Replay the coupled-split argument and integer certificates
+        run: bash verification/replay.sh coupled-splits

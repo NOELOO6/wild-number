@@ -7,8 +7,26 @@ build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build${LEAN_PATH:+:$LEAN_PATH}"
 mode=${1:-all}
-case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts]" >&2; exit 2;; esac
+case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits]" >&2; exit 2;; esac
 "$lean_bin" --version
+build_catalogue() {
+    cp "$root/cases/k15/endgame/BlockCatalogue.lean" "$build/"
+    gzip -dc "$root/cases/k15/endgame/graphs8.txt.gz" > "$build/graphs8.txt"
+    gzip -dc "$root/cases/k15/endgame/cert43.tree.gz" > "$build/cert.tree"
+    gzip -dc "$root/cases/k15/endgame/cert43.blocks.gz" > "$build/cert.blocks"
+    "$lean_bin" --root="$build" -s 65536 -o "$build/BlockCatalogue.olean" "$build/BlockCatalogue.lean"
+}
+if [[ $mode == coupled-splits ]]; then
+    build_catalogue
+    for file in Teams Endgame; do
+        "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k15/$file.lean"
+    done
+    for file in Score39 Score40 Parity40 HighDegree40 TwoCenters40 FrameOrbits40 JointBlockers40 PairedPriceCheck PairedExact40 PairedCoverage40; do
+        "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k15/endgame/$file.lean"
+    done
+    exit 0
+fi
+
 if [[ $mode == pair-cuts || $mode == all ]]; then
     "$root/verification/pair-cuts.sh" "$lean_bin" "$build"
 fi
@@ -47,11 +65,7 @@ if [[ $mode == k15 || $mode == all ]]; then
     "$lean_bin" -s 65536 "$root/cases/k15/rainbow-rectangle/PairScore.lean"
     "$lean_bin" -s 65536 -o "$build/Counting.olean" "$root/cases/k15/counting/Counting.lean"
     "$lean_bin" -s 65536 "$root/cases/k15/counting/Squares.lean"
-    cp "$root/cases/k15/endgame/BlockCatalogue.lean" "$build/"
-    gzip -dc "$root/cases/k15/endgame/graphs8.txt.gz" > "$build/graphs8.txt"
-    gzip -dc "$root/cases/k15/endgame/cert43.tree.gz" > "$build/cert.tree"
-    gzip -dc "$root/cases/k15/endgame/cert43.blocks.gz" > "$build/cert.blocks"
-    "$lean_bin" --root="$build" -s 65536 -o "$build/BlockCatalogue.olean" "$build/BlockCatalogue.lean"
+    build_catalogue
     "$lean_bin" -j1 -s 8192 -o "$build/NineOrdinary15.olean" "$root/cases/k15/pair-cuts/NineOrdinary15.lean"
     "$lean_bin" -j1 -s 8192 -o "$build/ProtectedCuts15.olean" "$root/cases/k15/pair-cuts/ProtectedCuts15.lean"
     "$lean_bin" -j1 -s 8192 -o "$build/ExteriorWeights15.olean" "$root/cases/k15/pair-cuts/ExteriorWeights15.lean"
@@ -61,10 +75,10 @@ if [[ $mode == k15 || $mode == all ]]; then
     "$lean_bin" -j1 "$root/cases/k15/pair-cuts/RootFirst15.lean"
     "$lean_bin" -j1 -s 8192 "$root/cases/k15/pair-cuts/EverySeven15.lean"
     "$lean_bin" -s 65536 "$root/cases/k15/FirstTriple.lean"
-    for file in Score39 Score40 Score42 Parity40 Parity41 Repartition41 Balance42 HighDegree40 TwoCenters40 FrameOrbits40; do
+    for file in Score39 Score40 Score42 Parity40 Parity41 Repartition41 Balance42 HighDegree40 TwoCenters40 FrameOrbits40 JointBlockers40 PairedPriceCheck PairedExact40; do
         "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k15/endgame/$file.lean"
     done
-    for file in Completion Repartition42 Sharp40 JointBlockers40; do
+    for file in Completion Repartition42 Sharp40 PairedCoverage40; do
         "$lean_bin" -s 65536 "$root/cases/k15/endgame/$file.lean"
     done
     for file in RainbowSix TwoStars WinningProfiles ProfileStars; do
