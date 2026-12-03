@@ -327,7 +327,7 @@ case ${1:-bounds} in
     if [[ ${1:-bounds} == sieve || ${1:-bounds} == rooted-layouts ]]; then
       for file in cases/one-extra/FixedVertexBound cases/k15/order-four/{TwoGroupObstruction,TwoFixedRigidity,OrbitBaseBound} cases/k16/rainbow-six/{SixBlocks,EndgameCuts} cases/k15/endgame/FiveTriples15 \
           cases/k15/rooted-search/{PartialMatchCuts,PartialLayouts15,UnionRedraw,ThreePartialColorings,PartialRealizations} \
-          cases/k15/Teams cases/k15/six-fixed/SixFixedTrap; do
+          cases/k15/Teams cases/k15/six-fixed/SixFixedTrap cases/k15/two-fixed/TwoAxisRings; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
       done
     fi
