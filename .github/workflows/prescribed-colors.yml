@@ -9,6 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 cases/two-triple-cuts/check_series.py
+      - run: python3 cases/two-triple-cuts/shore_geometry.py
       - name: Recompute every global two-region margin and compare the conditional budgets
         working-directory: cases/two-triple-cuts
         run: |
