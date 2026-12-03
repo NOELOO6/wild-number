@@ -238,7 +238,7 @@ for file in "$root/cases/k16/Delete.lean" "$root/cases/k19/EdgeWalk.lean"; do
 done
 if [[ ${1:-bounds} != k30 && ${1:-bounds} != exact-k36 ]]; then
   "$lean" --root="$root" -o "$build/LowerBound.olean" "$root/cases/k19/LowerBound.lean"
-  for name in UniformCuts CutRepair GraphLayouts ColorCoordinates LegalEdges Bounds; do
+  for name in MatchingCapacity UniformCuts CutRepair GraphLayouts ColorCoordinates LegalEdges Bounds; do
       "$lean" --root="$root" -s 65536 -o "$build/$name.olean" "$root/verification/graph-bounds/$name.lean"
   done
 fi

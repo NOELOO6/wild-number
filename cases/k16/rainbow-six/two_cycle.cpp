@@ -11,7 +11,8 @@
 using namespace std;
 int edges[105], edge[21], ep[128], columns[70][105], chosen[12],
     idx_global[1 << 21];
-bool win(int n) {
+#ifdef CROSSCHECK
+bool winsIndividually(int n) {
   for (int s = 0; s < 70; s++) {
     int roles[14] = {}, h = 0, j = 0;
     bool bad = false;
@@ -40,6 +41,54 @@ bool win(int n) {
   }
   return false;
 }
+
+#endif
+// Costs on a single split never exceed 100. Sixteen unsigned byte lanes
+// therefore compute sixteen independent integer tests without overflow.
+using ByteVec = unsigned char __attribute__((vector_size(16)));
+struct SplitCosts {
+  ByteVec cost, j, w;
+};
+SplitCosts splitCosts[105][5];
+void prepareSplitCosts() {
+  for (int z = 0; z < 105; z++)
+    for (int s = 0; s < 80; s++) {
+      int x = s < 70 ? columns[s][z] : 14;
+      auto &v = splitCosts[z][s / 16];
+      int i = s % 16;
+      bool j = x == 4 || x == 6, h = x == 9 || x == 10 || x == 12 || x == 13;
+      v.cost[i] = x == 14 ? 10 : (h + 3 * j);
+      v.j[i] = j;
+      v.w[i] = x == 9 || x == 13;
+    }
+}
+bool winsBySplit(int n) {
+  for (int s = 0; s < 5; s++) {
+    ByteVec cost{}, j{}, w{};
+    for (int q = 0; q < n; q++) {
+      const auto &p = splitCosts[chosen[q]][s];
+      cost += p.cost;
+      j += p.j;
+      w += p.w;
+    }
+    ByteVec yes =
+        (cost < 4) | ((cost == 5) & (j == 1)) | ((cost == 6) & (j == 2));
+    if (n > 6)
+      yes |= cost == 4;
+    else
+      yes |= (cost == 4) & (w >= 2);
+    if (s == 4)
+      for (int i = 6; i < 16; i++)
+        yes[i] = 0;
+    unsigned long long a[2];
+    memcpy(a, &yes, 16);
+    if (a[0] | a[1])
+      return true;
+  }
+  return false;
+}
+
+bool win(int n) { return winsBySplit(n); }
 struct Star {
   array<int, 6> v;
   bool operator<(const Star &s) const { return v < s.v; }
@@ -426,7 +475,8 @@ void initExtensions() {
     }
   }
 }
-bool newWin(int n, int depth) {
+#ifdef CROSSCHECK
+bool slowWin(int n, int depth) {
   for (auto &t : sevenChecks[n][depth]) {
     int first[15] = {}, q = 0;
     bool triple = false;
@@ -456,7 +506,141 @@ bool newWin(int n, int depth) {
   }
   return false;
 }
+#endif
+
+// The colored old edges of a five- or six-subset stay fixed while a new
+// vertex is attached. For each partial star only its new colors vary.
+struct FivePointTest {
+  unsigned oldColors;
+  array<unsigned char, 5> vertex;
+  int distinct;
+};
+struct SixPointTest {
+  unsigned doubled;
+  unsigned char oldDoubles[8], oldDoubleCount;
+  unsigned char vertex[6], newPair[6][15];
+};
+vector<FivePointTest> fivePointTests[16][16];
+vector<SixPointTest> sixPointTests[16][16];
+int requiredColors[16], suffixColors[16][17];
+// Crossing pairs inject into the complement. At equality the new vertex
+// must use that color on exactly one of its edges to this selected set.
+bool prepareVertex(int n) {
+  int req = 0;
+  for (int c = 0; c < 15; c++) {
+    int lacking = 0;
+    for (int a = 0; a < n; a++)
+      lacking += !(present[a] & (1 << c));
+    if (lacking > 16 - n)
+      return false;
+    if (lacking == 16 - n)
+      req |= 1 << c;
+  }
+  requiredColors[n] = req;
+  suffixColors[n][n] = 0;
+  for (int i = n - 1; i >= 0; i--)
+    suffixColors[n][i] =
+        suffixColors[n][i + 1] | (32767 ^ present[sequence[n][i]]);
+  for (int d = 4; d < n; d++) {
+    auto &five = fivePointTests[n][d];
+    five.clear();
+    for (auto &t : sixChecks[n][d]) {
+      FivePointTest v{};
+      int j = 0;
+      for (int k = 0; k < 15; k++) {
+        int a = t.t[k] / 16, b = t.t[k] % 16;
+        if (b == n)
+          v.vertex[j++] = a;
+        else
+          v.oldColors |= 1U << C[a][b];
+      }
+      v.distinct = __builtin_popcount(v.oldColors);
+      if (v.distinct >= 9)
+        five.push_back(v);
+    }
+    auto &six = sixPointTests[n][d];
+    six.clear();
+    for (auto &t : sevenChecks[n][d]) {
+      SixPointTest v{};
+      int first[15] = {}, starPos[6], j = 0;
+      bool triple = false;
+      for (int k = 0; k < 21; k++) {
+        int a = t.t[k] / 16, b = t.t[k] % 16;
+        if (b == n) {
+          v.vertex[j] = a;
+          starPos[j++] = k;
+          continue;
+        }
+        int c = C[a][b];
+        if (first[c] < 0) {
+          triple = true;
+          break;
+        }
+        if (first[c]) {
+          v.oldDoubles[v.oldDoubleCount++] =
+              idx_global[(1 << (first[c] - 1)) | (1 << k)];
+          v.doubled |= 1U << c;
+          first[c] = -1;
+        } else
+          first[c] = k + 1;
+      }
+      if (triple)
+        continue;
+      for (int i = 0; i < 6; i++)
+        for (int c = 0; c < 15; c++)
+          v.newPair[i][c] =
+              first[c] > 0
+                  ? idx_global[(1 << (first[c] - 1)) | (1 << starPos[i])]
+                  : 255;
+      six.push_back(v);
+    }
+  }
+  return true;
+}
+bool fastNewWin(int n, int depth) {
+  for (const auto &v : fivePointTests[n][depth]) {
+    unsigned seen = 0;
+    for (int a : v.vertex)
+      seen |= 1U << C[a][n];
+    if (v.distinct + 5 - __builtin_popcount(seen & v.oldColors) >= 14)
+      return true;
+  }
+  for (const auto &v : sixPointTests[n][depth]) {
+    int colors[6];
+    unsigned seen = 0;
+    for (int i = 0; i < 6; i++) {
+      colors[i] = C[v.vertex[i]][n];
+      seen |= 1U << colors[i];
+    }
+    if (seen & v.doubled)
+      continue;
+    int count = 0;
+    for (int i = 0; i < v.oldDoubleCount; i++)
+      chosen[count++] = v.oldDoubles[i];
+    for (int i = 0; i < 6; i++) {
+      int p = v.newPair[i][colors[i]];
+      if (p != 255)
+        chosen[count++] = p;
+    }
+    if (win(count))
+      return true;
+  }
+  return false;
+}
+bool newWin(int n, int depth) {
+  bool found = fastNewWin(n, depth);
+#ifdef CROSSCHECK
+  assert(found == slowWin(n, depth));
+#endif
+  return found;
+}
 void addVertex(int n, int depth, int used) {
+  if (!depth && !prepareVertex(n))
+    return;
+  int mandatory = requiredColors[n] & ~used;
+  if ((mandatory & ~suffixColors[n][depth]) ||
+      __builtin_popcount((unsigned)mandatory) > n - depth)
+    return;
   if (depth == n) {
     ++sizes[n + 1];
     if (n < 15)
@@ -474,6 +658,15 @@ void addVertex(int n, int depth, int used) {
     else
       avail &= -avail;
   }
+  // Any mandatory color unavailable at all later positions must occur here.
+  int lastChance = mandatory & ~suffixColors[n][depth + 1];
+  if (lastChance) {
+    if (lastChance & (lastChance - 1))
+      return;
+    avail &= lastChance;
+  }
+  if (__builtin_popcount((unsigned)mandatory) == n - depth)
+    avail &= mandatory;
   for (; avail; avail &= avail - 1) {
     int c = __builtin_ctz(avail);
     C[a][n] = C[n][a] = c;
@@ -609,6 +802,17 @@ int main(int argc, char **argv) {
   for (auto [b, t] : idx)
     idx_global[b] = t;
 
+  prepareSplitCosts();
+#ifdef CROSSCHECK
+  for (unsigned seed = 1, k = 0; k < 200000; k++) {
+    int n = k % 11;
+    for (int z = 0; z < n; z++) {
+      seed = 1664525u * seed + 1013904223;
+      chosen[z] = (seed >> 8) % 105;
+    }
+    assert(winsBySplit(n) == winsIndividually(n));
+  }
+#endif
   extension();
   prepare();
   N = vv.size();
