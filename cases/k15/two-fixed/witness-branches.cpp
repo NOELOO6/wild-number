@@ -216,9 +216,9 @@ struct StarSearch {
   }
 };
 
-// Relabelings preserve both axes, the marked vertex, the signed star
-// permutation, and the first color pair. Normalize the image at the first
-// axis by reflecting the row if it uses the high endpoint there.
+// The axes may be exchanged when the marked vertex is fixed. In that case
+// the signed star permutation is conjugated to its inverse and the endpoint
+// previously incident to axis 1 determines how to normalize a matching.
 using Perm = array<int, 16>;
 Word rowCode(const Row &r) {
   Word w = 0;
@@ -229,7 +229,7 @@ Word rowCode(const Row &r) {
   return w;
 }
 vector<pair<int, int>> canonical(const array<int, 7> &target, int root, int c,
-                                 const vector<Pick> &options) {
+                                 const vector<Pick> &options, bool exchangeAxes) {
   Perm star{};
   for (int x = 0; x < 2; ++x)
     star[x] = x;
@@ -237,29 +237,36 @@ vector<pair<int, int>> canonical(const array<int, 7> &target, int root, int c,
     star[2 + 2 * i] = target[i];
     star[3 + 2 * i] = target[i] ^ 1;
   }
+  Perm inverse{};
+  for (int v = 0; v < 16; ++v)
+    inverse[star[v]] = v;
   array<int, 7> ring{0, 1, 2, 3, 4, 5, 6};
   vector<Perm> group;
   do {
-    if (ring[c] != c)
-      continue;
-    for (int bits = 0; bits < 128; ++bits) {
-      Perm g{};
-      g[0] = 0;
-      g[1] = 1;
-      for (int i = 0; i < 7; ++i) {
-        g[2 + 2 * i] = 2 + 2 * ring[i] + (bits >> i & 1);
-        g[3 + 2 * i] = g[2 + 2 * i] ^ 1;
-      }
-      if (g[root] != root)
+    for (int swap = 0; swap <= int(exchangeAxes); ++swap) {
+      int anchor = swap ? star[2 + 2 * c] : 2 + 2 * c;
+      if (ring[(anchor - 2) / 2] != c || (swap && root < 2))
         continue;
-      bool ok = true;
-      for (int v = 2; v < 16; ++v)
-        if (g[star[v]] != star[g[v]]) {
-          ok = false;
-          break;
+      const Perm &relation = swap ? inverse : star;
+      for (int bits = 0; bits < 128; ++bits) {
+        Perm g{};
+        g[0] = swap;
+        g[1] = 1 ^ swap;
+        for (int i = 0; i < 7; ++i) {
+          g[2 + 2 * i] = 2 + 2 * ring[i] + (bits >> i & 1);
+          g[3 + 2 * i] = g[2 + 2 * i] ^ 1;
         }
-      if (ok)
-        group.push_back(g);
+        if (g[root] != root)
+          continue;
+        bool ok = true;
+        for (int v = 2; v < 16; ++v)
+          if (g[star[v]] != relation[g[v]]) {
+            ok = false;
+            break;
+          }
+        if (ok)
+          group.push_back(g);
+      }
     }
   } while (next_permutation(ring.begin(), ring.end()));
   map<Word, int> byKey;
@@ -277,7 +284,8 @@ vector<pair<int, int>> canonical(const array<int, 7> &target, int root, int c,
       int n = 0;
       for (auto e : options[i].row) {
         unsigned z = edge(g[first(e)], g[first(e & (e - 1))]);
-        image[n++] = g[2 + 2 * c] & 1 ? mirror(z) : z;
+        int anchor = g[0] ? star[2 + 2 * c] : 2 + 2 * c;
+        image[n++] = g[anchor] & 1 ? mirror(z) : z;
       }
       orbit.insert(byKey.at(rowCode(image)));
     }
@@ -291,7 +299,8 @@ vector<pair<int, int>> canonical(const array<int, 7> &target, int root, int c,
   return reps;
 }
 int main(int argc, char **argv) {
-  if (argc != 8)
+  bool exchangeAxes = argc == 9 && string(argv[8]) == "--exchange-axes";
+  if (argc != 8 && !exchangeAxes)
     return 2;
   ifstream f(argv[1]);
   int frame, root, color, firstRep, stride;
@@ -312,7 +321,7 @@ int main(int argc, char **argv) {
   }
   StarSearch s(target, root);
   s.limit = budget;
-  auto reps = canonical(target, root, color, s.pools[color]);
+  auto reps = canonical(target, root, color, s.pools[color], exchangeAxes);
   assert(s.pools[color].size() ==
          ((target[color] - 2) / 2 == color ? 4480u : 5344u));
   if (firstRep >= int(reps.size()))

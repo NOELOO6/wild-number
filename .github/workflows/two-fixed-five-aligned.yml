@@ -5,7 +5,7 @@ on:
       aligned:
         description: Aligned rings (3-paired selects two displaced ring pairs)
         type: choice
-        options: ['4', '5', '3-paired']
+        options: ['4', '5', '3-paired', '3-cycle4']
         default: '4'
 run-name: Check K15 deletions with ${{ inputs.aligned }} aligned rings
 permissions:
@@ -27,6 +27,8 @@ jobs:
           # number of actual first rows, and parallel shards for the position.
           if os.environ['ALIGNED'] == '5':
               cases = [(0,2,5,11,5344,11), (0,12,5,4,5344,4)]
+          elif os.environ['ALIGNED'] == '3-cycle4':
+              cases = [(1,0,0,70,4480,24), (1,2,0,49,4480,17), (1,8,3,118,5344,40)]
           elif os.environ['ALIGNED'] == '3-paired':
               cases = [(7,0,0,30,5344,10), (7,2,0,30,5344,10),
                        (7,6,2,39,4480,13), (7,12,5,35,5344,12)]
@@ -60,7 +62,9 @@ jobs:
         run: |
           cd cases/k15/two-fixed
           g++ -O3 -std=c++17 -Wall -Wextra -Werror witness-branches.cpp -o "$RUNNER_TEMP/check"
-          "$RUNNER_TEMP/check" star-frames.txt "$FRAME" "$ROOT" "$COLOR" "$SHARD" "$STRIDE" 1000000000000000 | tee "$RUNNER_TEMP/verdict"
+          opts=()
+          if [[ "$FRAME" == "1" ]]; then opts+=(--exchange-axes); fi
+          "$RUNNER_TEMP/check" star-frames.txt "$FRAME" "$ROOT" "$COLOR" "$SHARD" "$STRIDE" 1000000000000000 "${opts[@]}" | tee "$RUNNER_TEMP/verdict"
           grep -q "representatives $COUNT, actual rows $ROWS$" "$RUNNER_TEMP/verdict"
       - uses: actions/upload-artifact@v4
         with:
