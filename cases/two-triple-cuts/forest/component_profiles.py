@@ -25,7 +25,7 @@ SETTINGS = {
 
 
 @cache
-def sides(n, planted, groups):
+def sides(n, planted, groups, hub=None):
     """Count connected sides by size and by which prescribed triples lie inside."""
     free = n // 3 - planted
     ends = sum(degree for degree, mask in groups)
@@ -40,18 +40,29 @@ def sides(n, planted, groups):
         outside = ends - sum(degrees)
         # Bit zero describes the root, which contributes no triple.
         mask = sum(mask for degree, mask in inside) >> 1
-        for j in range(3, n // 6 + 1):
+        # Forward selects the connected external component. Reverse selects
+        # its short complement, which contains both blocks marked for merging.
+        opposite = tuple(degree for i, (degree, _) in enumerate(groups) if not (subset >> i & 1))
+        lower = 2 if hub == "reverse" else 3
+        for j in range(lower, n // 6 + 1):
             extra = j - mask.bit_count()
             if 0 <= extra <= free:
-                ways = (comb(free, extra) * connected(extra, degrees, True)
-                        * completions(outside, free - extra))
+                if hub == "reverse":
+                    ways = comb(free, extra) * completions(sum(degrees), extra)
+                    ways *= connected(free - extra, opposite, True)
+                else:
+                    ways = (comb(free, extra) * connected(extra, degrees, True)
+                            * completions(outside, free - extra))
+                if hub is not None:
+                    eligible = extra if hub == "reverse" else free-extra
+                    ways *= Fraction(comb(eligible, 2), comb(n//3, 2))
                 if ways:
                     result[j, mask] += Fraction(ways, total)
     return result
 
 
 @cache
-def grouped(n, groups):
+def grouped(n, groups, hub=None):
     """Average over internal edge placements with the same matching signature."""
     planted = len(groups) - 1
     cells, matchings = signatures(planted)
@@ -90,7 +101,7 @@ def grouped(n, groups):
         multiplicity[key] += copies
         row = result[key]
         pieces = tuple(sorted(tuple(group) for group in contracted.values()))
-        for position, rate in sides(n, planted, pieces).items():
+        for position, rate in sides(n, planted, pieces, hub).items():
             row[position] += copies * rate
 
     return merged_cells, {
@@ -100,11 +111,11 @@ def grouped(n, groups):
 
 
 @cache
-def charts(n, mode):
+def charts(n, mode, hub=None):
     """Return the edge totals, the individual matching rows, and the closure count."""
     groups, required = SETTINGS[mode]
     planted = len(groups) - 1
-    cells, rates = grouped(n, groups)
+    cells, rates = grouped(n, groups, hub)
     sizes = [sum(1 if i == 0 else 3 for i, a in enumerate(groups) if a == group)
              for group in range(max(groups) + 1)]
     used = [i for i, (a, b) in enumerate(cells) if a != b or sizes[a] > 1]

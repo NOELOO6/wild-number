@@ -51,24 +51,27 @@ struct Verification {
   int n, bins, divisor;
   bool useEdgeTypes = false, includeSecondFailure = false;
   Int w, L, goal;
-  vector<Rule> rr;
+  vector<Rule> rr, reverse;
+  Int markedRootCap = 0;
+  int mixNum = 0, mixDen = 1;
   Census cs;
   vector<vector<Range>> rootAvoid;
   Int cells = 0, roots = 0, tested = 0, worst = unit, shortWorst = unit;
   Verification(int nn, int bins, Int g, int d)
       : n(nn), bins(bins), divisor(d), w(choose2(n)), L(n * choose3(n / 2)), goal(g),
         cs(census(n)), rootAvoid(readTables(n)) {
-    ifstream f("long-bounds.txt");
-    while (true) {
-      Rule r;
-      if (!(f >> r.lo >> r.hi))
-        break;
+    readRules("long-bounds.txt", rr);
+  }
+  void readRules(const string &name, vector<Rule> &target) {
+    ifstream input(name);
+    Rule r;
+    while (input >> r.lo >> r.hi) {
       for (auto &v : r.p)
-        if (!(f >> v))
-          throw logic_error("bank row");
+        if (!(input >> v)) throw logic_error("bank row");
       r.prepare(cs);
-      rr.push_back(r);
+      target.push_back(r);
     }
+    if (target.empty()) throw logic_error("missing rules: " + name);
   }
   Int H(Int m) const { return m * (n - 6 + 3 * (n / 2 - 2)) - w * (n / 2 - 3); }
   Int dcap(Int m) const { return ((n - 9) / 6) * w + min(w, 3 * (w - m) / 2); }
@@ -89,6 +92,22 @@ struct Verification {
   Int margin(Model &model, Int m, Range d, Range x) {
     roots++;
     Int p = model.shortAvoidance(m, d, x, useEdgeTypes).lo;
+    if (mixNum) {
+      auto bound = [&](const vector<Rule> &rules) {
+        Int least = numeric_limits<Int>::max();
+        bool found = false;
+        for (const auto &r : rules) if (r.lo <= m && m <= r.hi) {
+          least = min(least, r.longUpper(model, m, d, x));
+          found = true;
+        }
+        if (!found) throw logic_error("incomplete hub price interval");
+        return least;
+      };
+      Int value = p - bound(rr) - bound(reverse)
+                  - ceilDiv(Wide(m)*markedRootCap*mixNum, choose3(n)*mixDen);
+      if (value >= goal) worst = min(worst, value);
+      return value;
+    }
     Int value = -unit;
     for (size_t i = 0; i < rr.size(); i++)
       if (rr[i].lo <= m && m <= rr[i].hi) {
@@ -141,7 +160,7 @@ struct Verification {
     cells++;
     // Release cached surfaces before recursing.
     {
-      Model model(n, m, d, x, f, bins, rootAvoid, cs);
+      Model model(n, m, d, x, f, bins, rootAvoid, cs, mixNum ? 6 : 0, mixNum, mixDen);
       Int mid = (m.lo + m.hi) / 2;
       bool ok = checkRoot(model, mid, d, x);
       for (Int j = m.lo; ok && j <= m.hi; j++)
@@ -172,6 +191,25 @@ struct Verification {
   }
 };
 int main(int argc, char **argv) {
+  if (argc == 6 && string(argv[1]) == "--hub-ratio") {
+    int lo = stoi(argv[2]), hi = stoi(argv[3]), numerator = stoi(argv[4]), denominator = stoi(argv[5]);
+    if (lo < 425 || hi > 1275 || lo > hi || numerator <= 0 || numerator >= denominator)
+      throw logic_error("invalid hub-ratio parameters");
+    Verification test(51, 48, 1, 1);
+    test.mixNum = numerator; test.mixDen = denominator; test.useEdgeTypes = true;
+    test.readRules("reverse-bounds.txt", test.reverse);
+    // A uniform cap on the remaining 14 blocks being short-free, conditional
+    // on the uniformly singled-out fifteenth ordinary triple belonging to H.
+    int q = 48; Int W = test.dcap(lo), H = test.H(hi);
+    Model base(51, {lo,hi}, {0,W}, {0,10*W+H}, {0,H}, 64, test.rootAvoid, test.cs, 6);
+    Int wedgeMass = base.normalized({0, base.maxW(q, base.reg[q].v.lo, base.reg[q].b)}, q, 3).hi;
+    Int wedgePrice = prod({0,ceilDiv(wedgeMass,2)}, base.disjointSum(q-9,0,0).p).hi;
+    test.markedRootCap = min(base.disjointSum(q,0,0).p.hi, base.disjointSum(q,2,0).p.hi + wedgePrice);
+    if (!test.cover({lo,hi},{0,W},{0,10*W+H})) return 1;
+    cout << "hub ratio " << numerator << '/' << denominator << " on " << lo << ".." << hi
+         << " cells " << test.cells << " root tests " << test.roots << " margin " << test.worst << "/1e12\n";
+    return 0;
+  }
   int n = 57, divisor = 1;
   if (argc == 2 || (4 <= argc && argc <= 6)) {
     n = stoi(argv[1]);

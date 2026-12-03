@@ -181,6 +181,15 @@ RegionPrices readPrices(int n) {
 }
 struct Model {
   int n, k, t, bins;
+  int reserved, mixedNum, mixedDen;
+  // Count only the ordinary triples outside the hub. A term supported on v
+  // vertices of the obstruction graph survives removal of one ordinary block
+  // with probability 1-v/t.
+  Range rootTerm(int q, Range value) const {
+    if (!mixedNum) return value;
+    Int den = t * mixedDen, num = t * (mixedDen-mixedNum) + (n-q)/3 * mixedNum;
+    return {floorDiv(Wide(num)*value.lo, den), ceilDiv(Wide(num)*value.hi, den)};
+  }
   Int L, w;
   Range dup, loss;
   vector<Region> reg;
@@ -188,8 +197,10 @@ struct Model {
   Census census;
   map<tuple<int, int, int>, Envelope> saved;
   Model(int nn, Range m, Range d, Range x, Range f, int bins,
-        const vector<vector<Range>> &tables, const Census &c)
-      : n(nn), k(n / 2), t(n / 3), bins(bins), L(n * choose3(k)), w(choose2(n)),
+        const vector<vector<Range>> &tables, const Census &c,
+        int reserve = 0, int numerator = 0, int denominator = 1)
+      : n(nn), k(n / 2), t((n-reserve) / 3), bins(bins),
+        reserved(reserve), mixedNum(numerator), mixedDen(denominator), L(n * choose3(k)), w(choose2(n)),
         dup(d), loss(x), rootAvoid(tables), census(c) {
     for (int q = 0; q <= n; q++) {
       Int z = n - q,
@@ -291,7 +302,7 @@ struct Model {
     for (auto g : child.hi)
       U0 = min(U0, Wide(g.a) * (g.a < 0 ? b.lo : b.hi) + Wide(g.x) * vh.lo +
                        Wide(g.y) * ee.lo);
-    Int den = denfac * choose3(q) * choose3(q - 3), num = (q / 3) * (q / 3 - 1);
+    Int den = denfac * choose3(q) * choose3(q - 3), num = ((q-reserved) / 3) * ((q-reserved) / 3 - 1);
     return {floorDiv(L0 * num, den), ceilDiv(U0 * num, den)};
   }
   // Alternating sums for disjoint marked edges. The insertion factor is
@@ -317,7 +328,7 @@ struct Model {
       for (int b = 0; b < count; b++) {
         Range e = {bot + (top - bot + 1) * b / count,
                    bot + (top - bot + 1) * (b + 1) / count - 1},
-              p = rootAvoid[q][v];
+              p = rootTerm(q, rootAvoid[q][v]);
         if (child) {
           auto w0 = weightedSum(*child, q, v, e, i + 1);
           p = {p.lo - w0.hi, p.hi - w0.lo};
@@ -344,7 +355,7 @@ struct Model {
   Range normalized(Range x, int q, int s) const {
     Wide num = unit, den = 1;
     for (int h = 0; h < s; h++) {
-      num *= q / 3 - h;
+      num *= (q-reserved) / 3 - h;
       den *= choose3(q - 3 * h);
     }
     return {floorDiv(num * x.lo, den), ceilDiv(num * x.hi, den)};
@@ -385,7 +396,7 @@ struct Model {
         trees[h] = {0, ceilDiv(Wide(run) * powers[h], facts[h])};
       }
     }
-    Int left = 0, right = unit;
+    Int left = mixedNum ? -unit : 0, right = unit;
     // A component on h vertices contributes h-1 forest edges. Up to
     // degree five, the only mixtures with two nontrivial trees have sizes
     // (3,3) and (3,4). All remaining components are disjoint single edges.
@@ -395,7 +406,8 @@ struct Model {
       auto &first = disjointSum(n - 6, dp, 1);
       loss = x;
       auto v = weightedSum(first, n, m, b, 1);
-      Range ans = {rootAvoid[n][m].lo - v.hi, rootAvoid[n][m].hi - v.lo};
+      const auto root = rootTerm(n, rootAvoid[n][m]);
+      Range ans = {root.lo - v.hi, root.hi - v.lo};
       loss = original;
       for (int h = 3; h <= min(6, dp + 1); h++) {
         auto a = prod(trees[h], disjointSum(n - 3 * h, dp - h + 1, 0).p);
@@ -415,7 +427,7 @@ struct Model {
         ans.lo += a.lo;
         ans.hi += a.hi;
         if (dp == 5) {
-          Int y = ceilDiv(Wide(wc.hi) * deg(q - 6) * (q / 3 - 3) * 2,
+          Int y = ceilDiv(Wide(wc.hi) * deg(q - 6) * ((q-reserved) / 3 - 3) * 2,
                           3 * choose3(q - 9));
           auto p = prod(prod(trees[3], {0, y}), disjointSum(n - 21, 0, 0).p);
           ans.lo -= p.hi;

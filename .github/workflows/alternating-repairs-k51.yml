@@ -37,6 +37,8 @@ jobs:
       - run: python3 check_transversal_frames.py
       - run: python3 check_two_block_trap.py
       - run: python3 check_blocked_nine.py
+      - run: python3 check_hub_coupling.py
+      - run: python3 forest/verify_hubs.py
       - run: python3 planted_root_free_repair.py
       - run: python3 check_root_free_repair.py
       - name: Verify nine-point obstructions in every graph isomorphism type
