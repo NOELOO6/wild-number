@@ -77,6 +77,29 @@ The count profiles record the numbers of colors of each type. The enumeration us
 
 [Score40.lean](Score40.lean) rechecks the integer prices, profile counts, placements and obstruction alternatives with Lean's native evaluator. The graph and catalogue interpretations follow the written argument for score 39. For a full replay including the catalogue, run `./verification/replay.sh k15`.
 
+## Scores 41 and 42
+
+Call a profile **parity constrained** when failure to finish requires all forty triples meeting some five-point set oddly. Let $x$ count the colors absent from the seven points. Keep the two discard rules. The same integer price method gives the following tests up to exchange of A and B.
+
+| Score | Scope | Count profiles | Guaranteed completion | Additional parity-constrained profiles |
+| --- | --- | ---: | ---: | ---: |
+| 41 | All | 113 | 39 | 36 |
+| 42 | $j>0$ | 96 | 14 | 43 |
+
+At score 41 with $j=1$, a completion exists when $x>0$. With $x=0$, any failure requires the parity obstruction. At score 41 with $j=0$, $x\ge3$ guarantees a completion. At score 42, any failure with $j=2$ or with $j=1$ and $x\ge2$ requires the parity obstruction.
+
+For a finer test use `Score42.test` with the score and count profile. Output 2 guarantees completion, 1 imposes the parity constraint and 0 is inconclusive. At a parity-constrained start, fewer than forty distinct marks suffice to guarantee success. [Lean certificate](Score42.lean)
+
+### A single five-point set governs all parity-constrained splits
+
+Fix the seven points and the root. **All failed parity-constrained splits from the score-40, 41 and 42 tests above require the same five points in the exterior.** This couples different splits of the six ordinary points.
+
+The common marks count $30+x-h$, retaining multiplicity across colors. Indeed, the nine colors matching the root to the exterior contribute a mark for every exterior matching edge. A color with $a$ internal edges has $1+a$ exterior edges. The six remaining colors use $6+h$ of the 21 internal edges. This gives $9+21-(6+h)=24-h$ marks. In each of the $6+x$ doubled colors the three exterior edges also mark the triple of remaining vertices by complement. This is distinct from every root mark of that color.
+
+At a failed parity-constrained split of score $s$, select one occurrence of each of the forty required triples. This discards at most $s-40$ common occurrences. Doing this for two splits of scores $s,t$ leaves at least $30+x-h-(s-40)-(t-40)$ common occurrences selected in both. They are distinct triples. If either score is 42 then $h\le3$ by the scope restriction and the score formula. Otherwise $h\le5$. In both cases the lower bound is at least 23. Two different five-point sets have at most 21 odd triples in common. For five-point sets sharing 4, 3, 2 or 1 vertices the intersections have sizes 19, 18, 21 or 12, respectively. This proves uniqueness.
+
+The native Lean checks use the full catalogue through size 42, all placements for the individual matching bounds and the supplied witnesses for the blocker demands. The certificate also checks the intersection bound for every possible second five-point set. The common-mark count and the selection argument above are written proofs.
+
 ## A score of 40 that gets stuck
 
 Keep the first two triples as **{1, 2, 3}** and **{4, 5, 6}**. In the example below, all 28 possible triples containing point 15 among the remaining nine points are blocked. Every way of dividing those nine points into triples must use one of the 28. So all 280 ways to finish this start fail.

@@ -102,7 +102,7 @@ def rows40 := (makeRowsUpTo 4 totalRoles (Array.replicate kinds.size 0)
   (doubleTypes.foldl (fun n i => n + x[i]!*extra kinds[i]!) 0 == 4) &&
   decide (x.toList ≤ (swapped x).toList)
 
-def demands40 (p : Price × Array (Nat × Nat)) : Array (Nat × Nat) := Id.run do
+def demandsFor (blockers : Array (Array Nat)) (p : Price × Array (Nat × Nat)) : Array (Nat × Nat) := Id.run do
   let table := lookup3 p.1.sizes.size
   let allowed := assignments p.1.sizes 9
   let mut out := #[]
@@ -113,9 +113,13 @@ def demands40 (p : Price × Array (Nat × Nat)) : Array (Nat × Nat) := Id.run d
     out := out.push (i,need)
   return out
 
+def demands40 := demandsFor blockers
+
 def witnesses := prices.map demands40
 
-def ruledOut (row : Array Nat) : Array Bool := Id.run do
+def ruledOutBy (blockers : Array (Array Nat))
+    (prices : Array (Price × Array (Nat × Nat))) (witnesses : Array (Array (Nat × Nat)))
+    (row : Array Nat) : Array Bool := Id.run do
   let mut covered := Array.replicate blockers.size false
   for j in [:prices.size] do
     let rule := prices[j]!.1
@@ -123,6 +127,8 @@ def ruledOut (row : Array Nat) : Array Bool := Id.run do
     for (i,need) in witnesses[j]! do
       if cap < (need : Int) then covered := covered.set! i true
   return covered
+
+def ruledOut := ruledOutBy blockers prices witnesses
 
 def passes (row : Array Nat) := (ruledOut row).all id
 

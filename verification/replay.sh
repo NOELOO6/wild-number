@@ -62,7 +62,8 @@ if [[ $mode == k15 || $mode == all ]]; then
     "$lean_bin" -j1 -s 8192 "$root/cases/k15/pair-cuts/EverySeven15.lean"
     "$lean_bin" -s 65536 "$root/cases/k15/FirstTriple.lean"
     "$lean_bin" -j1 -s 65536 -o "$build/Score39.olean" "$root/cases/k15/endgame/Score39.lean"
-    for file in Completion Score40 Sharp40; do
+    "$lean_bin" -j1 -s 65536 -o "$build/Score40.olean" "$root/cases/k15/endgame/Score40.lean"
+    for file in Completion Score42 Sharp40; do
         "$lean_bin" -s 65536 "$root/cases/k15/endgame/$file.lean"
     done
     cp "$root/cases/k15/endgame/CertifiedEndgame.lean" "$build/"
