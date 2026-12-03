@@ -26,3 +26,5 @@ where X is the total loss of clean subdivisions. For a matching-closed ordinary 
 The four square-budget ranges contain 444 rectangles. The three minimum-density ranges contain 331. Each proof encloses all feasible D and X, with exact rational upper bounds on the moment and a strictly larger lower bound from the two connected-frame masses. The source recurrence is checked by the Python/C++ verifier. Lean checks the graph-level incidences and the complete interval receipts. [Minimum-density checks](https://github.com/NOELOO6/wild-number/actions/runs/47155588514) · [1,251–1,255 shards](https://github.com/NOELOO6/wild-number/actions/runs/47157783244) · [Independent packaged replay](https://github.com/NOELOO6/wild-number/actions/runs/47162565609)
 
 To replay one interval, run `python3 cases/two-triple-cuts/forest/verify_square_count.py square 1256` or `python3 cases/two-triple-cuts/forest/verify_square_count.py density 1251` from the repository root.
+
+The [chosen-root proof](chosen-root.md) extends the minimum-density threshold to 1,226.
