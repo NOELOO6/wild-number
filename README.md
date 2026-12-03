@@ -19,7 +19,9 @@ Preprint: [Zenodo (DOI: 10.5281/zenodo.24764105)](https://doi.org/10.5281/zenodo
 | K₁₇, K₁₈ | 12 | ✅ Solved in Lean | [End-to-end theorem](verification/exact/K17K18.lean) · [Counting proof](cases/k17/) |
 | K₁₉, K₂₀ | 13 | Partial | 13–14 · [All invariant halves of ten](cases/k20/invariant-halves/) · [K19 families](cases/k19/) · [General bound](cases/one-extra/) |
 | K₂₁, K₂₂ | 14 | Partial | 14–15 · [Graph bounds](cases/one-extra/) · [Exact for all invariant team partitions](cases/k21/three-point-teams/) · [Exact cyclic cases](cases/k21/) |
+| K₂₃ | 16 | Proved by counting | [Eight-point split and exact spectral certificate](cases/eight-core/) · [Lean moment inequalities](cases/eight-core/Moments.lean) |
 | K₂₄ | 16 | Proved by counting | [Proof and exact rational certificate](cases/k24/) · [Lean certificate](cases/k24/CutPrices24.lean) |
+| K₂₉ | 20 | Proved by counting | [Eight-point split and exact spectral certificate](cases/eight-core/) · [Lean moment inequalities](cases/eight-core/Moments.lean) |
 | K₃₀ | 20 | ✅ Solved in Lean | [End-to-end theorem](cases/k30/Exact30.lean) · [Counting proof and certificate](cases/k30/) |
 | K₃₅ | 24 | Proved by counting | [Repair with one or two excluded triples](cases/absorption/two-block-sources.md) · [Lean endpoint alternatives](cases/absorption/ExcludedPairs.lean) |
 | K₃₆ | 24 | ✅ Solved in Lean | [End-to-end theorem and counting proof](cases/k36/) |
@@ -37,7 +39,7 @@ Preprint: [Zenodo (DOI: 10.5281/zenodo.24764105)](https://doi.org/10.5281/zenodo
 | K₆₃, K₆₄ | 42 | Proved by counting | [Subdivision loss across three moments](cases/two-triple-cuts/subdivision-loss.md) · [Lean pair-incidence bound](cases/absorption/PairIncidence.lean) |
 | K₆₉, K₇₀ | 46 | Proved by counting | [Longer components and simultaneous six-sets](cases/two-triple-cuts/remaining-regions.md) · [Lean packing theorem](cases/two-triple-cuts/CommonSixes.lean) |
 | K₇₅, K₇₆ | 50 | Proved by counting | [Overlapping two-triple cuts](cases/two-triple-cuts/) · [Exact checker](cases/two-triple-cuts/six_sets.py) · [Lean overlap inequality](cases/two-triple-cuts/DisjointSixCredit.lean) |
-| Other K₂₃ through K₅₂ | ⌊4⌈n/2⌉/3⌋ | Partial | Conjectured value or one more · [General bound](cases/one-extra/NearRange.lean) · [Cyclic K23 and K24](cases/k23/) · [All invariant team partitions at K25](cases/k25/five-teams/) · [Cyclic K25 and K26](cases/k25/) · [Cyclic K27 and K28](cases/k27/) · [Sparse rooted cuts below K77](cases/sieve/#sparse-rooted-cuts-below-k77) |
+| Other K₂₅ through K₅₂ | ⌊4⌈n/2⌉/3⌋ | Partial | Conjectured value or one more · [General bound](cases/one-extra/NearRange.lean) · [Cyclic K23 and K24](cases/k23/) · [All invariant team partitions at K25](cases/k25/five-teams/) · [Cyclic K25 and K26](cases/k25/) · [Cyclic K27 and K28](cases/k27/) · [Sparse rooted cuts below K77](cases/sieve/#sparse-rooted-cuts-below-k77) |
 | Every Kₙ with n ≥ 77 | ⌊4⌈n/2⌉/3⌋ | ✅ Solved in Lean | [Uniform theorem](cases/sieve/AllLarge.lean) · [Proof for n ≥ 155](cases/sieve/ExactLarge.lean) |
 | K₇₇, K₇₈ | 52 | ✅ Solved in Lean | [End-to-end theorem](cases/sieve/ExactTrimmed.lean) |
 | K₇₉, K₈₀ | 53 | ✅ Solved in Lean | [End-to-end theorem](cases/sieve/ExactSplit.lean) |
