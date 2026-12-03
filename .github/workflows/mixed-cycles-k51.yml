@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease]
         default: ordinary
 permissions:
   contents: read
@@ -88,6 +88,19 @@ jobs:
             squarefree.json.gz
             squarefree.six.json.gz
           if-no-files-found: error
+  maxrelease:
+    if: inputs.scope == 'maxrelease'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        lower: [0,32,128,512,1152,2232,4463,6694]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recompute unrestricted maximal-density prices at every certified box
+        run: python3 cases/two-triple-cuts/forest/verify_short_spectra.py maximal --start ${{ matrix.lower }}
   release:
     if: inputs.scope == 'release'
     runs-on: ubuntu-latest

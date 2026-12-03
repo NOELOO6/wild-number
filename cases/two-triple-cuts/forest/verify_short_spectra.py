@@ -18,6 +18,7 @@ from socket_pair_moment import price_function
 PAIRS = comb(51, 2)
 SCALE = Fraction(UNIT*PAIRS, 10**18*comb(51,9)*partitions(42))
 MINIMUM = [(1256,1260), (1261,1265), (1266,1270), (1271,1275)]
+MAXIMAL = [(0,31),(32,127),(128,511),(512,1151),(1152,2231),(2232,4462),(4463,6693),(6694,8925)]
 SQUAREFREE = [(0,2231), (2232,4462), (4463,6693), (6694,8925)]
 
 
@@ -28,7 +29,7 @@ def price_caps(caps, family, dlo, dhi):
     peaks = {}
     types = 0
     for cycle in rooted(26):
-        if family == 'squarefree' and 2 in cycle:
+        if (family == 'squarefree' and 2 in cycle) or (family == 'maximal' and cycle[0] == 2):
             continue
         types += 1
         cells = evaluate(cycle)
@@ -44,6 +45,8 @@ def price_caps(caps, family, dlo, dhi):
         slope = max([Fraction(v-base,k) for (flag,k),v in peaks.items() if k and not flag]+[0])
         premium = max([v-base-slope*k for (flag,k),v in peaks.items() if flag]+[0])
         return tuple(ceil(SCALE*p) for p in (base,slope,premium))+(one,)
+    if types != (1255 if family == 'maximal' else 463):
+        raise ArithmeticError('incomplete rooted cycle classification')
     if set(peaks) != set(range(8)):
         raise ArithmeticError('missing ordinary six-cycle frequency')
     lower = Fraction(dlo,PAIRS)
@@ -86,7 +89,7 @@ def prepare(work, avoid, lo, hi, bank):
     return dirs
 
 
-def replay(family, band, work, bound, joint, avoid, bank):
+def replay(family, band, work, bound, joint, avoid, bank, received):
     if family == 'minimum':
         lo,hi=band
         roots=min(19,3*(1275-lo)//2)
@@ -101,8 +104,11 @@ def replay(family, band, work, bound, joint, avoid, bank):
         width=5000
     dirs=prepare(work,avoid,lo,hi,bank[f'{lo}-{hi}'])
     rows=[]
-    for x in range(xmin,xmax+1,width):
-        end=min(x+width-1,xmax)
+    if family == 'maximal':
+        boxes = [row[:4] for row in received]
+    else:
+        boxes = [(dlo,dhi,x,min(x+width-1,xmax)) for x in range(xmin,xmax+1,width)]
+    for dlo,dhi,x,end in boxes:
         def query(mode,h,goal=0):
             cmd=[joint if mode=='joint' else bound,mode,h,lo,hi,dlo,dhi,x,end,goal]
             return subprocess.check_output(list(map(str,cmd)),cwd=dirs[h],text=True)
@@ -129,10 +135,10 @@ def replay(family, band, work, bound, joint, avoid, bank):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('family',choices=['minimum','squarefree'])
+    parser.add_argument('family',choices=['minimum','squarefree','maximal'])
     parser.add_argument('--start',type=int,help='replay only the band starting with this value')
     args=parser.parse_args()
-    bands=MINIMUM if args.family=='minimum' else SQUAREFREE
+    bands={'minimum':MINIMUM,'squarefree':SQUAREFREE,'maximal':MAXIMAL}[args.family]
     if args.start is not None:
         bands=[b for b in bands if b[0]==args.start]
         if not bands:
@@ -149,8 +155,11 @@ def main():
         for band in bands:
             work=temp/str(band[0])
             work.mkdir()
-            rows=replay(args.family,band,work,bound,joint,avoid,bank)
-            if rows!=[r for r in receipt if r[0]==band[0]]:
+            expected=[r for r in receipt if (band[0]<=r[0]<=r[1]<=band[1] if args.family=='maximal' else r[0]==band[0])]
+            if not expected:
+                raise ArithmeticError(f'empty band {band}')
+            rows=replay(args.family,band,work,bound,joint,avoid,bank,expected)
+            if rows!=expected:
                 raise ArithmeticError(f'interval receipt mismatch for {band}')
             print(f'{args.family} {band}: all {len(rows)} certificate rows matched',flush=True)
 
