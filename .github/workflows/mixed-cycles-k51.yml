@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low]
         default: ordinary
 permissions:
   contents: read
@@ -161,6 +161,28 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: min-density-${{ matrix.lower }}-${{ matrix.duplicates }}
+          path: result.txt
+          if-no-files-found: error
+  maximal_low:
+    if: inputs.scope == 'maximal_low'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        bounds: [[0,31],[32,127],[128,511],[512,1151],[1152,2231]]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install scipy
+      - name: Cover the outstanding maximal-density interval with adaptive bounds on both parameters
+        env:
+          LOWER: ${{ matrix.bounds[0] }}
+          HIGHER: ${{ matrix.bounds[1] }}
+        run: python3 cases/two-triple-cuts/forest/verify_squarefree_k51.py "$LOWER" "$HIGHER" result.txt --ordinary-squares
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unrestricted-1275-${{ matrix.bounds[0] }}
           path: result.txt
           if-no-files-found: error
   minimum:

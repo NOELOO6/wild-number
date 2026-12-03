@@ -3,6 +3,7 @@ import argparse
 from fractions import Fraction
 from math import ceil, comb
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -49,23 +50,46 @@ def verify(work, dlo, dhi, out, ordinary_squares):
     xmin=10*dlo+max((H+9)//10,(H-9*dlo+1)//2)
     xmax=H+10*dhi
     rows=[]
-    for x in range(xmin,xmax+1,5000):
-        end=min(x+4999,xmax)
-        def query(what,h,goal):
-            cmd=[mixed if what=='mixed' else bound,what,h,1275,1275,dlo,dhi,x,end,goal]
-            return subprocess.check_output(list(map(str,cmd)),cwd=dirs[h],text=True)
+    def cell(dl, dh, x, end, probe=False):
+        x=max(x,10*dl+max(11730,(117300-9*dl+1)//2))
+        end=min(end,117300+10*dh)
+        if x>end:
+            return
+        def args(mode,h,goal):
+            return list(map(str,[mixed if mode=='mixed' else bound,mode,h,1275,1275,dl,dh,x,end,goal]))
         caps={}
         for h in (0,1,2,5):
-            for line in query('caps',h,0).splitlines():
+            lines=subprocess.check_output(args('caps',h,0),cwd=dirs[h],text=True)
+            for line in lines.splitlines():
                 q,p=map(int,line.split())
                 caps[h,q]=Fraction(p,UNIT)
-        price,same=mean_price(caps,dlo,dhi,ordinary_squares)
+        price,same=mean_price(caps,dl,dh,ordinary_squares)
         target=price+same+1
-        p,cells,tests=map(int,query('mixed',9,target).split())
-        if p<target:
-            raise ArithmeticError('insufficient margin')
-        rows.append((dlo,dhi,x,end,p,price,same))
-        print(f'D={dlo}..{dhi} X={x}..{end} mixed={p} price={price+same} tests={tests}',flush=True)
+        result=subprocess.run(args('mixed',9,target),cwd=dirs[9],text=True,capture_output=True)
+        if result.returncode==0:
+            p,cells,tests=map(int,result.stdout.split())
+            if p<target: raise ArithmeticError('invalid successful lower bound')
+            if not probe:
+                rows.append((dl,dh,x,end,p,price,same))
+                print(f'D={dl}..{dh} X={x}..{end} margin={p-price-same} tests={tests}',flush=True)
+            return
+        failed=re.search(r'uncovered 1275 (\d+) (\d+)',result.stderr)
+        if not failed or (dh==dl and end==x):
+            raise ArithmeticError(f'failed cell {dl}..{dh} {x}..{end} '+result.stderr)
+        fd,fx=map(int,failed.groups())
+        if not(dl<=fd<=dh and x<=fx<=end):
+            raise ArithmeticError('invalid witness from interval checker')
+        cell(fd,fd,fx,fx,True)
+        if dh>dl and 20*(dh-dl)>end-x:
+            mid=(dl+dh)//2
+            cell(dl,mid,x,end)
+            cell(mid+1,dh,x,end)
+        else:
+            mid=(x+end)//2
+            cell(dl,dh,x,mid)
+            cell(dl,dh,mid+1,end)
+    for x in range(xmin,xmax+1,5000):
+        cell(dlo,dhi,x,min(x+4999,xmax))
     out.write_text(''.join(' '.join(map(str,row))+'\n' for row in rows))
     os.chdir(HERE)
 
