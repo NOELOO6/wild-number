@@ -1,0 +1,11 @@
+# K52 colorings with many alternating squares
+
+Any K52 one-factorization with at least **9,725 alternating squares counted over unordered pairs of colors** has wild number 34. A more precise sufficient condition is that at least 6,488 repeated labels occur on four-sets, in the sense defined below. These bounds apply regardless of the number of alternating six-cycles. They guarantee a winning deletion of the coloring. [The 775-rooted-triple bound](two-failure-repairs.md) · [Lean incidence and arithmetic lemmas](ManySquares.lean)
+
+For each four-set S let λ(S) count the colors whose perfect matching restricts to a perfect matching on S. Include S if it has at least one such color. Its multiplicity is at most three, because choosing the partner of one fixed point of S determines the perfect matching on S. Properness allows at most one color per choice. Each unordered pair among these colors gives one alternating square on S. Thus the total square count Q is the sum of binom(λ(S),2), counting the three squares on a four-set of multiplicity three.
+
+At a vertex r there are exactly 1,275 labeled four-sets containing r. For each of the 51 colors, choose its edge at r and one of its 25 remaining matching edges. Distinct four-sets through r correspond exactly to distinct rooted triples after deleting r. Write mᵣ for this count. Then the excess Eᵣ=1,275−mᵣ equals the sum of λ(S)−1 over the four-sets through r. Their square count Qᵣ satisfies 2Qᵣ ≤ 3Eᵣ by checking the three possible multiplicities.
+
+If every deletion had mᵣ ≥ 776, we would have Eᵣ ≤ 499 and Qᵣ ≤ 748. Summing over the vertices counts each four-set four times, giving Q ≤ 52·748/4 = 9,724 and total excess at most 52·499/4 = 6,487. Either threshold in the first paragraph consequently gives a deletion with mᵣ ≤ 775. Its 34 wild edges work on K52. More generally, if m is the minimum of mᵣ, then 4Q ≤ 52⌊3(1,275−m)/2⌋. This couples the two-color cycle budget to the density of the chosen deletion in the shared-pair estimates.
+
+The identification with the coloring is the double count above. Lean proves the double count for weighted four-sets, both threshold implications, and the minimum-density version. The estimates were developed in collaboration with joint_wild.
