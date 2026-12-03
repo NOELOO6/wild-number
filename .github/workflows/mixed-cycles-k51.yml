@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release]
         default: ordinary
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
       - run: python3 cases/two-triple-cuts/check_distinct_socket_pairs.py
       - run: python3 cases/two-triple-cuts/forest/verify_distinct_sockets.py
   extension:
-    if: inputs.scope == 'extension'
+    if: inputs.scope == 'extension' || inputs.scope == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -88,6 +88,30 @@ jobs:
             squarefree.json.gz
             squarefree.six.json.gz
           if-no-files-found: error
+  release:
+    if: inputs.scope == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - {family: minimum, start: 1256}
+          - {family: minimum, start: 1261}
+          - {family: minimum, start: 1266}
+          - {family: minimum, start: 1271}
+          - {family: squarefree, start: 0}
+          - {family: squarefree, start: 2232}
+          - {family: squarefree, start: 4463}
+          - {family: squarefree, start: 6694}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate exact receipts with the published rational coefficients
+        env:
+          FAMILY: ${{ matrix.family }}
+          START: ${{ matrix.start }}
+        run: python3 cases/two-triple-cuts/forest/verify_short_spectra.py "$FAMILY" --start "$START"
   minimum:
     if: inputs.scope == 'minimum' || inputs.scope == 'both'
     runs-on: ubuntu-latest

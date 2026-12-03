@@ -12,7 +12,7 @@ import tempfile
 from verify_distinct_sockets import ABSORPTION, HERE, UNIT, elementary, make_prices, make_tables
 from cycle_socket_moment import joint_cost
 
-BANDS=[(851,875),(876,900)]
+BANDS=[(851,875),(876,900),(901,925)]
 BANK=HERE/"cycle-socket-prices.json.gz"
 RECEIPT=HERE/"cycle-socket-margins.txt"
 
@@ -35,7 +35,10 @@ def main():
             for h,file in ((9,"long-bounds.txt"),(0,"reverse-bounds.txt")):
                 (folders[9]/file).write_text(make_prices(folders[h],lo,hi,h,bank,args.train))
             max_d=7*1275+min(1275,3*(1275-lo)//2)
-            for d,e in ((0,max_d//2),(max_d//2+1,max_d)):
+            boxes=2 if lo<=900 else 4
+            cuts=((0,max_d//2),(max_d//2+1,max_d)) if boxes==2 else [
+                ((max_d+1)*k//boxes,(max_d+1)*(k+1)//boxes-1) for k in range(boxes)]
+            for d,e in cuts:
                 h=114*lo-22*1275
                 xmin=10*d+max((h+9)//10,(h-9*d+1)//2)
                 xmax=10*e+114*hi-22*1275
