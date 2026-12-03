@@ -58,7 +58,7 @@ if [[ ${1:-bounds} == leaf-orders || ${1:-bounds} == sparse-orders || ${1:-bound
         fi
     done
 fi
-if [[ ( ${1:-bounds} == anchored || ${1:-bounds} == k24 || ${1:-bounds} == sieve || ${1:-bounds} == steiner-k15 ) && ! -f .lake/build/lib/lean/Mathlib/Dynamics/PeriodicPts/Lemmas.olean ]]; then
+if [[ ( ${1:-bounds} == anchored || ${1:-bounds} == k24 || ${1:-bounds} == sieve || ${1:-bounds} == steiner-k15 || ${1:-bounds} == rainbow-k16 ) && ! -f .lake/build/lib/lean/Mathlib/Dynamics/PeriodicPts/Lemmas.olean ]]; then
     "$lake" exe cache get Mathlib/Dynamics/PeriodicPts/Lemmas.lean
 fi
 if [[ ${1:-bounds} == steiner-k15 || ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} == cyclic-k25 || ${1:-bounds} == cyclic-k27 ]]; then
@@ -75,6 +75,20 @@ build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build:$("$lake" env printenv LEAN_PATH)"
 "$lean" --version
+if [[ ${1:-bounds} == rainbow-k16 ]]; then
+    files=(cases/anchored/AlternatingOrbits verification/graph-bounds/UniformCuts
+        cases/anchored/{PairFibers,PairPlacement} cases/k16/Delete cases/k19/EdgeWalk
+        verification/exact/ExactModel cases/sieve/StarDraw verification/exact/UniversalLower
+        cases/anchored/AnchoredGraph verification/graph-bounds/{CutRepair,GraphLayouts}
+        cases/anchored/{PairTable,CycleTemplates,MaskSum,CycleLists,LocalFrames}
+        verification/exact/MatchingModel cases/anchored/{AlternatingLists,MatchingCycles}
+        cases/sieve/{MatchingCuts,Factors,FrozenStats}
+        cases/k16/rainbow-six/{RootedFive,RootedRainbow,FindRainbow,HighColorSix})
+    for file in "${files[@]}"; do
+        "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
+    done
+    exit 0
+fi
 if [[ ${1:-bounds} == cyclic-k21 || ${1:-bounds} == cyclic-k23 || ${1:-bounds} == cyclic-k25 || ${1:-bounds} == cyclic-k27 ]]; then
     source "$root/verification/native.sh"
     native_module "$root/cases/k16/Delete.lean"
