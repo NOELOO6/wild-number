@@ -39,6 +39,7 @@ jobs:
       - run: python3 check_blocked_nine.py
       - run: python3 check_hub_coupling.py
       - run: python3 same_color_pairs.py
+      - run: python3 check_wolfe52.py
       - run: python3 forest/verify_hubs.py
       - run: python3 planted_root_free_repair.py
       - run: python3 check_root_free_repair.py

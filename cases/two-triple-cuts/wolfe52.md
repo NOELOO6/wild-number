@@ -1,0 +1,7 @@
+# Exact wild number for Wolfe’s perfect one-factorization of K52
+
+Adam J. Wolfe constructed a perfect one-factorization of K52. We find a 34-edge wild drawing for each of its 52 vertex deletions. The universal lower bound gives equality for each deletion and for the full coloring. Lean checks all 52 drawings against the original coloring. [Wolfe’s construction](https://doi.org/10.1002/jcd.20194) · [Explicit even starter, Li and Shu, p. 11](https://arxiv.org/pdf/1104.2547#page=11) · [Lean proof](Wolfe52.lean)
+
+Label the finite vertices 0 through 49 and the two infinity vertices 50 and 51. The starter leaves 0 and 1 unused. Attach these to vertices 50 and 51 respectively and translate the finite coordinates modulo 50 to obtain fifty factors. The last factor consists of the twenty-five antipodal edges and the edge between the infinity vertices. Lean checks properness and that each of the 1,275 pairs of different factors connects all 52 vertices.
+
+Translation gives three deletion orbits, represented by 0, 50 and 51. For each representative we searched for a partition of the remaining vertices into seventeen triples. Drawing two edges in each triple gives the 34 wild edges. The three layouts occur on seeded search trials 17, 10 and 7. For each deletion the Lean theorem constructs its drawing and proves that adding any color connects the graph. The same lines for deletion 51 work on the full coloring by the deletion theorem. [Reproduce the layouts and check every deletion](check_wolfe52.py)
