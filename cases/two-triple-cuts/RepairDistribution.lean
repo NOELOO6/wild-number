@@ -263,15 +263,15 @@ theorem many_clean_repairs {α : Type*} (eligible : Finset α)
   exact (Nat.not_lt_of_ge bound) budget
 
 /-- Pairing count and ordinary repair count on the specified rooted shore. -/
-def shoreGain (tab : Array Row) (a : Nat) : Nat × Nat := Id.run do
-  let b := 17-a
+def shoreGain (tab : Array Row) (t a : Nat) : Nat × Nat := Id.run do
+  let b := t-a
   let p := tab[(Shape.mk 1 0 a 0).key]!.coeff
   let q := tab[(Shape.mk 0 0 b 0).key]!.coeff
   let mut count := 0
   let mut gain := 0
   for i in [:p.size] do
     for j in [:q.size] do
-      let weight := Nat.choose 17 a * p[i]! * q[j]!
+      let weight := Nat.choose t a * p[i]! * q[j]!
       count := count + weight
       gain := gain + weight * (9*a*b - (2*i-1)*(2*j))
   return (count,gain)
@@ -289,11 +289,28 @@ def alternatingBudgets : Bool := Id.run do
     (7,856989334266542996615969832960000000,268),
     (9,874240342400875784309322547200000000,280)]
   for (a,loss,guarantee) in data do
-    let (count,gain) := shoreGain tab a
+    let (count,gain) := shoreGain tab 17 a
     if count == 0 || gain * layouts ≤ (guarantee-1)*count*layouts + 50*loss*pairings 52 then
       return false
   return true
 
+/-- The rooted component in these three additional certificates has seven triples. -/
+def smallerAlternatingBudgets : Bool := Id.run do
+  let tab := table 10
+  let data : List (Nat × Nat × Nat) := [
+    (33,28185821957610240000,1), (39,4265611875010496102400000,63),
+    (45,1380523610006120005730304000000,157)]
+  for (n,loss,guarantee) in data do
+    let t := n/3
+    let layouts := Nat.factorial n / (6^t * Nat.factorial t)
+    let (count,gain) := shoreGain tab t 7
+    if count == 0 || gain*layouts ≤ (guarantee-1)*count*layouts + (n-1)*loss*pairings (n+1) then
+      return false
+  return true
+
+theorem smaller_alternating_budgets : smallerAlternatingBudgets = true := by native_decide
+
+#print axioms smaller_alternating_budgets
 theorem all_alternating_budgets : alternatingBudgets = true := by native_decide
 
 #print axioms many_clean_repairs

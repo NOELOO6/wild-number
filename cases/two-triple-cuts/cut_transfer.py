@@ -130,5 +130,32 @@ def verify_51():
     assert lower > 196
 
 
+def verify_smaller_orders():
+    from fractions import Fraction
+    from repair_distribution import bridge_counts, pairings
+    for n, m, expected, guarantee in (
+        (33, 4, 28185821957610240000, 1),
+        (39, 6, 4265611875010496102400000, 63),
+        (45, 7, 1380523610006120005730304000000, 157),
+    ):
+        p = (n+1)//2
+        types = list(rooted(p))
+        worst = max(sum(transfer(row, m, m).values()) for row in types)
+        assert worst == expected
+        t = n//3
+        a = m if m%2 else t-m
+        b = t-a
+        count = gain = 0
+        for i, x in bridge_counts((0,1,0,a)).items():
+            for j, y in bridge_counts((0,0,0,b)).items():
+                weight = comb(t,a)*x*y
+                count += weight
+                gain += weight*(9*a*b-(2*i-1)*2*j)
+        lower = (gain-Fraction((n-1)*worst*pairings(n+1),partitions(n)))/count
+        assert lower > guarantee-1
+        print(f"K{n}, {len(types)} types, {m} triples, {guarantee} clean repairs, bound {lower}")
+
+
 if __name__ == "__main__":
     verify_51()
+    verify_smaller_orders()

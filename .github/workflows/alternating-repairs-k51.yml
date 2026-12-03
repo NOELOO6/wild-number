@@ -1,4 +1,4 @@
-name: Verify alternating-cycle repair counts at K51
+name: Verify alternating-cycle repair counts at K33, K39, K45 and K51
 on: workflow_dispatch
 permissions:
   contents: read
