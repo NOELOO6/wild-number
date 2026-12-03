@@ -43,7 +43,48 @@ struct Motion {
   explicit Motion(const string &shape) {
     if (shape.empty())
       abort();
-    if (shape == "E16Q") {
+    if (shape[0] == 'T') {
+      // Stabilizers are bitsets of elements of the three-dimensional binary
+      // group.
+      vector<int> subs;
+      size_t a = 1;
+      while (a < shape.size()) {
+        size_t end = shape.find('-', a);
+        subs.push_back(stoi(shape.substr(a, end - a)));
+        if (end == string::npos)
+          break;
+        a = end + 1;
+      }
+      for (int h = 0; h < 8; ++h) {
+        Images action;
+        int base = 0;
+        for (int H : subs) {
+          if (H <= 0 || H > 255 || !(H & 1))
+            abort();
+          array<int, 8> coset;
+          coset.fill(-1);
+          vector<int> reps;
+          for (int v = 0; v < 8; ++v)
+            if (coset[v] < 0) {
+              int i = reps.size();
+              reps.push_back(v);
+              for (int x = 0; x < 8; ++x)
+                if (H & (1 << x)) {
+                  assert(coset[v ^ x] < 0);
+                  coset[v ^ x] = i;
+                }
+            }
+          if (base + int(reps.size()) > 16)
+            abort();
+          for (int i = 0; i < int(reps.size()); ++i)
+            action[base + i] = base + coset[reps[i] ^ h];
+          base += reps.size();
+        }
+        if (base != 16)
+          abort();
+        actions.push_back(action);
+      }
+    } else if (shape == "E16Q") {
       // Four quotient planes of F2^4 with pairwise disjoint kernels.
       const int T[4] = {0, 2, 3, 1};
       for (int a = 0; a < 4; ++a)
