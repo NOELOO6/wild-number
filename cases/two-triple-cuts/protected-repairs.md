@@ -43,3 +43,5 @@ Use the same uniform pairing model and the same one-in-a-thousand forest bound a
 The sum, multiplied by 51, costs less than $1/1000$ of all pairings. More than 15 layouts per million remain even after the union bound. Every connected color at such a layout spoils at most $D_m$ of its failed color's repairs. Three specified colors together spoil at most $3D_m$, proving the claim. Earlier work at K15 preserves any five specified connected colors by a shape-specific enumeration. [K15 result](../k15/swap-protection/)
 
 Lean checks the two recurrence counts by native evaluation, the strict integer inequality in the kernel, and the finite union argument in the kernel. The graph arguments are given above. The Python replay independently computes the bridge counts and both filtered populations. [Lean audit](RepairDistribution.lean) · [Independent replay](repair_distribution.py)
+
+For a prescribed color, counting alternating cycles gives a separate layout with 280 exchanges repairing that color while preserving every previously connected color. The starting layout can have several failed colors. [Alternating-cycle proof](alternating-repairs.md)

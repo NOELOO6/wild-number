@@ -245,6 +245,60 @@ theorem protection_budget :
     51000*(41661435042159724056545280000+15869484256103423469748224000) <
       pairings 52 := by decide
 
+/-- If all candidate repairs beyond a charged set remain available, a strict
+    total budget gives one eligible layout with more than k surviving repairs. -/
+theorem many_clean_repairs {α : Type*} (eligible : Finset α)
+    (gain charge stable : α → ℕ) (k : ℕ)
+    (covered : ∀ x ∈ eligible, gain x ≤ stable x + charge x)
+    (budget : k * eligible.card + ∑ x ∈ eligible, charge x < ∑ x ∈ eligible, gain x) :
+    ∃ x ∈ eligible, k < stable x := by
+  classical
+  by_contra! small
+  have bound : ∑ x ∈ eligible, gain x ≤ ∑ x ∈ eligible, (k + charge x) := by
+    apply Finset.sum_le_sum
+    intro x hx
+    exact (covered x hx).trans (Nat.add_le_add_right (small x hx) _)
+  simp only [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul] at bound
+  rw [Nat.mul_comm k eligible.card] at budget
+  exact (Nat.not_lt_of_ge bound) budget
+
+/-- Pairing count and ordinary repair count on the specified rooted shore. -/
+def shoreGain (tab : Array Row) (a : Nat) : Nat × Nat := Id.run do
+  let b := 17-a
+  let p := tab[(Shape.mk 1 0 a 0).key]!.coeff
+  let q := tab[(Shape.mk 0 0 b 0).key]!.coeff
+  let mut count := 0
+  let mut gain := 0
+  for i in [:p.size] do
+    for j in [:q.size] do
+      let weight := Nat.choose 17 a * p[i]! * q[j]!
+      count := count + weight
+      gain := gain + weight * (9*a*b - (2*i-1)*(2*j))
+  return (count,gain)
+
+/-- The middle entry is the largest obstruction incidence over all 1,575
+    rooted cycle types, checked by cut_transfer.py. -/
+def alternatingBudgets : Bool := Id.run do
+  let tab := table 15
+  let layouts := Nat.factorial 51 / (6^17 * Nat.factorial 17)
+  let data : List (Nat × Nat × Nat) := [
+    (3,2678378616679807463117408993280000000,151),
+    (13,3123497608859934006092532940800000000,201),
+    (5,1241398391213180773409971470336000000,222),
+    (11,1331760761431160763260684206080000000,256),
+    (7,856989334266542996615969832960000000,268),
+    (9,874240342400875784309322547200000000,280)]
+  for (a,loss,guarantee) in data do
+    let (count,gain) := shoreGain tab a
+    if count == 0 || gain * layouts ≤ (guarantee-1)*count*layouts + 50*loss*pairings 52 then
+      return false
+  return true
+
+theorem all_alternating_budgets : alternatingBudgets = true := by native_decide
+
+#print axioms many_clean_repairs
+#print axioms all_alternating_budgets
+
 #print axioms density_survive
 #print axioms all_budgets
 #print axioms budget51
