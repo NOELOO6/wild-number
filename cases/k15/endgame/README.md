@@ -78,6 +78,8 @@ The count profiles record the numbers of colors of each type. The enumeration us
 
 ## Scores 41 and 42
 
+**At score 41, every admissible start with $j=1$ gives a solution on the same seven points.** The [exact cover and regrouping proof](parity41.md) settles eleven profiles beyond the price test. At score 41 overall, 45 profiles now guarantee completion of the given split and another five guarantee a grouping of the same six points with a possible change of split. The table and finer test below describe the price bound alone.
+
 Call a profile **parity constrained** when failure to finish requires all forty triples meeting some five-point set oddly. Let $x$ count the colors absent from the seven points. Keep the two discard rules. The same integer price method gives the following tests up to exchange of A and B.
 
 | Score | Scope | Count profiles | Guaranteed completion | Additional parity-constrained profiles |

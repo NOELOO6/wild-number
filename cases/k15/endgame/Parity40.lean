@@ -137,17 +137,17 @@ def has (a b : UInt64) (j : Nat) :=
   if j < 45 then a &&& (1 <<< j.toUInt64) != 0
   else b &&& (1 <<< (j-45).toUInt64) != 0
 
-def incident := (Array.range 85).map fun j =>
+def rowIndex (rows : Array Row) := (Array.range 85).map fun j =>
   rows.filter fun r => has r.resources r.marks j
 
 @[inline] def fits (a b quota : UInt64) (r : Row) :=
   a &&& r.resources == r.resources && b &&& r.marks == r.marks &&
     quota &&& (15*r.unit) != 0
 
-def choose (a b quota : UInt64) : Nat := Id.run do
+def choose (incident : Array (Array Row)) (a b quota : UInt64) : Nat := Id.run do
   let early := a &&& 511 != 0 || b &&& 1023 != 0
   let mut best := 85
-  let mut count := rows.size + 1
+  let mut count := 0
   for j in [:85] do
     if early && !(j < 9 || (39 ≤ j && j < 55)) then continue
     if !has a b j then continue
@@ -155,8 +155,8 @@ def choose (a b quota : UInt64) : Nat := Id.run do
     for r in incident[j]! do
       if fits a b quota r then
         n := n+1
-        if n ≥ count then break
-    if n < count then
+        if best != 85 && n ≥ count then break
+    if best == 85 || n < count then
       count := n
       best := j
       if n == 0 then break
@@ -164,16 +164,18 @@ def choose (a b quota : UInt64) : Nat := Id.run do
 
 /-- Return true only when every possibility is refuted. A missing pivot
     or insufficient fuel is inconclusive. -/
-def refute : Nat → UInt64 → UInt64 → UInt64 → Bool
+def refute (incident : Array (Array Row)) : Nat → UInt64 → UInt64 → UInt64 → Bool
   | 0, _, _, _ => false
   | k+1, a, b, q =>
-    let j := choose a b q
+    let j := choose incident a b q
     j < 85 && has a b j && (incident[j]!.all fun r =>
-      !fits a b q r || refute k (a ^^^ r.resources) (b ^^^ r.marks) (q-r.unit))
+      !fits a b q r || refute incident k (a ^^^ r.resources) (b ^^^ r.marks) (q-r.unit))
+
+def incident := rowIndex rows
 
 def test (x : Nat) :=
   let q := (2+x)+16*(4-x)+256*(3-x)+4096*x+65536*4+1048576*2
-  refute 15 (((1:UInt64) <<< 45)-1) (((1:UInt64) <<< 40)-1) q.toUInt64
+  refute incident 15 (((1:UInt64) <<< 45)-1) (((1:UInt64) <<< 40)-1) q.toUInt64
 
 theorem size_check : edges.size = 36 ∧ oddTriples.size = 40 ∧
     outerRows.size = 1590 ∧ innerRows.size = 720 := by native_decide
