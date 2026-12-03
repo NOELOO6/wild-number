@@ -71,14 +71,24 @@ def thresholdCount : Nat := Id.run do
     for i in [:p.size] do
       for j in [:q.size] do
         let r := 9*a*b-(2*i-1)*(2*j)
-        if r < max 358 (max (4*d+126) (max (5*d+68) (6*d+10))) || r+3*b-2*j < 396 then
+        if r < max 366 (max (4*d+134) (max (5*d+76) (6*d+18))) || r+3*b-2*j < 404 then
           total := total + (17:Nat).choose a * p[i]! * q[j]!
   return total
 
-theorem threshold : thresholdCount = 764559125220939609907906560000 := by native_decide
-theorem six_budget : 51000000*(764559125220939609907906560000 + 1423448568087681465556402176000 +
-    542559535832250791567032320000) < 2*25200*pairings 52 := by decide
+theorem threshold : thresholdCount = 1633997234062286795860494336000 := by native_decide
+theorem six_budget : 51000000*(1633997234062286795860494336000 + 1423448568087681465556402176000 +
+    542559535832250791567032320000) < 2*32400*pairings 52 := by decide
 
+def preselect : Bool := Id.run do
+  let tab := table 17
+  let all := weakCount tab 51 3 (51*51+1) 0
+  let weakNine := weakCount tab 51 3 318 348
+  let weakZero := weakCount tab 51 3 376 416
+  return 1000000*(9*all + 42*weakNine) < 64800*pairings 52 &&
+         51000000*weakZero < 64800*pairings 52
+
+theorem preselected_budgets : preselect = true := by native_decide
+#print axioms preselected_budgets
 #print axioms damages
 #print axioms threshold
 #print axioms six_budget

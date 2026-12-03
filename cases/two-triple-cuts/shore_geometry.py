@@ -47,11 +47,17 @@ def verify():
         for i, x in bridge_counts((0, 1, 0, a)).items():
             for j, y in bridge_counts((0, 0, 0, b)).items():
                 r = 9*a*b - (2*i - 1)*2*j
-                if r < max(358, 4*d+126, 5*d+68, 6*d+10) or r+3*b-2*j < 396:
+                if r < max(366, 4*d+134, 5*d+76, 6*d+18) or r+3*b-2*j < 404:
                     weak += comb(17, a) * x*y
-    assert weak == 764559125220939609907906560000
+    assert weak == 1633997234062286795860494336000
     assert 51 * 1000000 * (weak + 1423448568087681465556402176000 +
-                           542559535832250791567032320000) < 2 * 25200 * pairings(52)
+                           542559535832250791567032320000) < 2 * 32400 * pairings(52)
+    from repair_distribution import distribution
+    dist = distribution(51, 3)
+    for selected, ordinary, total in ((9, 318, 348), (0, 376, 416)):
+        weak = sum(w for (r, t), w in dist.items() if r < ordinary or t < total)
+        price = selected * sum(dist.values()) + (51-selected)*weak
+        assert 1000000 * price < 64800 * pairings(52)
     return caps
 
 
