@@ -16,6 +16,10 @@ Lean independently enumerates all 331 invariant perfect matchings on the twelve 
 
 ## When the four fixed points meet two whole rings in every moving color
 
+**Every prescribed deletion in this subclass has wild number ten.** It suffices that at least five of the six pairs of moving colors have the two-ring property. Each ring has four incident fixed-to-ring edge orbits. Five two-ring columns give even degrees on every ring, forcing the sixth column to have even degrees as well. Its four attachments therefore occupy two whole rings.
+
+The completed check exhausted all 265 derangements in every frame. For a fixed deletion it covered 90,624 exterior covers and 3,825,205,248 labeled completions across the 22 frames. For an exchanged deletion it covered 154,304 covers and 6,344,146,944 labeled completions across the 40 frames. Ten fixed-deletion frames and eighteen exchanged-deletion frames admit no completions of this type. A bank of 512 partitions per frame sufficed. These counts apply to the stated attachment condition. A general four-fixed coloring can also use three or four rings in one column. [All six completed jobs](https://github.com/NOELOO6/wild-number/actions/runs/47052700682)
+
 In this subclass, each moving color sends all four fixed vertices into two whole rings. Choose fixed vertex 3 as an anchor. Name a moving pair of colors by the ring reached from the anchor and choose its representative to meet position zero in that ring. The other occupied ring is then a derangement of the six ring names. Indeed, each ring has eight edges to fixed points. A color pair meeting the ring uses four of these edges, so it occurs once as the first ring and once as the other ring.
 
 Write $a(r)$ for the fixed vertex sharing the first ring with the anchor. The other two fixed vertices occupy the second ring. Avoiding repeated edges forces $a$ to be constant along every cycle of the derangement. Conversely this suffices for all fixed-to-moving edges to be used exactly once. Each cycle independently chooses one of the three fixed partners.
