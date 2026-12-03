@@ -1,26 +1,54 @@
-name: Check K15 colorings with five rotating triples
+name: Check K15 colorings with a rotation of order three
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the matching and partition checker
+        run: g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-three/order-three.cpp -o order-three
+      - name: Check both censuses and sample factorizations
+        run: |
+          ./order-three five counts
+          ./order-three five sample
+          ./order-three four counts
+          ./order-three four sample
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order-three-checker
+          path: order-three
+          retention-days: 1
   check:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
+        rings: [five]
         representative: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        include:
+          - {rings: four, representative: 0}
+          - {rings: four, representative: 1}
+          - {rings: four, representative: 2}
+          - {rings: four, representative: 3}
+          - {rings: four, representative: 4}
+          - {rings: four, representative: 5}
+          - {rings: four, representative: 6}
+          - {rings: four, representative: 7}
+          - {rings: four, representative: 8}
     steps:
-      - uses: actions/checkout@v4
-      - name: Compile the orbit and partition checker
-        run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -Werror cases/k15/order-three/five-rings.cpp -o "$RUNNER_TEMP/five-rings"
-      - name: Check the census and cyclic factorization
-        run: |
-          "$RUNNER_TEMP/five-rings" counts
-          "$RUNNER_TEMP/five-rings" sample
+      - uses: actions/download-artifact@v4
+        with:
+          name: order-three-checker
       - name: Exhaust compatible starter quadruples
         env:
+          RINGS: ${{ matrix.rings }}
           REP: ${{ matrix.representative }}
-        run: '"$RUNNER_TEMP/five-rings" "$REP"'
+        run: |
+          chmod +x order-three
+          ./order-three "$RINGS" "$REP"

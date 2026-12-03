@@ -1,13 +1,14 @@
-// The order-three permutation rotates five rings of three and fixes point 15.
+// An order-three symmetry of K15, with its fixed auxiliary vertex at 15.
 #include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <limits>
+#include <numeric>
+#include <random>
 #include <set>
-#include <stdexcept>
+
 #include <string>
 #include <vector>
 using namespace std;
@@ -18,7 +19,8 @@ using Layout = array<Mask, 6>;
 using Window = unsigned __int128;
 using Key = uint32_t;
 constexpr Mask root = 1u << 15;
-constexpr unsigned rotations = 3;
+int rings = 5;
+int orbitCount = 0;
 constexpr Window allLayouts = (Window(1) << 91) - 1;
 struct Starter {
   uint64_t orbits;
@@ -43,7 +45,7 @@ int size(Window mask) {
 int bit(unsigned mask) { return __builtin_ctz(mask); }
 Mask point(int i) { return Mask(1u << i); }
 int rotate(int v, int by) {
-  return v == 15 ? 15 : 3 * (v / 3) + (v % 3 + by) % 3;
+  return v >= 3 * rings ? v : 3 * (v / 3) + (v % 3 + by) % 3;
 }
 Mask rotateEdge(Mask e, int by) {
   int a = bit(e), b = bit(e ^ point(a));
@@ -104,7 +106,8 @@ void buildOrbits() {
         }
         ++n;
       }
-  assert(n == 40);
+  orbitCount = n;
+  assert(n == (rings == 5 ? 40 : 44));
 }
 void generate(int r, unsigned free, uint64_t used, Matching &m, int n) {
   if (!free) {
@@ -165,13 +168,15 @@ uint64_t orbitMask(const Matching &m) {
     int a = bit(e), b = bit(e ^ point(a));
     u |= uint64_t(1) << orbit[a][b];
   }
-  assert(__builtin_popcountll(u) == 8);
+
   return u;
 }
 bool extendLayout(const array<bool, 65536> &closed, unsigned free, Layout &l,
                   int count) {
+  if (count >= int(l.size()))
+    return count == int(l.size()) && free == 0;
   if (!free)
-    return true;
+    return false;
   int a = bit(free);
   unsigned rest = free ^ point(a);
   for (unsigned bs = rest; bs; bs &= bs - 1) {
@@ -186,7 +191,7 @@ bool extendLayout(const array<bool, 65536> &closed, unsigned free, Layout &l,
           break;
         }
       if (ok) {
-        l[count] = t;
+        l.at(count) = t;
         if (extendLayout(closed, free ^ t, l, count + 1))
           return true;
       }
@@ -204,6 +209,125 @@ bool blocks(const Matching &m, const array<bool, 65536> &cuts) {
   });
   return result;
 }
+using MovingRow = array<Mask, 6>;
+using Frame = array<MovingRow, 3>;
+vector<Frame> fixedReps;
+array<Matching, 3> fixedMatches(const Frame &frame) {
+  array<Matching, 3> rows{};
+  for (int t = 0; t < 3; ++t) {
+    copy(frame[t].begin(), frame[t].end(), rows[t].begin());
+    rows[t][6] = root | point(12 + t);
+    rows[t][7] = Mask(0xf000 ^ rows[t][6]);
+  }
+  return rows;
+}
+void fixedFrames() {
+  // An invariant color interchanges two pairs of the four moving rings.
+  vector<MovingRow> options;
+  for (int b = 1; b < 4; ++b) {
+    vector<int> rest;
+    for (int r = 1; r < 4; ++r)
+      if (r != b)
+        rest.push_back(r);
+    for (int d = 0; d < 3; ++d)
+      for (int h = 0; h < 3; ++h) {
+        MovingRow m{};
+        for (int i = 0; i < 3; ++i) {
+          m[i] = point(i) | point(3 * b + (i + d) % 3);
+          m[i + 3] = point(3 * rest[0] + i) | point(3 * rest[1] + (i + h) % 3);
+        }
+        sort(m.begin(), m.end());
+        options.push_back(m);
+      }
+  }
+  sort(options.begin(), options.end());
+  set<Frame> seen;
+  unsigned count = 0;
+  for (int a = 0; a < 27; ++a)
+    for (int b = a + 1; b < 27; ++b)
+      for (int c = b + 1; c < 27; ++c) {
+        Frame f = {options[a], options[b], options[c]};
+        set<Mask> edges;
+        for (auto &m : f)
+          edges.insert(m.begin(), m.end());
+        if (edges.size() != 18)
+          continue;
+        ++count;
+        if (seen.count(f))
+          continue;
+        fixedReps.push_back(f);
+        array<int, 4> perm = {0, 1, 2, 3};
+        do {
+          for (int s = 0; s < 27; ++s)
+            for (int sign = 1; sign <= 2; ++sign) {
+              int map[12], k = s;
+              for (int i = 0; i < 4; ++i) {
+                int shift = i ? k % 3 : 0;
+                if (i)
+                  k /= 3;
+                for (int j = 0; j < 3; ++j)
+                  map[3 * i + j] = 3 * perm[i] + (sign * j + shift) % 3;
+              }
+              Frame g = f;
+              for (auto &m : g) {
+                for (auto &e : m) {
+                  int x = bit(e), y = bit(e ^ point(x));
+                  e = point(map[x]) | point(map[y]);
+                }
+                sort(m.begin(), m.end());
+              }
+              sort(g.begin(), g.end());
+              seen.insert(g);
+            }
+        } while (next_permutation(perm.begin(), perm.end()));
+      }
+  assert(count == 1719 && seen.size() == count && fixedReps.size() == 9);
+}
+Mask turnSet(Mask s, int k) {
+  Mask z = 0;
+  for (unsigned vs = s; vs; vs &= vs - 1)
+    z |= point(rotate(bit(vs), k));
+  return z;
+}
+void fixedMenus(const array<Matching, 3> &fixed) {
+  // The finite list speeds up the calculation. A direct exhaustive partition
+  // search follows for any coloring missed by the list.
+  array<bool, 65536> closed{};
+  for (auto &m : fixed)
+    closedCuts(m, [&](Mask s) { closed[s] = true; });
+  array<int, 15> pts{};
+  iota(pts.begin(), pts.end(), 0);
+  mt19937 rng(319431);
+  set<Layout> seen;
+  while (seen.size() < 91) {
+    shuffle(pts.begin(), pts.end(), rng);
+    Layout l{};
+    l[5] = root;
+    for (int i = 0; i < 5; ++i)
+      l[i] = point(pts[3 * i]) | point(pts[3 * i + 1]) | point(pts[3 * i + 2]);
+    sort(l.begin(), l.begin() + 5);
+    bool good = true;
+    for (int i = 0; i < 6; ++i)
+      for (int j = 0; j < i; ++j)
+        if (closed[l[i] | l[j]])
+          good = false;
+    if (!good || !seen.insert(l).second)
+      continue;
+    unsigned k = seen.size() - 1;
+    for (int i = 0; i < 6; ++i)
+      for (int j = 0; j < i; ++j)
+        for (int d = 0; d < 3; ++d)
+          blockers[turnSet(l[i] | l[j], d)] |= Window(1) << k;
+  }
+}
+array<Matching, 3> turns(const Matching &m) {
+  array<Matching, 3> result{};
+  for (int d = 0; d < 3; ++d)
+    for (int e = 0; e < 8; ++e)
+      result[d][e] = rotateEdge(m[e], d);
+  return result;
+}
+
 struct Search {
   array<vector<Candidate>, 4> candidates;
   Window required;
@@ -212,21 +336,26 @@ struct Search {
   // rotation.
   array<vector<uint64_t>, 4> extra;
   unsigned extraCount = 0;
-  Matching head;
+  array<Matching, 3> fixed;
   Key whole = (Key(1) << 28) - 1;
-  explicit Search(const Matching &m) : required(allLayouts ^ loss(m)), head(m) {
-    const int maxLoss = size(loss(m));
-    uint64_t used = orbitMask(m);
-    for (int r = 1; r < 5; ++r)
+  explicit Search(const Matching &m) : Search(turns(m), 1, size(loss(m))) {}
+  Search(const array<Matching, 3> &fixedRows, int ringStart, int maxLoss)
+      : required(allLayouts), fixed(fixedRows) {
+    uint64_t used = 0;
+    for (auto &m : fixed) {
+      used |= orbitMask(m);
+      required &= ~loss(m);
+    }
+    for (int r = ringStart; r < ringStart + 4; ++r)
       used |= uint64_t(1) << orbit[3 * r][15];
-    assert(__builtin_popcountll(used) == 12);
-    array<Key, 40> code{};
+    assert(orbitCount - __builtin_popcountll(used) == 28);
+    array<Key, 44> code{};
     int n = 0;
-    for (int i = 0; i < 40; ++i)
+    for (int i = 0; i < orbitCount; ++i)
       if (!(used >> i & 1))
         code[i] = Key(1) << n++;
     assert(n == 28);
-    for (int r = 1; r < 5; ++r) {
+    for (int r = ringStart; r < ringStart + 4; ++r) {
       uint64_t anchor = uint64_t(1) << orbit[3 * r][15];
       for (const Starter &s : decks[r])
         if (!(s.orbits & (used ^ anchor)) && size(s.lost) <= maxLoss) {
@@ -234,10 +363,11 @@ struct Search {
           for (uint64_t b = s.orbits ^ anchor; b; b &= b - 1)
             key |= code[__builtin_ctzll(b)];
           assert(pop(key) == 7);
-          candidates[r - 1].push_back({key, required & s.lost, &s.edges});
+          candidates[r - ringStart].push_back(
+              {key, required & s.lost, &s.edges});
         }
-      assert(candidates[r - 1].size() < 65536);
-      extra[r - 1].resize(candidates[r - 1].size());
+      assert(candidates[r - ringStart].size() < 65536);
+      extra[r - ringStart].resize(candidates[r - ringStart].size());
     }
   }
   void remember(const Layout &l) {
@@ -248,13 +378,11 @@ struct Search {
       for (int b = 0; b < a; ++b) {
         Mask s = l[a] | l[b];
         for (int k = 0; k < 3; ++k) {
-          Mask u = 0;
-          for (unsigned v = s; v; v &= v - 1)
-            u |= point(rotate(bit(v), k));
-          cuts[u] = true;
+          cuts[turnSet(s, k)] = true;
         }
       }
-    assert(!blocks(head, cuts));
+    for (auto &m : fixed)
+      assert(!blocks(m, cuts));
     for (int r = 0; r < 4; ++r)
       for (unsigned i = 0; i < candidates[r].size(); ++i)
         if (blocks(*candidates[r][i].edges, cuts))
@@ -272,30 +400,37 @@ struct Search {
     ++direct;
     array<bool, 65536> closed{};
     array<bool, 65536> edges{};
-    for (int r = -1; r < 4; ++r)
-      for (int k = 0; k < 3; ++k) {
-        Matching row = (r < 0 ? head : *candidates[r][ids[r]].edges);
-        unsigned free = 65535;
-        for (auto &e : row) {
-          e = rotateEdge(e, k);
-          assert(!edges[e] && (e & free) == e);
-          edges[e] = true;
-          free ^= e;
-        }
-        assert(!free);
-        closedCuts(row, [&](Mask s) { closed[s] = true; });
+    auto add = [&](const Matching &row) {
+      unsigned free = 65535;
+      for (auto e : row) {
+        assert(!edges[e] && (e & free) == e);
+        edges[e] = true;
+        free ^= e;
       }
+      assert(!free);
+      closedCuts(row, [&](Mask s) { closed[s] = true; });
+    };
+    for (auto &m : fixed)
+      add(m);
+    for (int r = 0; r < 4; ++r)
+      for (auto &m : turns(*candidates[r][ids[r]].edges))
+        add(m);
     Layout layout{root};
     if (extendLayout(closed, 32767, layout, 1)) {
       remember(layout);
       return true;
     }
-    puts("Residual factorization, one eight-edge matching per orbit:");
-    for (int r = -1; r < 4; ++r) {
-      for (auto e : (r < 0 ? head : *candidates[r][ids[r]].edges))
+    puts("Residual factorization, three fixed matchings then four orbit "
+         "representatives:");
+    auto show = [](const Matching &m) {
+      for (auto e : m)
         printf(" %u", unsigned(e));
       puts("");
-    }
+    };
+    for (auto &m : fixed)
+      show(m);
+    for (int r = 0; r < 4; ++r)
+      show(*candidates[r][ids[r]].edges);
     return false;
   }
   // Equal high words encode complementary edge-orbit sets. The low word
@@ -403,45 +538,117 @@ void cyclicTest() {
   puts("Checked cyclic factorization, complementary orbit sets, and direct and "
        "cached partitions.");
 }
-int main(int argc, char **argv) {
-  if (argc != 2) {
-    fprintf(stderr, "Usage: %s counts|sample|0..14\n", argv[0]);
-    return 2;
+void buildDecks();
+void binaryTest() {
+  // Identify the four fixed points with F2^2, and permute the other three
+  // cosets.
+  array<int, 16> label{};
+  for (int v = 0; v < 16; ++v)
+    label[v] = v < 12 ? (v / 3) | ((v % 3 + 1) << 2) : v - 12;
+  auto row = [&](int d) {
+    Matching m{};
+    int n = 0;
+    for (int a = 0; a < 16; ++a)
+      for (int b = a + 1; b < 16; ++b)
+        if ((label[a] ^ label[b]) == d)
+          m[n++] = point(a) | point(b);
+    assert(n == 8);
+    sort(m.begin(), m.end());
+    return m;
+  };
+  array<Matching, 3> fixed = {row(1), row(2), row(3)};
+  fixedMenus(fixed);
+  buildDecks();
+  Search s(fixed, 0, 91);
+  array<unsigned, 4> ids{};
+  Key covered = 0;
+  for (int r = 0; r < 4; ++r) {
+    auto m = row(label[15] ^ label[3 * r]);
+    bool found = false;
+    for (unsigned i = 0; i < s.candidates[r].size(); ++i) {
+      auto c = *s.candidates[r][i].edges;
+      sort(c.begin(), c.end());
+      if (c == m) {
+        ids[r] = i;
+        auto k = s.candidates[r][i].orbits;
+        assert(!(covered & k));
+        covered |= k;
+        found = true;
+        break;
+      }
+    }
+    assert(found);
   }
-  buildLayouts();
-  buildOrbits();
-  for (int r = 0; r < 5; ++r) {
+  assert(covered == s.whole && s.required == allLayouts);
+  assert(s.resolves(ids) && s.direct == 1 && s.extraCount == 1);
+  assert(s.resolves(ids) && s.direct == 1);
+  puts("Checked the binary factorization, four fixed points and all rotated "
+       "cut tests.");
+}
+void buildDecks() {
+  for (int r = 0; r < rings; ++r) {
     Matching m{};
     m[0] = root | point(3 * r);
     generate(r, 32767 ^ point(3 * r), uint64_t(1) << orbit[3 * r][15], m, 1);
-    assert(decks[r].size() == 83538);
   }
-  heavyReps();
-  if (string(argv[1]) == "sample") {
-    cyclicTest();
+}
+int main(int argc, char **argv) {
+  if (argc != 3 || (string(argv[1]) != "five" && string(argv[1]) != "four")) {
+    fprintf(stderr, "Usage: %s five|four counts|sample|representative\n",
+            argv[0]);
+    return 2;
+  }
+  rings = string(argv[1]) == "five" ? 5 : 4;
+  buildOrbits();
+  if (rings == 5) {
+    buildLayouts();
+    buildDecks();
+    for (auto &d : decks)
+      assert(d.size() == 83538);
+    heavyReps();
+  } else
+    fixedFrames();
+  if (string(argv[2]) == "counts") {
+    if (rings == 5) {
+      printf(
+          "83538 starters per ring, 9342 heavy, %zu representatives; losses:",
+          heavy.size());
+      for (auto &m : heavy)
+        printf(" %d", size(loss(m)));
+      puts("");
+    } else
+      printf("1719 fixed matching triples, %zu symmetry representatives\n",
+             fixedReps.size());
     return 0;
   }
-  if (string(argv[1]) == "counts") {
-    printf("83538 starters per ring, 9342 heavy, %zu representatives; losses:",
-           heavy.size());
-    for (auto &m : heavy)
-      printf(" %d", size(loss(m)));
-    puts("");
+  if (string(argv[2]) == "sample") {
+    if (rings == 5)
+      cyclicTest();
+    else
+      binaryTest();
     return 0;
   }
   char *tail = nullptr;
-  long r = strtol(argv[1], &tail, 10);
-  if (!*argv[1] || *tail || r < 0 || r >= long(heavy.size()))
+  long r = strtol(argv[2], &tail, 10);
+  long count = rings == 5 ? long(heavy.size()) : long(fixedReps.size());
+  if (!*argv[2] || *tail || r < 0 || r >= count)
     return 2;
-  Search s(heavy[r]);
-  printf("representative %ld, losses %d, candidate counts", r,
-         size(loss(heavy[r])));
+  array<Matching, 3> base =
+      rings == 5 ? turns(heavy[r]) : fixedMatches(fixedReps[r]);
+  if (rings == 4) {
+    fixedMenus(base);
+    buildDecks();
+  }
+  Search s(base, rings == 5 ? 1 : 0, rings == 5 ? size(loss(heavy[r])) : 91);
+  printf("rings %d, representative %ld, remaining layout tests %d, candidate "
+         "counts",
+         rings, r, size(s.required));
   for (auto &v : s.candidates)
     printf(" %zu", v.size());
   puts("");
   fflush(stdout);
   bool ok = s.run();
-  printf("proper models %llu, surviving invariant layouts test %llu, direct "
+  printf("proper models %llu, surviving initial layouts test %llu, direct "
          "layout searches %llu, extra layouts %u\n",
          (unsigned long long)s.checked,
          (unsigned long long)s.invariantSurvivors, (unsigned long long)s.direct,

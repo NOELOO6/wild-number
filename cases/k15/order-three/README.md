@@ -1,5 +1,7 @@
 # Rotations of order three on K15
 
+## Five moving rings
+
 Suppose a color-permuting symmetry of order three moves all fifteen vertices. Its five orbits are rings of three. Add the sixteenth vertex as the prescribed singleton. The five color orbits are named by the rings containing the mates of that singleton.
 
 There are 91 useful layouts preserved by the rotation. One uses the five whole rings. For each choice of three rings there are nine ways to group those nine points by taking one from each ring at three cyclically related offsets. Keep the other two rings as triples. Each layout has five disjoint triples covering every ordinary vertex.
@@ -16,13 +18,26 @@ The three rotations of each starter block the same subset of the 91 layouts. If 
 
 Fix one representative. The other starters can block at most as many layouts and must avoid its eight edge orbits. Once the four remaining root edges are removed, exactly 28 ordinary edge orbits remain. A pair of starters on the next two named rings must use fourteen, and the remaining pair must use exactly the complementary fourteen. The checker matches the two pair lists on that condition, preserving the individual matchings. It tests the 91 layouts on each compatible palette. When those all fail, it searches directly over all partitions of the ordinary points into five triples. A successful partition can be reused for later colorings after checking the cuts again for the new starters.
 
-From the repository root, compile and replay one representative as follows. Indices range from 0 through 14. The sample independently constructs the cyclic coloring of the integers modulo fifteen and checks its orbit coverage and a working partition.
+## Four moving rings and four fixed points
+
+These are the only other possible orbits of an order-three symmetry on the augmented graph. If there are $k$ moving rings, the root has $15-3k$ fixed neighbors. The colors on its edges to these neighbors are precisely the fixed colors. Each fixed color must pair moving rings in twos, since on a single three-point ring the rotation commutes with no fixed-point-free involution. If $k$ is odd, there can therefore be no fixed color and $k=5$. With two moving rings a vertex has only three possible partners in the other ring, too few for the nine fixed colors. This leaves $k=4$ when there is a fixed color.
+
+In the four-ring case, the three fixed colors give the three perfect matchings of the four fixed points. Each such color pairs up the four moving rings and chooses one of three cyclic offsets for each ring pair. This gives 27 possible restrictions per color. There are 1,719 unordered edge-disjoint triples of restrictions. Relabeling rings, rotating ring origins and simultaneously reversing cyclic order leaves nine representatives. A common shift on all four rings fixes every invariant matching, so independent shifts of three rings suffice. Permuting the three ordinary fixed points realizes every permutation of the three fixed colors while fixing the root. It therefore suffices to assign the sorted restrictions of each representative to the three fixed colors in one order.
+
+Once these matchings and the four root edges of the moving starters are fixed, exactly 28 edge orbits remain. The same complementary-pair enumeration applies. Each initial test layout is a partition on which the fixed colors all connect. All three rotations of its cuts are tested against each starter. The final direct search covers every partition missed by the initial list. The binary factorization on four-dimensional binary space supplies a proper test case with four fixed vertices.
+
+## Replay
+
+From the repository root, compile and replay one representative in either case. The `five` cases are numbered 0 through 14 and the `four` cases 0 through 8.
 
 ```sh
-g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-three/five-rings.cpp -o /tmp/wild-five-rings
-/tmp/wild-five-rings counts
-/tmp/wild-five-rings sample
-/tmp/wild-five-rings 0
+g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-three/order-three.cpp -o /tmp/wild-order-three
+/tmp/wild-order-three five counts
+/tmp/wild-order-three five sample
+/tmp/wild-order-three four counts
+/tmp/wild-order-three four sample
+/tmp/wild-order-three five 0
+/tmp/wild-order-three four 0
 ```
 
-The reduction and starter census are checked. The [hosted search](../../../.github/workflows/order-three-k15.yml) runs the fifteen completion cases separately. A rotation fixing ordinary points leads to a different case.
+The reductions and starter censuses have been checked. The [hosted search](../../../.github/workflows/order-three-k15.yml) tests all 24 completion cases.
