@@ -9,13 +9,14 @@
 #include <numeric>
 #include <set>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
 namespace {
 using Bits = std::uint64_t;
 using Graph = std::uint32_t;
-constexpr int budget = 12;
+
 constexpr Bits allTriples = (Bits{1} << 56) - 1;
 void require(bool ok) {
   if (!ok)
@@ -118,6 +119,145 @@ int matching(const std::array<unsigned, 9> &neighbors, unsigned vertices,
   return std::max(best, matching(neighbors, rest, limit));
 }
 
+// Necessary conditions on a blocking family in a coarsely connected frame.
+// Each selected rooted triple has one chosen root mate. Its opposite pair
+// consumes an edge of that color and the same pair cannot be used elsewhere.
+struct RootChoice {
+  int deficit;
+  Bits pairs, triples, complement;
+  unsigned vertices;
+};
+
+struct LinkedRoots {
+  int slack;
+  std::array<std::vector<RootChoice>, 9> choices;
+  long long nodes = 0;
+  std::array<unsigned, 9> occupied{};
+  // Each bit indexes a triple outside the candidate cover.
+  std::array<Bits, 512> outside{};
+  std::vector<unsigned> outsideTriples;
+  LinkedRoots(const std::vector<unsigned> &bad, int budget)
+      : slack(27 + budget - int(bad.size())) {
+    std::array<Bits, 512> inside{};
+    for (size_t i = 0; i < bad.size(); ++i)
+      inside[bad[i]] = Bits{1} << i;
+    int index = 0;
+    for (unsigned t = 0; t < 512; ++t)
+      if (std::popcount(t) == 3 && !inside[t]) {
+        outside[t] = Bits{1} << index++;
+        outsideTriples.push_back(t);
+      }
+    require(bad.size() < 64 && index < 64);
+    for (int c = 0; c < 9; ++c) {
+      auto extend = [&](auto &&self, size_t at, int count, unsigned occupied,
+                        Bits edges, Bits triples) -> void {
+        if (3 - count <= slack) {
+          Bits comp = count == 3 ? outside[511 ^ occupied] : 0;
+          if (!comp || slack > 0)
+            choices[c].push_back({3 - count, edges, triples, comp, occupied});
+        }
+        if (count == 3)
+          return;
+        for (size_t i = at; i < bad.size(); ++i)
+          if (bad[i] & (1u << c)) {
+            unsigned pair = bad[i] ^ (1u << c);
+            if (pair & occupied)
+              continue;
+            int e = edge(std::countr_zero(pair),
+                         std::countr_zero(pair & (pair - 1)));
+            self(self, i + 1, count + 1, occupied | pair,
+                 edges | (Bits{1} << e), triples | inside[bad[i]]);
+          }
+      };
+      extend(extend, 0, 0, 0, 0, 0);
+    }
+  }
+
+  // A forced complementary triple can itself be rooted. To use that
+  // possibility the appropriate color must actually have a free edge.
+  bool finish(Bits edges, Bits pending, Bits handled, int remaining) {
+    if (!pending)
+      return true;
+    int offset = std::countr_zero(pending);
+    Bits bit = Bits{1} << offset;
+    pending ^= bit;
+    handled |= bit;
+    unsigned triple = outsideTriples[offset];
+    for (unsigned choices = triple; choices; choices &= choices - 1) {
+      int c = std::countr_zero(choices);
+      unsigned opposite = triple ^ (1u << c);
+      int e = edge(std::countr_zero(opposite),
+                   std::countr_zero(opposite & (opposite - 1)));
+      if ((edges & (Bits{1} << e)) || (occupied[c] & opposite) ||
+          std::popcount(occupied[c]) == 6)
+        continue;
+      occupied[c] ^= opposite;
+      Bits added =
+          std::popcount(occupied[c]) == 6 ? outside[511u ^ occupied[c]] : 0;
+      Bits next = pending | (added & ~handled);
+      if (finish(edges | (Bits{1} << e), next, handled, remaining))
+        return true;
+      occupied[c] ^= opposite;
+    }
+    return remaining > 0 && finish(edges, pending, handled, remaining - 1);
+  }
+
+  bool possible(unsigned colors, Bits edges, Bits triples, Bits forced,
+                int remaining) {
+    ++nodes;
+    if (!colors)
+      return finish(edges, forced, 0, remaining);
+    // Count each remaining color’s minimum number of empty slots; then branch
+    // on the color with the fewest compatible rows.
+    std::array<int, 9> minimum{};
+    int total = 0;
+    Bits availableTriples = 0;
+    auto allowed = [&](const RootChoice &option) {
+      return option.deficit <= remaining && !(edges & option.pairs) &&
+             !(triples & option.triples) &&
+             std::popcount(forced | option.complement) <= slack;
+    };
+    for (unsigned active = colors; active; active &= active - 1) {
+      int c = std::countr_zero(active), d = 4;
+      for (const auto &option : choices[c])
+        if (allowed(option)) {
+          d = std::min(d, option.deficit);
+          availableTriples |= option.triples;
+        }
+      if (d == 4)
+        return false;
+      minimum[c] = d;
+      total += d;
+    }
+    if (total > remaining ||
+        std::popcount(availableTriples) < 3 * std::popcount(colors) - remaining)
+      return false;
+    int chosen = -1, fewest = 10000;
+    for (unsigned active = colors; active; active &= active - 1) {
+      int c = std::countr_zero(active), count = 0;
+      for (const auto &option : choices[c])
+        if (option.deficit <= remaining - total + minimum[c] && allowed(option))
+          ++count;
+      if (count < fewest) {
+        chosen = c;
+        fewest = count;
+      }
+    }
+    for (const auto &option : choices[chosen]) {
+      if (option.deficit > remaining - total + minimum[chosen] ||
+          !allowed(option))
+        continue;
+      occupied[chosen] = option.vertices;
+      if (possible(colors ^ (1u << chosen), edges | option.pairs,
+                   triples | option.triples, forced | option.complement,
+                   remaining - option.deficit))
+        return true;
+    }
+    return false;
+  }
+  bool possible() { return possible(511, 0, 0, 0, slack); }
+};
+
 struct Pivot {
   Graph graph;
   int degree;
@@ -128,12 +268,14 @@ struct Pivot {
   int limit;
   long long nodes = 0;
   int majorityLeaves = 0;
-  bool withRoots;
+  bool withRoots, actual;
+  int budget;
+  long long orientationNodes = 0, orientationLeaves = 0;
 
-  Pivot(Graph graph, int degree, bool withRoots)
+  Pivot(Graph graph, int degree, bool withRoots, bool actual, int budget)
       : graph(graph), degree(degree),
         limit(std::min(withRoots ? 27 + budget : 34, 3 * degree) - degree),
-        withRoots(withRoots) {
+        withRoots(withRoots), actual(actual), budget(budget) {
     int index = 0;
     for (unsigned s = 0; s < 256; ++s)
       if (std::popcount(s) == 3)
@@ -202,6 +344,11 @@ struct Pivot {
             degrees[x] += (triple >> x) & 1;
         }
       }
+      // In seven points, at least r−14 rows must use three pairs to
+      // account for r rooted triples. They force distinct complementary
+      // triples on the same exterior pair, of which at most three are rooted.
+      if (actual && size == 7 && inside > budget + 17)
+        return;
       int slots = size ? std::min(3, (size - 1) / 2) : 0;
       if (inside > size * slots + budget ||
           majority > 3 * size * (size - 1) / 2 + budget)
@@ -239,7 +386,18 @@ struct Pivot {
         if (count > rooted + budget)
           return;
       }
-    throw std::logic_error("unexcluded rooted family");
+    if (actual) {
+      LinkedRoots orientations(bad, budget);
+      ++orientationLeaves;
+      bool yes = orientations.possible();
+      orientationNodes += orientations.nodes;
+      if (!yes)
+        return;
+      std::cerr << "surviving leaf " << graph << " " << picked << " degree "
+                << degree << " size " << bad.size() << std::endl;
+    }
+    throw std::runtime_error(
+        "cover remains compatible with the tested conditions");
   }
 
   void search(Bits picked, Bits available) {
@@ -294,7 +452,13 @@ struct Pivot {
 };
 } // namespace
 
-int main() {
+int main(int argc, char **argv) try {
+  // An optional budget explores a stronger bound using physical matching cuts.
+  if (argc > 2)
+    throw std::invalid_argument("expected at most one exterior budget");
+  int requested = argc == 2 ? std::stoi(argv[1]) : 14;
+  if (requested < 12 || requested > 16)
+    throw std::invalid_argument("budget must be 12 through 16");
   auto graphs = eightPointGraphs();
   long long labeled = 0;
   for (Graph graph : graphs) {
@@ -305,24 +469,35 @@ int main() {
   require(labeled == (1 << 28));
   std::cout << graphs.size() << " isomorphism types, " << labeled
             << " labeled pivot graphs\n";
-  for (bool rooted : {false, true}) {
-    long long nodes = 0;
+  for (int mode = argc == 2 ? 2 : 0; mode < 3; ++mode) {
+    bool rooted = mode != 0, actual = mode == 2;
+    int budget = actual ? requested : 12;
     int inspected = 0, majorities = 0;
+    long long nodes = 0, orientationNodes = 0, orientationLeaves = 0;
     for (Graph graph : graphs) {
       int degree = 28 - std::popcount(graph);
       if (degree < 10 || degree > (rooted ? 11 + budget : 27))
         continue;
-      Pivot pivot(graph, degree, rooted);
+      Pivot pivot(graph, degree, rooted, actual, budget);
       pivot.search(0, allTriples);
       nodes += pivot.nodes;
       majorities += pivot.majorityLeaves;
+      orientationNodes += pivot.orientationNodes;
+      orientationLeaves += pivot.orientationLeaves;
       ++inspected;
     }
     require(majorities == (rooted ? 0 : 1));
-    std::cout << (rooted ? "Twelve extra triples"
-                         : "Non-star blockers up to 34")
+    std::cout << (actual   ? "Actual exterior triples, budget " +
+                                 std::to_string(budget)
+                  : rooted ? "Twelve arbitrary extra triples"
+                           : "Non-star blockers through size 34")
               << ": " << inspected << " pivot types, " << nodes
               << " search nodes, " << majorities
-              << " four-point majority leaves\n";
+              << " four-point majority leaves, " << orientationLeaves
+              << " orientation leaves, " << orientationNodes
+              << " orientation nodes" << std::endl;
   }
+} catch (const std::exception &failure) {
+  std::cerr << failure.what() << std::endl;
+  return 1;
 }

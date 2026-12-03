@@ -7,8 +7,8 @@ import json
 import re
 
 
-def read_witness():
-    file = Path(__file__).with_name("TwoBlockTrap.lean").read_text()
+def read_witness(filename="TwoBlockTrap.lean"):
+    file = Path(__file__).with_name(filename).read_text()
     raw = file.split("private def rows : Array (Array Nat) := ", 1)[1].split("def paint ", 1)[0]
     triangle = json.loads(raw.replace("#", "").strip())
     blocks = literal_eval(re.search(r"def layout : List \(List V\) := (\[.*\])", file)[1])

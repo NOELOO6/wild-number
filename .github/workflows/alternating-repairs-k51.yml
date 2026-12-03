@@ -1,5 +1,12 @@
 name: Verify alternating-cycle repair counts at K33, K39, K45 and K51
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      exterior_budget:
+        description: Run an additional matching-row search at this budget
+        type: choice
+        options: ['14', '15', '16']
+        default: '14'
 permissions:
   contents: read
 jobs:
@@ -29,7 +36,15 @@ jobs:
       - run: python3 check_nine_root_splits.py
       - run: python3 check_transversal_frames.py
       - run: python3 check_two_block_trap.py
+      - run: python3 check_blocked_nine.py
+      - run: python3 planted_root_free_repair.py
+      - run: python3 check_root_free_repair.py
       - name: Verify nine-point obstructions in every graph isomorphism type
         run: |
           c++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all nine_point_blockers.cpp -o /tmp/nine-point-blockers
           /tmp/nine-point-blockers
+      - name: Explore a stronger exterior budget
+        if: inputs.exterior_budget != '14'
+        env:
+          BUDGET: ${{ inputs.exterior_budget }}
+        run: /tmp/nine-point-blockers "$BUDGET"
