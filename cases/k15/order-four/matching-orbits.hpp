@@ -43,7 +43,18 @@ struct Motion {
   explicit Motion(const string &shape) {
     if (shape.empty())
       abort();
-    if (shape == "E8") {
+    if (shape == "E16Q") {
+      // Four quotient planes of F2^4 with pairwise disjoint kernels.
+      const int T[4] = {0, 2, 3, 1};
+      for (int a = 0; a < 4; ++a)
+        for (int b = 0; b < 4; ++b) {
+          const int translations[4] = {a, b, a ^ b, a ^ T[b]};
+          Images p;
+          for (int v = 0; v < 16; ++v)
+            p[v] = (v & ~3) | ((v & 3) ^ translations[v / 4]);
+          actions.push_back(p);
+        }
+    } else if (shape == "E8") {
       for (int h = 0; h < 8; ++h) {
         Images perm;
         for (int v = 0; v < 16; ++v)

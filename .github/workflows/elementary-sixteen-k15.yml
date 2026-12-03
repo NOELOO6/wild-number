@@ -1,0 +1,21 @@
+name: Check the four quotient planes of a rank-four elementary abelian symmetry
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Independently count all palettes and verify a prescribed deletion
+        run: |
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-four/cyclic.cpp -o "$RUNNER_TEMP/check"
+          census=$("$RUNNER_TEMP/check" E16Q count)
+          echo "$census"
+          for root in 0 4 8 12; do
+            verdict=$("$RUNNER_TEMP/check" E16Q "$root")
+            echo "$verdict"
+            [[ "$verdict" == *"${census#*E16Q, }, covers split "* ]]
+          done
