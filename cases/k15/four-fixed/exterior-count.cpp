@@ -116,7 +116,7 @@ struct Counter {
   }
 };
 int main(int argc, char **argv) {
-  if (argc != 3)
+  if (argc != 3 && argc != 4)
     return 2;
   ifstream f(argv[1]);
   array<unsigned, 18> fixed;
@@ -126,6 +126,21 @@ int main(int argc, char **argv) {
         return 2;
   Exterior ex(fixed);
   Counter c{ex, {}};
+  if (argc == 4) {
+    ifstream masks(argv[3]);
+    if (!masks) return 2;
+    unordered_map<Word,bool> used;
+    uint64_t covers = 0;
+    Word mask;
+    while (masks >> mask) {
+      if (!ex.type.count(mask) || ex.type.at(mask) != 0 ||
+          !used.emplace(mask, true).second) return 2;
+      covers += c.count(0xffffffu ^ mask)[5];
+    }
+    if (!masks.eof()) return 2;
+    cout << "regular masks " << used.size() << ", shard covers " << covers << endl;
+    return 0;
+  }
   auto cnt = c.count(0xffffffu);
   cout << "masks " << ex.type.size() << ", partial-union states "
        << c.cache.size() << ", covers by exceptions";

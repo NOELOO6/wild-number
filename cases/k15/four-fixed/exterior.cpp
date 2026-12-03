@@ -372,7 +372,8 @@ vector<array<Word, 24>> frameActions(const Fixed &fixed, const Library &lib,
 
 // Four or five exceptional rows leave two or one regular rows. Take the
 // unordered regular prefix up to exactly the above marked-frame relabelings.
-bool normalizedPrefixes(Search &s, const Fixed &fixed, int root) {
+bool normalizedPrefixes(Search &s, const Fixed &fixed, int root, int shard,
+                        int shards, ostream *masks, bool planOnly) {
   const auto &lib = s.lib;
   auto acts = frameActions(fixed, lib, root);
   vector<vector<int>> images;
@@ -390,6 +391,7 @@ bool normalizedPrefixes(Search &s, const Fixed &fixed, int root) {
   }
   unordered_set<uint64_t> seen;
   size_t total = 0;
+  int orbit = 0;
   auto key = [](int a, int b) {
     return (uint64_t(min(a, b)) << 32) | unsigned(max(a, b));
   };
@@ -399,8 +401,13 @@ bool normalizedPrefixes(Search &s, const Fixed &fixed, int root) {
     if (seen.count(k))
       return true;
     auto n = seen.size();
-    for (auto &img : images)
-      seen.insert(key(img[i], img[j]));
+    const bool selected = orbit++ % shards == shard;
+    for (auto &img : images) {
+      bool inserted = seen.insert(key(img[i], img[j])).second;
+      if (selected && masks && inserted)
+        *masks << lib.rows[img[i]].mask << '\n';
+    }
+    if (!selected || planOnly) return true;
     uint64_t extra = seen.size() - n - 1;
     auto before = s.v.stats;
     s.deck[0] = &lib.rows[i];
@@ -436,12 +443,24 @@ bool normalizedPrefixes(Search &s, const Fixed &fixed, int root) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 5)
+  if (argc != 5 && argc != 9)
     return 2;
   int frame = stoi(argv[2]), root = stoi(argv[3]), exceptions = stoi(argv[4]);
   if (frame < 0 || (root != 3 && root != 4) ||
       (exceptions != 0 && (exceptions < 2 || exceptions > 6)))
     return 2;
+  int shard = 0, shards = 1;
+  bool planOnly = false;
+  ofstream masks;
+  if (argc == 9) {
+    string mode = argv[5];
+    if (exceptions != 5 || (mode != "--shard" && mode != "--plan")) return 2;
+    planOnly = mode == "--plan";
+    shard = stoi(argv[6]); shards = stoi(argv[7]);
+    if (shard < 0 || shard >= shards) return 2;
+    masks.exceptions(ios::badbit | ios::failbit);
+    masks.open(argv[8]);
+  }
   ifstream file(argv[1]);
   Fixed fixed{};
   for (int i = 0; i <= frame; ++i)
@@ -459,12 +478,14 @@ int main(int argc, char **argv) {
   Verify v{fixed, root};
   Search s{lib, v, {}, exceptions};
   bool success = (exceptions == 4 || exceptions == 5)
-                     ? normalizedPrefixes(s, fixed, root)
+                     ? normalizedPrefixes(s, fixed, root, shard, shards,
+                                          argc == 9 ? &masks : nullptr, planOnly)
                      : s.run(0, 0xffffffu, 0);
   if (!success) {
     cerr << "Unresolved palette in frame " << frame << endl;
     return 1;
   }
+  if (planOnly) return 0;
   auto &m = v.stats;
   cout << "frame " << frame << ", singleton " << root << ", exceptions "
        << exceptions << ", exterior covers " << m.exterior

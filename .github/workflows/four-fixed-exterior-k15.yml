@@ -7,6 +7,11 @@ on:
         type: choice
         options: ['2', '3', '4', '5', '6']
         default: '2'
+      shards:
+        description: Regular-prefix shards per selected five-exception frame
+        type: choice
+        options: ['1','4','8']
+        default: '1'
       frames:
         description: Optional list of deletion type and frame, such as 3/0,4/6
         type: string
@@ -24,6 +29,7 @@ jobs:
         env:
           EXCEPTIONS: ${{ inputs.exceptions }}
           FRAMES: ${{ inputs.frames }}
+          SHARDS: ${{ inputs.shards }}
         run: |
           python3 - <<'PYTHON'
           import json, os
@@ -41,6 +47,10 @@ jobs:
           else:
               cases = [dict(root=r,first=i,last=min(i+size,n)-1)
                        for r,n in limits.items() for i in range(0,n,size)]
+          shards = int(os.environ["SHARDS"])
+          if shards > 1 and (int(os.environ["EXCEPTIONS"]) != 5 or not frames):
+              raise ValueError("Sharding requires selected five-exception frames")
+          cases = [dict(case, shard=i) for case in cases for i in range(shards)]
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               print("matrix=" + json.dumps(dict(include=cases)),file=f)
           PYTHON
@@ -70,12 +80,25 @@ jobs:
           EXCEPTIONS: ${{ inputs.exceptions }}
           FIRST: ${{ matrix.first }}
           LAST: ${{ matrix.last }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ inputs.shards }}
         run: |
           for ((i=FIRST; i<=LAST; i++)); do
             counts=$("$RUNNER_TEMP/census" "$RUNNER_TEMP/frames" "$i")
             echo "$counts"
             read -ra totals <<< "${counts##*exceptions }"
             [[ "${#totals[@]}" == 7 && "${totals[1]}" == 0 ]]
+            if ((SHARDS > 1)); then
+              masks="$RUNNER_TEMP/orbit-masks"
+              "$RUNNER_TEMP/check" "$RUNNER_TEMP/frames" "$i" "$ROOT" 5 --plan "$SHARD" "$SHARDS" "$masks"
+              cost=$("$RUNNER_TEMP/census" "$RUNNER_TEMP/frames" "$i" "$masks")
+              echo "$cost"
+              result=$("$RUNNER_TEMP/check" "$RUNNER_TEMP/frames" "$i" "$ROOT" 5 --shard "$SHARD" "$SHARDS" "$masks.checked")
+              cmp "$masks" "$masks.checked"
+              echo "$result"
+              [[ "$result" == *"exterior covers ${cost##*shard covers },"* ]]
+              continue
+            fi
             for k in 0 "$EXCEPTIONS"; do
               result=$("$RUNNER_TEMP/check" "$RUNNER_TEMP/frames" "$i" "$ROOT" "$k")
               echo "$result"
