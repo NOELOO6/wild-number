@@ -1,11 +1,11 @@
-name: Check K15 deletions with four or five aligned rings
+name: Check K15 deletions with aligned rings
 on:
   workflow_dispatch:
     inputs:
       aligned:
-        description: Number of aligned ring attachments
+        description: Aligned rings (3-paired selects two displaced ring pairs)
         type: choice
-        options: ['4', '5']
+        options: ['4', '5', '3-paired']
         default: '4'
 run-name: Check K15 deletions with ${{ inputs.aligned }} aligned rings
 permissions:
@@ -27,6 +27,9 @@ jobs:
           # number of actual first rows, and parallel shards for the position.
           if os.environ['ALIGNED'] == '5':
               cases = [(0,2,5,11,5344,11), (0,12,5,4,5344,4)]
+          elif os.environ['ALIGNED'] == '3-paired':
+              cases = [(7,0,0,30,5344,10), (7,2,0,30,5344,10),
+                       (7,6,2,39,4480,13), (7,12,5,35,5344,12)]
           else:
               cases = [(14,0,0,19,5344,6), (14,2,0,19,5344,6), (14,8,3,18,4480,6)]
           jobs = [dict(frame=f,root=r,color=c,count=n,rows=v,shard=i,stride=s)
