@@ -1,0 +1,572 @@
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <set>
+#include <vector>
+using namespace std;
+int edges[105], edge[21], ep[128], columns[70][105], chosen[12],
+    idx_global[1 << 21];
+// Evaluate all 70 rooted splits on the seven points, using the endgame
+// sufficient conditions.
+bool win(int n) {
+  for (int s = 0; s < 70; s++) {
+    int roles[14] = {}, h = 0, j = 0;
+    bool bad = false;
+    for (int q = 0; q < n; q++) {
+      int c = columns[s][chosen[q]];
+      if (c == 14) {
+        bad = true;
+        break;
+      }
+      roles[c]++;
+      if (c == 4 || c == 6)
+        j++;
+      if (c == 9 || c == 10 || c == 12 || c == 13)
+        h++;
+    }
+    if (bad || h + 3 * j > 6)
+      continue;
+    if (h + 3 * j < 4)
+      return true;
+    if (h + 3 * j == 5 && j == 1)
+      return true;
+    if (h + 3 * j == 6 && j == 2)
+      return true;
+    if (h + 3 * j == 4 && (n > 6 || roles[9] + roles[13] >= 2))
+      return true;
+  }
+  return false;
+}
+struct Star {
+  array<int, 6> v;
+  bool operator<(const Star &s) const { return v < s.v; }
+};
+int e6[6][6];
+set<Star> stars, types;
+struct Change {
+  array<int, 6> p;
+  array<int, 15> em;
+};
+vector<Change> group;
+vector<Star> vv;
+vector<unsigned short> allowed;
+int col[8][8];
+bool eligible(int del) {
+  int mp[8], t = 0;
+  for (int z = 0; z < 8; z++)
+    if (z != del)
+      mp[z] = t++;
+  int mask[15] = {};
+  for (int i = 0; i < 8; i++)
+    if (i != del)
+      for (int j = i + 1; j < 8; j++)
+        if (j != del)
+          mask[col[i][j]] |= 1 << ep[(1 << mp[i]) | (1 << mp[j])];
+  int n = 0;
+  for (int m : mask) {
+    int b = __builtin_popcount(m);
+    if (b > 2)
+      return false;
+    if (b == 2)
+      chosen[n++] = idx_global[m];
+  }
+  return win(n);
+}
+
+int incident[6];
+void nearGen(int i, int mask, Star &s) {
+  if (i == 6) {
+    if (mask & (1 << 0) || !(mask & (1 << 9)))
+      return;
+    if (!eligible(7)) {
+      for (int k = 0; k < 6; k++) {
+        int m = 0;
+        for (int u = 0; u < 7; u++)
+          if (u != k)
+            for (int v = u + 1; v < 7; v++)
+              if (v != k)
+                m |= 1 << col[u][v];
+        if (m == 32767)
+          return;
+      }
+      stars.insert(s);
+    }
+    return;
+  }
+  for (int c = 0; c < 15; c++)
+    if (!(mask & (1 << c)) && !(incident[i] & (1 << c))) {
+      col[i][6] = s.v[i] = c;
+      nearGen(i + 1, mask | (1 << c), s);
+    }
+}
+// Enumerate all simple stars using color 9 and avoiding doubled color 0.
+// Compute every allowed edge color between two stars, up to base symmetry.
+void extension() {
+  int i = 0;
+  for (int a = 0; a < 6; a++)
+    for (int b = a + 1; b < 6; b++) {
+      int c = (a == 2 && b == 3) ? 0 : i;
+      col[a][b] = e6[a][b] = e6[b][a] = c;
+      incident[a] |= 1 << c;
+      incident[b] |= 1 << c;
+      i++;
+    }
+  Star s;
+  nearGen(0, 0, s);
+  fprintf(stderr, "%zu stars\n", stars.size());
+  array<int, 6> p = {0, 1, 2, 3, 4, 5};
+
+  do {
+    array<int, 15> em;
+    em.fill(-1);
+    bool ok = true;
+    int dest = 0;
+    for (int a = 0; a < 6; a++)
+      for (int b = a + 1; b < 6; b++) {
+        int c = e6[a][b], d = e6[p[a]][p[b]];
+        if (em[c] != -1 && em[c] != d)
+          ok = false;
+        em[c] = d;
+        dest |= 1 << d;
+      }
+    if (!ok || em[0] != 0)
+      continue;
+    for (int c = 0; c < 15; c++)
+      if (em[c] < 0)
+        em[c] = __builtin_ctz(32767 ^ dest);
+    group.push_back({p, em});
+  } while (next_permutation(p.begin(), p.end()));
+  set<Star> seen;
+  for (auto a : stars)
+    if (!seen.count(a)) {
+      types.insert(a);
+      for (auto [q, em] : group) {
+        Star b;
+        for (int k = 0; k < 6; k++)
+          b.v[q[k]] = em[a.v[k]];
+        seen.insert(b);
+      }
+    }
+
+  vv.assign(stars.begin(), stars.end());
+  int n = vv.size();
+  map<Star, int> order;
+  for (int u = 0; u < n; u++)
+    order[vv[u]] = u;
+
+  auto permute = [&](Star a, const auto &T) {
+    Star b;
+    for (int l = 0; l < 6; l++)
+      b.v[T.p[l]] = T.em[a.v[l]];
+    return b;
+  };
+  allowed.assign(n * n, 0);
+  int edgecount = 0;
+  for (auto A : types) {
+    vector<pair<int, int>> nb;
+    int av = 0;
+    for (int i = 0; i < 6; i++)
+      col[i][6] = A.v[i], av |= 1 << A.v[i];
+    for (auto B : stars) {
+      int v = av;
+      bool ok = true;
+      for (int i = 0; i < 6; i++) {
+        col[i][7] = B.v[i];
+        if (A.v[i] == B.v[i])
+          ok = false;
+        v |= 1 << B.v[i];
+      }
+      if (!ok)
+        continue;
+      int options = 0;
+      for (int c = 0; c < 15; c++)
+        if (!(v & (1 << c))) {
+          col[6][7] = c;
+          int d = 0;
+          while (d < 6 && !eligible(d))
+            d++;
+          if (d == 6) {
+            bool has = false;
+            for (int x = 0; x < 6 && !has; x++)
+              for (int y = x + 1; y < 6 && !has; y++) {
+                int z = 0;
+                for (int i = 0; i < 8; i++)
+                  if (i != x && i != y)
+                    for (int j = i + 1; j < 8; j++)
+                      if (j != x && j != y)
+                        z |= 1 << col[i][j];
+                has = z == 32767;
+              }
+            if (!has)
+              options |= 1 << c;
+          }
+        }
+      if (options)
+        nb.emplace_back(order[B], options);
+    }
+    set<int> seen;
+    for (auto &T : group) {
+      int u = order.at(permute(A, T));
+      if (!seen.insert(u).second)
+        continue;
+      for (auto [v, opts] : nb) {
+        int w = order.at(permute(vv[v], T));
+        int m = 0;
+        for (int b = opts; b; b &= b - 1)
+          m |= 1 << T.em[__builtin_ctz(b)];
+        allowed[u * n + w] = m;
+      }
+      edgecount += nb.size();
+    }
+  }
+  for (int i = 0; i < n; i++)
+    for (int j = 0; j < i; j++)
+      assert(allowed[i * n + j] == allowed[j * n + i]);
+  assert(n == 2592 && types.size() == 166 && group.size() == 16);
+  printf("Compatible pairs: %d\n", edgecount / 2);
+}
+using Mat = array<array<int, 16>, 16>;
+Mat Color;
+struct Deck {
+  array<pair<int, int>, 21> e;
+};
+vector<Deck> deck[16][16];
+vector<vector<pair<int, int>>> six[16][16];
+bool success(int z, int u) {
+  for (auto &d : deck[z][u]) {
+    int first[15] = {}, n = 0;
+    bool bad = false;
+    for (int i = 0; i < 21; i++) {
+      auto [a, b] = d.e[i];
+      int c = Color[a][b];
+      if (first[c] < 0) {
+        bad = true;
+        break;
+      }
+      if (first[c] > 0) {
+        chosen[n++] = idx_global[(1 << (first[c] - 1)) | (1 << i)];
+        first[c] = -1;
+      } else
+        first[c] = i + 1;
+    }
+    if (!bad && win(n))
+      return true;
+  }
+  for (auto &S : six[z][u]) {
+    int cm = 0;
+    for (auto [a, b] : S)
+      cm |= 1 << Color[a][b];
+    if (cm == 32767)
+      return true;
+  }
+  return false;
+}
+int N, slot[6], path[6], cap = 4;
+long long histE[6] = {}, histB[6] = {};
+vector<int> avail[7][6];
+void checkSeed();
+void search(int d, int used[]);
+void paint(int d, int u, int used[]) {
+  int z = d + 6;
+  if (u >= d) {
+    histE[d]++;
+    if (d + 1 < cap)
+      search(d + 1, used);
+    else
+      checkSeed();
+    return;
+  }
+  int av = allowed[path[u] * N + path[d]] & ~(used[u] | used[d]);
+  for (; av; av &= av - 1) {
+    int c = __builtin_ctz(av);
+    used[d] ^= 1 << c;
+    used[u] ^= 1 << c;
+    Color[u + 6][z] = c;
+    if (u == 0 || !success(z, u + 6))
+      paint(d, u + 1, used);
+    used[d] ^= 1 << c;
+    used[u] ^= 1 << c;
+  }
+}
+void search(int d, int used[]) {
+  for (int v : avail[d][d]) {
+
+    path[d] = v;
+    int mask = 0;
+    for (int x = 0; x < 6; x++) {
+      Color[x][d + 6] = vv[v].v[x];
+      mask |= 1 << vv[v].v[x];
+    }
+    used[d] = mask;
+    bool empty = false;
+    for (int j = d + 1; j < cap; j++) {
+      auto &t = avail[d + 1][j];
+      t.clear();
+      for (int w : avail[d][j])
+        if (allowed[v * N + w])
+          t.push_back(w);
+      if (t.empty()) {
+        empty = true;
+        break;
+      }
+    }
+    if (empty)
+      continue;
+    histB[d]++;
+    paint(d, 0, used);
+  }
+}
+void prepare() {
+  int i = 0;
+  for (int a = 0; a < 6; a++)
+    for (int b = a + 1; b < 6; b++) {
+      int c = (a == 2 && b == 3) ? 0 : i;
+      Color[a][b] = c;
+      i++;
+    }
+  for (int z = 6; z < 10; z++)
+    for (int m = 0; m < (1 << z); m++)
+      if (__builtin_popcount(m) == 6 || __builtin_popcount(m) == 5) {
+        int k = __builtin_popcount(m), t = 0;
+        Deck d;
+        vector<pair<int, int>> S;
+        for (int a = 0; a <= z; a++)
+          if (a == z || (m & (1 << a)))
+            for (int b = a + 1; b <= z; b++)
+              if (b == z || (m & (1 << b))) {
+                if (k == 6)
+                  d.e[t++] = {a, b};
+                else
+                  S.emplace_back(a, b);
+              }
+        int u = 31 - __builtin_clz(m);
+        if (u > 6) {
+          if (k == 6)
+            deck[z][u].push_back(d);
+          else
+            six[z][u].push_back(S);
+        }
+      }
+}
+
+// Finish a ten-vertex seed one vertex at a time. At each step all edge
+// choices at the new vertex must extend a proper coloring of the old one.
+using Seed = array<unsigned char, 45>;
+set<Seed> seeds;
+long long sizes[17] = {};
+Mat C;
+int present[16] = {};
+struct Test {
+  int t[21];
+};
+vector<Test> sixChecks[16][16], sevenChecks[16][16];
+int sequence[16][16];
+void initExtensions() {
+  for (int n = 10; n < 16; n++) {
+    int forced = n == 10 ? slot[4] : (n == 11 ? slot[5] : 0);
+    vector<int> p = {forced};
+    for (int i = 6; i < n; i++)
+      p.push_back(i);
+    for (int i = 0; i < 6; i++)
+      if (i != forced)
+        p.push_back(i);
+    for (int j = 0; j < n; j++)
+      sequence[n][j] = p[j];
+    for (int m = 0; m < (1 << n); m++) {
+      int k = __builtin_popcount(m);
+      if (k != 5 && k != 6)
+        continue;
+      vector<int> pts;
+      for (int j = 0; j < n; j++)
+        if (m & (1 << j))
+          pts.push_back(p[j]);
+      pts.push_back(n);
+      Test t{};
+      int h = 0;
+      for (int a = 0; a <= k; a++)
+        for (int b = a + 1; b <= k; b++)
+          t.t[h++] = 16 * pts[a] + pts[b];
+      (k == 5 ? sixChecks : sevenChecks)[n][31 - __builtin_clz(m)].push_back(t);
+    }
+  }
+}
+bool newWin(int n, int depth) {
+  for (auto &t : sevenChecks[n][depth]) {
+    int first[15] = {}, q = 0;
+    bool triple = false;
+    for (int i = 0; i < 21; i++) {
+      int k = t.t[i], c = C[k / 16][k % 16], a = first[c];
+      if (a < 0) {
+        triple = true;
+        break;
+      }
+      if (a) {
+        chosen[q++] = idx_global[(1 << (a - 1)) | (1 << i)];
+        first[c] = -1;
+      } else
+        first[c] = i + 1;
+    }
+    if (!triple && win(q))
+      return true;
+  }
+  for (auto &t : sixChecks[n][depth]) {
+    int mask = 0;
+    for (int i = 0; i < 15; i++) {
+      int k = t.t[i];
+      mask |= 1 << C[k / 16][k % 16];
+    }
+    if (mask == 32767)
+      return true;
+  }
+  return false;
+}
+void addVertex(int n, int depth, int used) {
+  if (depth == n) {
+    ++sizes[n + 1];
+    if (n < 15)
+      addVertex(n + 1, 0, 0);
+    return;
+  }
+  int a = sequence[n][depth];
+  int avail = 32767 & ~(present[a] | used);
+  // Every missing color at the chosen vertex has a unique outside partner.
+  if (!depth)
+    avail &= n < 12 ? 1 << 9 : (avail & -avail);
+  for (; avail; avail &= avail - 1) {
+    int c = __builtin_ctz(avail);
+    C[a][n] = C[n][a] = c;
+    present[a] ^= 1 << c;
+    present[n] ^= 1 << c;
+    if (depth < 4 || !newWin(n, depth))
+      addVertex(n, depth + 1, used | (1 << c));
+    present[a] ^= 1 << c;
+    present[n] ^= 1 << c;
+  }
+}
+void checkSeed() {
+  Seed key;
+  key.fill(15);
+  for (auto &T : group) {
+    array<int, 10> p;
+    for (int i = 0; i < 6; i++)
+      p[i] = T.p[i];
+    bool stabilizes = true;
+    for (int i = 0; i < 4; i++) {
+      int j = 0;
+      while (j < 4 && slot[j] != T.p[slot[i]])
+        j++;
+      if (j == 4) {
+        stabilizes = false;
+        break;
+      }
+      p[6 + i] = 6 + j;
+    }
+    if (!stabilizes)
+      continue;
+    Seed s;
+    Mat m;
+    for (int i = 0; i < 10; i++)
+      for (int j = i + 1; j < 10; j++)
+        m[p[i]][p[j]] = m[p[j]][p[i]] = T.em[Color[i][j]];
+    int z = 0;
+    for (int i = 0; i < 10; i++)
+      for (int j = i + 1; j < 10; j++)
+        s[z++] = m[i][j];
+    key = min(key, s);
+  }
+  if (!seeds.insert(key).second)
+    return;
+  memset(present, 0, sizeof present);
+  int z = 0;
+  for (int i = 0; i < 10; i++)
+    for (int j = i + 1; j < 10; j++) {
+      int c = C[i][j] = C[j][i] = key[z++];
+      assert(!(present[i] & (1 << c)) && !(present[j] & (1 << c)));
+      present[i] |= 1 << c;
+      present[j] |= 1 << c;
+    }
+  addVertex(10, 0, 0);
+}
+int main(int argc, char **argv) {
+  if (argc != 2 || strlen(argv[1]) != 1 || argv[1][0] < '0' || argv[1][0] > '3')
+    return 2;
+  int which = atoi(argv[1]);
+  if (which < 0 || which > 3)
+    return 2;
+  int id = 0;
+  for (int i = 0; i < 7; i++)
+    for (int j = i + 1; j < 7; j++) {
+      edge[id] = 1 << i | 1 << j;
+      ep[edge[id]] = id;
+      id++;
+    }
+  int t = 0;
+  map<int, int> idx;
+  for (int i = 0; i < 21; i++)
+    for (int j = i + 1; j < 21; j++)
+      if (!(edge[i] & edge[j])) {
+        edges[t] = (1 << i) | (1 << j);
+        idx[edges[t]] = t;
+        t++;
+      }
+  int s = 0;
+  for (int r = 0; r < 7; r++)
+    for (int a = 0; a < 128; a++) {
+      int rem = 127 ^ (1 << r), b = rem ^ a;
+      if (a > b || (a & ~rem) || __builtin_popcount(a) != 3)
+        continue;
+      int w[21];
+      for (int i = 0; i < 21; i++) {
+        int m = edge[i];
+        int c = (m & (1 << r)) ? (m & a ? 0 : 1)
+                               : ((m & a) == m   ? 2
+                                  : (m & b) == m ? 4
+                                                 : 3);
+        w[i] = c;
+      }
+      for (int z = 0; z < 105; z++) {
+        int m = edges[z], q = w[__builtin_ctz(m)],
+            j = w[__builtin_ctz(m & (m - 1))];
+        if (q > j)
+          swap(q, j);
+        int tbl[5][5] = {{14, 14, 14, 13, 12},
+                         {14, 14, 10, 9, 14},
+                         {14, 14, 14, 7, 6},
+                         {14, 14, 14, 4, 3},
+                         {14, 14, 14, 14, 14}};
+        columns[s][z] = tbl[q][j];
+      }
+      s++;
+    }
+  for (auto [b, t] : idx)
+    idx_global[b] = t;
+
+  extension();
+  prepare();
+  N = vv.size();
+  // Orbits of the four positions with a good missing-color partner.
+  const char *orders[4] = {"450123", "450213", "401253", "012345"};
+  for (int i = 0; i < 6; i++)
+    slot[i] = orders[which][i] - '0';
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < N; j++)
+      if (vv[j].v[slot[i]] == 9)
+        avail[0][i].push_back(j);
+  initExtensions();
+  int used[6] = {};
+  search(0, used);
+  printf("Four-star seeds %lld; inequivalent %zu; locally surviving orders "
+         "11..16:",
+         histE[3], seeds.size());
+  for (int k = 11; k <= 16; k++)
+    printf(" %lld", sizes[k]);
+  puts("");
+  const int expected[4] = {2444, 3830, 5306, 13246};
+  assert(histE[3] == expected[which]);
+  return sizes[16] ? 1 : 0;
+}
