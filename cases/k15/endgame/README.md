@@ -56,6 +56,8 @@ To enumerate the lists, choose how many colors of each two-pair type appear. A t
 
 **79 of the 86 possible count profiles at score 40 guarantee a completion**, up to exchange of A and B. This counts profiles of the 21 edges on the seven points. It gives no probability for a random start. Keep both discard rules at the top of this page.
 
+On the same rooted seven-set, **two different splits with one of the five remaining single-crossing profiles guarantee a completion**. At least one of the two splits works. [Proof and integer certificates](parity40.md#two-narrow-splits-on-the-same-rooted-seven-set-guarantee-ten-wild-edges)
+
 For a quick test, let $w$ count colors with both a root edge and an A-to-B edge within the seven points. A score-40 start finishes if **any** of the following holds.
 
 - Only one doubled color touches the root ($h=1$).
