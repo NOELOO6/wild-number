@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares]
         default: ordinary
 permissions:
   contents: read
@@ -112,6 +112,28 @@ jobs:
           FAMILY: ${{ matrix.family }}
           START: ${{ matrix.start }}
         run: python3 cases/two-triple-cuts/forest/verify_short_spectra.py "$FAMILY" --start "$START"
+  squares:
+    if: inputs.scope == 'squares'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        lower: [1256,1261,1266,1271]
+        duplicates: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep every six-cycle and constrain only the number of squares
+        env:
+          LOWER: ${{ matrix.lower }}
+          DUPLICATES: ${{ matrix.duplicates }}
+        run: python3 cases/two-triple-cuts/forest/test_square_count.py "$LOWER" "$DUPLICATES" result.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-squares-${{ matrix.lower }}-${{ matrix.duplicates }}
+          path: result.txt
+          if-no-files-found: error
   minimum:
     if: inputs.scope == 'minimum' || inputs.scope == 'both'
     runs-on: ubuntu-latest
