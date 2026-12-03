@@ -9,7 +9,7 @@ def ends (e : Edge) : V × V := if h : e.Nonempty then (e.min' h,e.max' h) else 
 def label (g : Coloring 6 15) (e : Edge) := g.paint (ends e).1 (ends e).2
 def fiber (g : Coloring 6 15) (c : Fin 15) : Matching := edges.filter (fun e => label g e = c)
 
-private theorem label_pair (g : Coloring 6 15) (x y : V) :
+theorem label_pair (g : Coloring 6 15) (x y : V) :
     label g {x,y} = g.paint x y := by
   have z := (by decide : ∀ a b : V, ends {a,b} = (a,b) ∨ ends {a,b} = (b,a)) x y
   rcases z with h|h
