@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal]
         default: ordinary
 permissions:
   contents: read
@@ -61,7 +61,7 @@ jobs:
             certificate.six.json.gz
           if-no-files-found: error
   squarefree:
-    if: inputs.scope == 'squarefree'
+    if: inputs.scope == 'squarefree' || inputs.scope == 'maximal'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -75,7 +75,11 @@ jobs:
         env:
           LOWER: ${{ matrix.bounds[0] }}
           HIGHER: ${{ matrix.bounds[1] }}
-        run: python3 cases/two-triple-cuts/forest/verify_squarefree_k51.py "$LOWER" "$HIGHER" squarefree.txt
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          options=()
+          if [[ "$SCOPE" == maximal ]]; then options+=(--ordinary-squares); fi
+          python3 cases/two-triple-cuts/forest/verify_squarefree_k51.py "$LOWER" "$HIGHER" squarefree.txt "${options[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: square-free-${{ matrix.bounds[0] }}

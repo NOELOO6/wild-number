@@ -13,13 +13,13 @@ from cut_transfer import rooted, partitions
 from socket_pair_moment import price_function
 
 
-def mean_price(caps, dlo, dhi):
+def mean_price(caps, dlo, dhi, ordinary_squares):
     def cap(h, q):
         return min(caps[h, q], caps[0,q-h])
     evaluate=price_function(26,cap,10**9)
     peaks={}
     for cycle in rooted(26):
-        if 2 in cycle:
+        if cycle[0]==2 or (not ordinary_squares and 2 in cycle[1:]):
             continue
         cells=evaluate(cycle)
         price=sum(min(v,cells[b,a,i,s,r]) for (a,b,i,r,s),v in cells.items())
@@ -36,7 +36,7 @@ def mean_price(caps, dlo, dhi):
     return ceil(UNIT*scale*min(map(support,slopes))),ceil(UNIT*elementary(cap))
 
 
-def verify(work, dlo, dhi, out):
+def verify(work, dlo, dhi, out, ordinary_squares):
     bound, mixed, avoid=[work/k for k in ('bound','mixed','avoid')]
     for source,exe in ((HERE/'rooted_socket_bounds.cpp',bound),(HERE/'minimum_socket_bounds.cpp',mixed),
                        (ABSORPTION/'avoidance.cpp',avoid)):
@@ -59,7 +59,7 @@ def verify(work, dlo, dhi, out):
             for line in query('caps',h,0).splitlines():
                 q,p=map(int,line.split())
                 caps[h,q]=Fraction(p,UNIT)
-        price,same=mean_price(caps,dlo,dhi)
+        price,same=mean_price(caps,dlo,dhi,ordinary_squares)
         target=price+same+1
         p,cells,tests=map(int,query('mixed',9,target).split())
         if p<target:
@@ -75,8 +75,9 @@ if __name__=='__main__':
     parser.add_argument('lower',type=int)
     parser.add_argument('higher',type=int)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--ordinary-squares',action='store_true')
     args=parser.parse_args()
     if not 0<=args.lower<=args.higher<=7*PAIR_COUNT:
         parser.error('duplicate-label interval outside the square-free bound')
     with tempfile.TemporaryDirectory() as temp:
-        verify(Path(temp),args.lower,args.higher,args.output.resolve())
+        verify(Path(temp),args.lower,args.higher,args.output.resolve(),args.ordinary_squares)
