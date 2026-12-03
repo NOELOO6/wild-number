@@ -3,11 +3,11 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <charconv>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
+#include <cstring>
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 using namespace std;
@@ -180,7 +180,9 @@ void orbits() {
 }
 // There must be a legal join color for which every deletion of one base
 // vertex avoids a proven win. A surviving pair is only a necessary condition.
-bool compatible(const Star &a, const Star &b) {
+bool enforceColors = false;
+int joinOptions(const Star &a, const Star &b, bool all) {
+  unsigned result = 0;
   int used = 0;
   for (int i = 0; i < 6; i++) {
     if (a[i] == b[i])
@@ -194,11 +196,139 @@ bool compatible(const Star &a, const Star &b) {
     int d = 0;
     while (d < 6 && !wins(d))
       d++;
-    if (d == 6)
-      return true;
+    if (d == 6) {
+      result |= 1u << col[6][7];
+      if (!all)
+        return result;
+    }
   }
+  return result;
+}
+// For a color occurring on one rainbow base edge, four spokes carry the
+// color. It must match the remaining six exterior vertices in three pairs.
+// Project all fifteen perfect matchings of those six onto the vertices
+// already chosen. Negative labels stand for the as-yet unnamed vertices.
+int pairId(int i, int j) {
+  if (i > j)
+    swap(i, j);
+  return j * (j - 1) / 2 + i;
+}
+uint64_t edgeBit(int i, int j) { return uint64_t(1) << pairId(i, j); }
+array<vector<uint64_t>, 1024> projections;
+void pairSix(vector<int> vertices, uint64_t present, vector<uint64_t> &out) {
+  if (vertices.empty()) {
+    out.push_back(present);
+    return;
+  }
+  int a = vertices.front();
+  for (unsigned j = 1; j < vertices.size(); j++) {
+    int b = vertices[j];
+    auto rest = vertices;
+    rest.erase(rest.begin() + j);
+    rest.erase(rest.begin());
+    pairSix(rest, present | ((a >= 0 && b >= 0) ? edgeBit(a, b) : 0), out);
+  }
+}
+void projectionTables() {
+  for (unsigned m = 0; m < 1024; m++)
+    if (__builtin_popcount(m) <= 6) {
+      vector<int> v;
+      for (unsigned b = m; b; b &= b - 1)
+        v.push_back(__builtin_ctz(b));
+      while (v.size() < 6)
+        v.push_back(-1 - int(v.size()));
+      auto &rows = projections[m];
+      pairSix(v, 0, rows);
+      sort(rows.begin(), rows.end());
+      rows.erase(unique(rows.begin(), rows.end()), rows.end());
+      assert(!rows.empty() && rows.size() <= 15);
+    }
+}
+using Families = array<vector<uint64_t>, 15>;
+// Each resource is either a selected exterior edge or one of the fifteen
+// colors. Choose one projected matching per color, covering each edge once.
+bool disjointRows(const Families &rows, uint64_t needed) {
+  if (!needed)
+    return true;
+  int counts[60] = {};
+  vector<uint64_t> usable;
+  for (int c = 0; c < 15; c++)
+    if (needed >> (45 + c) & 1) {
+      for (uint64_t row : rows[c])
+        if ((row & needed) == row) {
+          usable.push_back(row);
+          for (uint64_t b = row; b; b &= b - 1)
+            counts[__builtin_ctzll(b)]++;
+        }
+    }
+  int best = -1;
+  for (uint64_t b = needed; b; b &= b - 1) {
+    int i = __builtin_ctzll(b);
+    if (!counts[i])
+      return false;
+    if (best < 0 || counts[i] < counts[best])
+      best = i;
+  }
+  for (uint64_t row : usable)
+    if (row >> best & 1)
+      if (disjointRows(rows, needed ^ row))
+        return true;
   return false;
 }
+vector<unsigned> spokeColors;
+struct Lookup {
+  int row;
+  int forward;
+  int inverse;
+};
+vector<Lookup> lookup;
+vector<vector<int>> action;
+vector<vector<uint16_t>> joinRows, paletteMap;
+int pairOptions(int a, int b) {
+  auto &l = lookup[a];
+  return paletteMap[l.forward][joinRows[l.row][action[l.inverse][b]]];
+}
+bool canColor(const vector<int> &chosen) {
+  const int m = chosen.size();
+  uint64_t allowed[15] = {};
+  int incidentSingles[10] = {};
+  for (int i = 0; i < m; i++)
+    for (int j = 0; j < i; j++) {
+      unsigned opt = pairOptions(chosen[i], chosen[j]);
+      if (!opt)
+        return false;
+      if ((opt & (opt - 1)) == 0) {
+        if ((incidentSingles[i] | incidentSingles[j]) & opt)
+          return false;
+        incidentSingles[i] |= opt;
+        incidentSingles[j] |= opt;
+      }
+      for (unsigned b = opt; b; b &= b - 1)
+        allowed[__builtin_ctz(b)] |= edgeBit(i, j);
+    }
+  if (m < 4)
+    return true;
+  Families rows;
+  const uint64_t demandedEdges = (uint64_t(1) << (m * (m - 1) / 2)) - 1;
+  uint64_t covered = 0;
+  for (int c = 0; c < 15; c++) {
+    unsigned free = 0;
+    for (int i = 0; i < m; i++)
+      if (!(spokeColors[chosen[i]] >> c & 1))
+        free |= 1u << i;
+    for (auto row : projections[free])
+      if ((row & allowed[c]) == row) {
+        rows[c].push_back(row | (uint64_t(1) << (45 + c)));
+        covered |= row;
+      }
+    if (rows[c].empty())
+      return false;
+  }
+  if (covered != demandedEdges)
+    return false;
+  return disjointRows(rows, demandedEdges | (uint64_t(32767) << 45));
+}
+
 using Bits = vector<uint64_t>;
 vector<Bits> graph, cells;
 vector<int> selected;
@@ -211,7 +341,33 @@ void build() {
   const size_t n = stars.size(), width = (n + 63) / 64;
   graph.assign(n, Bits(width));
   cells.assign(90, Bits(width));
-  vector<vector<int>> action(symmetries.size(), vector<int>(n));
+  action.assign(symmetries.size(), vector<int>(n));
+  vector<int> inverse(symmetries.size());
+  if (enforceColors) {
+    projectionTables();
+    paletteMap.assign(symmetries.size(), vector<uint16_t>(32768));
+    for (unsigned a = 0; a < symmetries.size(); a++) {
+      Perm q;
+      const Perm &p = symmetries[a];
+      int cm[15];
+      for (int i = 0; i < 6; i++) {
+        q[p[i]] = i;
+        for (int j = i + 1; j < 6; j++)
+          cm[base[i][j]] = base[p[i]][p[j]];
+      }
+      inverse[a] =
+          find(symmetries.begin(), symmetries.end(), q) - symmetries.begin();
+      assert(inverse[a] < int(symmetries.size()));
+      for (unsigned b = 1; b < 32768; b++)
+        paletteMap[a][b] =
+            paletteMap[a][b & (b - 1)] | (1u << cm[__builtin_ctz(b)]);
+    }
+    lookup.resize(n);
+    spokeColors.resize(n);
+    for (unsigned i = 0; i < n; i++)
+      for (int c : stars[i])
+        spokeColors[i] |= 1u << c;
+  }
   for (unsigned j = 0; j < n; j++) {
     for (int t = 0; t < 6; t++)
       setBit(cells[15 * t + stars[j][t]], j);
@@ -221,18 +377,75 @@ void build() {
   vector<bool> seen(n);
   for (int r : reps) {
     vector<int> neighbors;
-    for (unsigned j = 0; j < n; j++)
-      if (compatible(stars[r], stars[j]))
+    if (enforceColors)
+      joinRows.emplace_back(n);
+    for (unsigned j = 0; j < n; j++) {
+      int opt = joinOptions(stars[r], stars[j], enforceColors);
+      if (enforceColors)
+        joinRows.back()[j] = opt;
+      if (opt)
         neighbors.push_back(j);
+    }
     for (auto &image : action)
       if (!seen[image[r]]) {
         auto &row = graph[image[r]];
         for (int j : neighbors)
           setBit(row, image[j]);
+        if (enforceColors) {
+          int id = &image - &action[0];
+          lookup[image[r]] = {int(joinRows.size()) - 1, id, inverse[id]};
+        }
         seen[image[r]] = true;
       }
   }
   assert(find(seen.begin(), seen.end(), false) == seen.end());
+  if (enforceColors) {
+    for (size_t j = 0; j < n; j += 1 + n / 600) {
+      size_t b = (j * 1777 + 37) % n;
+      assert(pairOptions(j, b) == joinOptions(stars[j], stars[b], true));
+      assert(pairOptions(j, b) == pairOptions(b, j));
+    }
+  }
+}
+// Drop stars whose edges to the selected centers cannot have distinct
+// colors. A color already forced between selected centers is unavailable at
+// either endpoint. This is only a necessary condition on a future star.
+void filterPool(Bits &pool) {
+  const int n = selected.size();
+  if (n < 3)
+    return;
+  unsigned taken[10] = {};
+  for (int i = 0; i < n; i++)
+    for (int j = 0; j < i; j++) {
+      unsigned opt = pairOptions(selected[i], selected[j]);
+      if ((opt & (opt - 1)) == 0) {
+        taken[i] |= opt;
+        taken[j] |= opt;
+      }
+    }
+  for (unsigned w = 0; w < pool.size(); w++)
+    for (uint64_t b = pool[w]; b; b &= b - 1) {
+      int star = 64 * w + __builtin_ctzll(b);
+      unsigned singles = 0, palette = 0;
+      bool ok = true;
+      for (int i = 0; i < n; i++) {
+        unsigned opt = pairOptions(selected[i], star) & ~taken[i];
+        if (!opt) {
+          ok = false;
+          break;
+        }
+        palette |= opt;
+        if ((opt & (opt - 1)) == 0) {
+          if (singles & opt) {
+            ok = false;
+            break;
+          }
+          singles |= opt;
+        }
+      }
+      if (!ok || __builtin_popcount(palette) < n)
+        pool[w] &= ~(b & -b);
+    }
 }
 using Need = array<unsigned, 6>;
 // Branch on an uncovered (base vertex,color) with the fewest candidates.
@@ -265,24 +478,38 @@ bool search(const Bits &pool, Need need) {
         assert(next[i] & b);
         next[i] ^= b;
       }
+      selected.push_back(j);
+      if (enforceColors && !canColor(selected)) {
+        selected.pop_back();
+        continue;
+      }
       Bits choices = pool;
       for (unsigned w = 0; w < pool.size(); w++)
         choices[w] &= graph[j][w];
-      selected.push_back(j);
+      if (enforceColors)
+        filterPool(choices);
       if (search(choices, next))
         return true;
       selected.pop_back();
     }
   return false;
 }
-int runSearch() {
+int runSearch(int first, int stride) {
   build();
-  for (int r : reps) {
+  int starts = 0;
+  for (int i = first; i < int(reps.size()); i += stride) {
+    ++starts;
+    int r = reps[i];
     Need need;
     for (int i = 0; i < 6; i++)
       need[i] = 32767U ^ incident[i] ^ (1U << stars[r][i]);
     selected = {r};
-    if (search(graph[r], need)) {
+    Bits pool = graph[r];
+    if (enforceColors)
+      for (unsigned j = 0; j < stars.size(); j++)
+        if (lookup[j].row < i)
+          pool[j / 64] &= ~(uint64_t(1) << (j % 64));
+    if (search(pool, need)) {
       printf("compatible cover after %llu nodes", nodes);
       for (int s : selected) {
         printf(" [");
@@ -294,13 +521,21 @@ int runSearch() {
       return 1;
     }
   }
+  printf("excluded %d orbit starts (shard %d/%d)\n", starts, first, stride);
   printf("no compatible cover; %llu search nodes\n", nodes);
   return 0;
 }
+bool parseIndex(const char *word, int &value) {
+  const char *end = word + std::strlen(word);
+  auto parsed = std::from_chars(word, end, value);
+  return parsed.ec == std::errc() && parsed.ptr == end && value >= 0;
+}
 int main(int argc, char **argv) {
-  if (argc < 2 || argc > 3 || std::string(argv[1]).size() != 1 ||
+  if (argc < 2 || argc > 5 || std::string(argv[1]).size() != 1 ||
       argv[1][0] < '1' || argv[1][0] > '6') {
-    fprintf(stderr, "Usage: %s ROOT_COUNT [counts|cover]\n", argv[0]);
+    fprintf(stderr,
+            "Usage: %s ROOT_COUNT [counts|cover|colors] [shard stride]\n",
+            argv[0]);
     return 2;
   }
   rootCount = argv[1][0] - '0';
@@ -310,9 +545,19 @@ int main(int argc, char **argv) {
   printf("%d roots, %zu eligible stars, %zu orbits\n", rootCount, stars.size(),
          reps.size());
   fflush(stdout);
-  if (argc > 2 && std::string(argv[2]) == "cover")
-    return runSearch();
-  if (argc > 2 && std::string(argv[2]) != "counts")
+  if (argc > 2 &&
+      (std::string(argv[2]) == "cover" || std::string(argv[2]) == "colors")) {
+    enforceColors = std::string(argv[2]) == "colors";
+    int shard = 0, stride = 1;
+    if ((argc > 3 && !parseIndex(argv[3], shard)) ||
+        (argc > 4 && !parseIndex(argv[4], stride)))
+      return 2;
+    if (stride < 1 || stride > 1000000 || shard >= stride ||
+        shard >= int(reps.size()))
+      return 2;
+    return runSearch(shard, stride);
+  }
+  if (argc > 3 || (argc == 3 && std::string(argv[2]) != "counts"))
     return 2;
   return 0;
 }

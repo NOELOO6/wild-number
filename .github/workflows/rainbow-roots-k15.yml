@@ -6,7 +6,15 @@ on:
         description: Implementation to replay
         type: choice
         default: cpp
-        options: [cpp, lean]
+        options: [cpp, colors, lean]
+      shard:
+        description: Zero-based start shard for the C++ search
+        type: string
+        default: '0'
+      stride:
+        description: Number of interleaved C++ shards
+        type: string
+        default: '1'
       roots:
         description: Number of permitted singleton vertices among the six
         required: true
@@ -17,17 +25,20 @@ permissions:
   contents: read
 jobs:
   cover:
-    if: inputs.checker == 'cpp'
+    if: inputs.checker != 'lean'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       ROOTS: ${{ inputs.roots }}
+      MODE: ${{ inputs.checker == 'colors' && 'colors' || 'cover' }}
+      SHARD: ${{ inputs.shard }}
+      STRIDE: ${{ inputs.stride }}
     steps:
       - uses: actions/checkout@v4
       - name: Compile the exhaustive checker
         run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -Werror cases/k15/rooted-search/rainbow-roots.cpp -o "$RUNNER_TEMP/rainbow-roots"
       - name: Check all star covers up to root-preserving symmetry
-        run: '"$RUNNER_TEMP/rainbow-roots" "$ROOTS" cover'
+        run: '"$RUNNER_TEMP/rainbow-roots" "$ROOTS" "$MODE" "$SHARD" "$STRIDE"'
   lean:
     if: inputs.checker == 'lean'
     runs-on: ubuntu-latest

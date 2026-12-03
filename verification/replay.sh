@@ -35,6 +35,7 @@ if [[ $mode == rooted-rainbow ]]; then
         "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k16/rainbow-six/$file.lean"
     done
     "$lean_bin" -j1 -s 65536 -o "$build/SelectedStars.olean" "$root/cases/k15/rooted-search/SelectedStars.lean"
+    "$lean_bin" -j1 -s 65536 "$root/cases/k15/rooted-search/CoverObstructions.lean"
     cat > "$build/Verify.lean" <<EOF
 import SelectedStars
 set_option maxRecDepth 100000
