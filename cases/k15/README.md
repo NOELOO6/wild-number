@@ -52,6 +52,7 @@ You can name any nine colors that must stay connected. At least 666 groupings co
 | Keeping one triple and clearing two of the last three splits | Every eligible first triple has at least four completions with at most one possible bad split. No score cutoff is needed. | [Counting proof](counting/) · [Lean square checks](counting/Squares.lean) |
 | Clearing two of the last three splits | A prescribed first triple leaves at most one split to check if at most 63 triples are forbidden, or at most 84 splits are marked. | [Table and proof](two-cuts.md) · [Lean](TwoCuts.lean) |
 | A local test on seven points | A score at most 39 guarantees a completion for every legal coloring of the other 99 lines | [Test and verification](endgame/) |
+| Starts scoring 40 | 69 of 86 count profiles guarantee a completion. A repeated blocked triple and maximum degree at most 25 also suffice. | [Tests and certificate](endgame/#which-starts-of-score-40-finish) |
 | A specific seven-point start scoring 40 | Any legal coloring of the other 99 lines admits a completion with ten wild lines | [21-edge table](endgame/#a-score-of-40-that-always-works) · [Lean check](endgame/Completion.lean) |
 | The next score can fail | One score-40 start fails all 280 completions. Exchanging points 3 and 4 gives ten successful wild lines. | [Walkthrough](endgame/#a-score-of-40-that-gets-stuck) · [Lean](endgame/Sharp40.lean) |
 | Fixing two triples early | A coloring defeats all 280 completions of one choice, then admits a different grouping | [Example](anchor-obstruction.json) |

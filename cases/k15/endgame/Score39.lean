@@ -79,20 +79,21 @@ def lookup3 (n : Nat) := (Array.range (n*n*n)).map fun k =>
   (tripTypes n).toList.idxOf (lo,a+b+c-lo-hi,hi)
 
 def cell (code i : Nat) := (code >>> (2*i)) % 4
+def priceCell (n code i : Nat) := if n ≤ 4 then cell code i else (code >>> (3*i)) % 8
 def assignments (sizes : Array Nat) : Nat → Array Nat
   | 0 => #[0]
   | k+1 => (Array.range sizes.size).flatMap fun j =>
     if sizes[j]! == 0 then #[] else
-      (assignments (sizes.set! j (sizes[j]!-1)) k).map (fun code => (code <<< 2) ||| j)
+      (assignments (sizes.set! j (sizes[j]!-1)) k).map (fun code => (code <<< (if sizes.size ≤ 4 then 2 else 3)) ||| j)
 
 def weight (r : Price) (tbl : Array Nat) (code : Nat) (t : Array Nat) :=
   let n := r.sizes.size
-  r.weights[tbl[n*n*cell code t[0]! + n*cell code t[1]! + cell code t[2]!]!]!
+  r.weights[tbl[n*n*priceCell n code t[0]! + n*priceCell n code t[1]! + priceCell n code t[2]!]!]!
 def bid (r : Price) (tbl : Array Nat) (code : Nat) (e : Nat × Nat) : Int :=
   let (a,b) := e
   let n := r.sizes.size
-  if b < 7 then 0 else if a < 7 then r.edge[n*group a+cell code (b-7)]!
-  else r.edge[3*n + tbl[n*cell code (a-7)+cell code (b-7)]!]!
+  if b < 7 then 0 else if a < 7 then r.edge[n*group a+priceCell n code (b-7)]!
+  else r.edge[3*n + tbl[n*priceCell n code (a-7)+priceCell n code (b-7)]!]!
 def pricesValid (r : Price) := Id.run do
   let n := r.sizes.size
   let t2 := lookup2 n
@@ -148,7 +149,7 @@ def extra (p : Array Nat) :=
 def totalRoles : Array Nat := #[3,3,3,9,3]
 def singles := (Array.range 5).map fun i =>
   kinds.toList.idxOf ((Array.range 5).map (fun j => if i==j then 1 else 0))
-def makeRows (remaining row : Array Nat) (nColors paid : Nat) : List Nat → Array (Array Nat)
+def makeRowsUpTo (limit : Nat) (remaining row : Array Nat) (nColors paid : Nat) : List Nat → Array (Array Nat)
   | [] => Id.run do
     let used := nColors+remaining.toList.sum
     if used > 15 then return #[]
@@ -159,10 +160,11 @@ def makeRows (remaining row : Array Nat) (nColors paid : Nat) : List Nat → Arr
     let mut out := #[]
     let p := kinds[i]!
     for count in [:11] do
-      if use remaining p count && paid+count*extra p ≤ 3 then
-        out := out ++ makeRows (removeUsed remaining p count) (row.set! i count)
+      if use remaining p count && paid+count*extra p ≤ limit then
+        out := out ++ makeRowsUpTo limit (removeUsed remaining p count) (row.set! i count)
           (nColors+count) (paid+count*extra p) is
     return out
+def makeRows := makeRowsUpTo 3
 def rows := makeRows totalRoles (Array.replicate kinds.size 0) 0 0 doubleTypes.toList
 def swapKind (p : Array Nat) := #[p[1]!,p[0]!,p[4]!,p[3]!,p[2]!]
 def swapped (row : Array Nat) := kinds.map (fun p => row[kinds.toList.idxOf (swapKind p)]!)

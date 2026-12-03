@@ -52,6 +52,31 @@ For each such list, twelve rules price the edges after dividing the remaining ni
 
 To enumerate the lists, choose how many colors of each two-pair type appear. A type can occur at most ten times because the seven points have 21 edges. The five category totals are 3, 3, 3, 9 and 3. After the two-pair colors are chosen, those totals force all the one-pair colors. The rest are absent. The Lean checker considers both orders of A and B. A matching of a given pair type can be put in the listed standard form by permuting within A, within B and on the other nine points. The proof checks the possible matching types and evaluates the integer inequalities directly. The graph-to-cut and relabeling arguments are written here.
 
+## Which starts of score 40 finish?
+
+**69 of the 86 possible count profiles at score 40 guarantee a completion**, up to exchange of A and B. This counts profiles of the 21 edges on the seven points. It gives no probability for a random start. Keep both discard rules at the top of this page.
+
+For a quick test, let $w$ count colors with both a root edge and an A-to-B edge within the seven points. A score-40 start finishes if **any** of the following holds.
+
+- Only one doubled color touches the root ($h=1$).
+- At most thirteen colors occur on the seven points.
+- $w$ equals two or three.
+- Fourteen colors occur and $w<4$.
+
+For the full test, tabulate the counts of the fourteen types in the order of [Score39.kinds](Score39.lean). Choose the lexicographically smaller row under exchange of A and B. Take the counts at zero-based indices 3, 4, 6, 7, 9, 10, 12 and 13 as decimal digits in that order. If this number is absent from [Score40.unresolved](Score40.lean), the start finishes. An exception means the price test is inconclusive.
+
+### What failure would require
+
+For every exception, $h=4$ and $j=0$. If $w=4$, failure forces the distinct blocked triples to be precisely the forty triples meeting a fixed five-point subset of the nine in an odd number of vertices. There are ten triples wholly in the five and thirty meeting it once. The five is unique, since it consists of the points of degree twelve. If $w=0$ or $w=1$, failure requires a point in at least 26 distinct blocked triples, with one further possibility for $w=0$ alone. In that case the family may be a relabeling of blocker 13 in the filtered catalogue, of size 40 and maximum degree 22.
+
+Consequently **one repeated triple and maximum degree at most 25 suffice at every start of score 40**. Repetition across colors leaves fewer than 40 distinct triples, excluding both size-40 possibilities.
+
+### Certificate
+
+The count profiles record the numbers of colors of each type. The enumeration uses the same capacities and double-color costs as at score 39, with an extra-cost budget of four. For each of the 89 catalogue entries of size at most 40, a weighted sum of its triples is a lower bound on the weight required to contain it. The seventeen price rules use up to five cells on the nine points. Each rule upper-bounds the marked weight by a color-type price plus the prices of the matching edges. The checker tests every assignment of points to cells for each matching type. Summing over colors uses every edge once. Each supplied witness chooses a placement of the blocker in the same cells. A strict excess over the row budget excludes that blocker, since the triple weights are nonnegative. At either surviving catalogue entry of size 40, containment forces equality by the score bound.
+
+[Score40.lean](Score40.lean) rechecks the integer prices, profile counts, placements and obstruction alternatives with Lean's native evaluator. The graph and catalogue interpretations follow the written argument for score 39. For a full replay including the catalogue, run `./verification/replay.sh k15`.
+
 ## A score of 40 that gets stuck
 
 Keep the first two triples as **{1, 2, 3}** and **{4, 5, 6}**. In the example below, all 28 possible triples containing point 15 among the remaining nine points are blocked. Every way of dividing those nine points into triples must use one of the 28. So all 280 ways to finish this start fail.
