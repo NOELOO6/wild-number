@@ -4,6 +4,8 @@
 
 [Four winning deletions per rainbow six, exact partial colorings and fourteen rooted searches](rooted-search/)
 
+[All completions with an order-four symmetry are solved for every deletion](order-four/). In a counterexample every nonidentity symmetry must be an involution and all symmetries commute.
+
 [Every deletion under a four-fixed involution with two-ring attachments has wild number ten](four-fixed/). The three fixed colors of an arbitrary four-fixed involution also reduce to 22 fixed-deletion or 40 exchanged-deletion frames.
 
 [Every deletion under an involution fixing six vertices has wild number ten](six-fixed/). An explicit coloring requires a partition that breaks the symmetry.

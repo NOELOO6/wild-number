@@ -1,0 +1,19 @@
+name: Independently replay the two eight-cycle K15 palettes in Lean
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.19.0
+        run: |
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl -fL --retry 3 -o "$archive" https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Replay the matching-orbit catalogue and all palette and layout checks
+        run: bash verification/replay.sh order-eight
