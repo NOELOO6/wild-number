@@ -34,6 +34,19 @@ After the cyclic exclusions, any two distinct nonidentity symmetries of a counte
 The checker applies all four group elements when testing a matching orbit. A choice of chosen vertex is needed for each distinct stabilizer of a vertex. The initial normalization uses equivariant permutations: a base vertex of a transitive orbit can be sent to any vertex with exactly the same stabilizer, and the images of the other points follow by applying the group. The three two-point stabilizers remain distinguished during the search.
 
 
+**The only remaining Klein action is the free action on four orbits of size four.** All 26 prescribed-deletion checks on the other eight types passed. For every root the two totals agree with the independent census. In particular, a counterexample completion with a nonidentity symmetry fixing any vertex can have only two vertex symmetries in total. The identity is counted. [Klein verification and independent censuses](https://github.com/NOELOO6/wild-number/actions/runs/47055440788)
+
+| Action | Marked vertex representatives | Orbit covers | Labeled palettes |
+| --- | --- | ---: | ---: |
+| V00023 | 0, 12 | 29,111,814,936 | 2,336,520,241,152 |
+| V00113 | 0, 12, 14 | 0 | 0 |
+| V00222 | 0, 8, 12 | 930,515,400 | 237,126,942,720 |
+| V01122 | 0, 8, 10, 12 | 0 | 0 |
+| V02221 | 0, 4, 8, 12 | 8,508,888 | 88,232,951,808 |
+| V20013 | 0, 12, 14 | 0 | 0 |
+| V21112 | 0, 8, 10, 12, 14 | 669,088 | 7,383,220,224 |
+| V40003 | 0, 12 | 26,629,560 | 44,280,152,064 |
+
 ### A rigidity theorem at every even order above eight
 
 In a minimum coloring on more than eight vertices, two commuting color-permuting involutions, each fixing exactly two vertices, must coincide. To see this, a two-fixed involution fixes just one color. At each moved point, the edge to its image has this color, since the involution exchanges its endpoints. Commuting vertex permutations induce commuting permutations on colors, so each preserves the other's unique fixed color. The two colors therefore agree. Off the union of their two fixed pairs the vertex permutations equal the same color matching. Their product fixes at least $N-4>N/2$ vertices, forcing the product to be the identity. This explains the zero census counts for V00113, V01122 and V20013 without a computer search. Lean proves the theorem for the graph coloring itself using only the three foundational axioms. [Lean proof](TwoFixedRigidity.lean)

@@ -1,0 +1,40 @@
+name: Check triangle-bearing projected colors in the two-fixed K15 problem
+on:
+  workflow_dispatch:
+    inputs:
+      exceptions:
+        description: Number of projected color pairs without a triangle
+        type: choice
+        options: ['0', '1']
+        default: '0'
+run-name: Check two-fixed K15 projections with ${{ inputs.exceptions }} triangle-free pairs
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        frame: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    defaults:
+      run:
+        working-directory: cases/k15/two-fixed
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-check every possible designated deletion
+        env:
+          FRAME: ${{ matrix.frame }}
+          EXCEPTIONS: ${{ inputs.exceptions }}
+        run: |
+          g++ -O3 -std=c++17 -Wall -Wextra -Werror triangle-covers.cpp -o "$RUNNER_TEMP/check"
+          count=$(python3 count_supports.py star-frames.txt "$FRAME" "$EXCEPTIONS")
+          echo "Independent support census $count"
+          for root in {0..15}; do
+            result=$("$RUNNER_TEMP/check" star-frames.txt "$FRAME" "$root" "$EXCEPTIONS")
+            echo "$result"
+            [[ "$result" == *", supports $count,"* ]]
+          done
