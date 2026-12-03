@@ -124,6 +124,11 @@ def verify(repo,tables):
     print('All 48 one-triple profile positions match the independent component recursion.')
     conn=Fraction(connected((0,0,0,16)),pairings(48))
     matching_bound = (Fraction(1),0,0)
+    from planted_bridge_prices import bridge_prices
+    intrinsic_star, ordinary_stars, root_stars = bridge_prices()
+    six_point = (Fraction(1),0,0)
+    guarded = {}
+    two_frames = (Fraction(1),0)
     cases_checked = 0
     minvalue=Fraction(1)
     pathwise=Fraction(1)
@@ -170,6 +175,16 @@ def verify(repo,tables):
             # color: the required partner of its center lies in the first leaf.
             edgecap = clean_edges(48,local_counts[48])
             lowcap = min(edgecap,4*labels)
+            # Every rejected layout has at least two nonintrinsic small
+            # components, unless it is already excluded by an intrinsic color.
+            # Count the exterior pairs here with all their color labels.
+            pair_mass = edgecap * block_rate(48,2) * ranges[42][1]
+            one_extra = ranges[48][0] - f*min(1-conn,exterior) - (pair_mass+mixed+long)/2
+            six_point = min(six_point, (one_extra,density,f))
+            stars = f*intrinsic_star + (45+f)*ordinary_stars + (3-f)*root_stars
+            guarded[f] = min(guarded.get(f,(Fraction(1),0)), (one_extra-stars/4,density))
+            if f == 1:
+                two_frames = min(two_frames, (one_extra-stars/2,density))
             wedge_budget = 82*edgecap + 20*lowcap
             wedge_price = wedge_budget*block_rate(48,3)*ranges[39][1]
             matching_bound=min(matching_bound,(lower-three_pairs-wedge_price,density,f))
@@ -182,6 +197,16 @@ def verify(repo,tables):
     print('Only exterior pair components:',witness,minvalue,float(minvalue))
     print('Isolated edges and two-edge paths:',pathwitness,pathwise,float(pathwise))
     print('At most two edges, mutually disjoint:',matching_bound,float(matching_bound[0]))
+    assert six_point == (Fraction(18619005754647214842547,512408152157076175000000),816,3)
+    assert guarded == {
+        1: (Fraction(194280647438847837978779,8198530434513218800000000),818),
+        2: (Fraction(1148953149102020221822549,94283099996902016200000000),817),
+        3: (Fraction(723487261879149579871,1071398863601159275000000),816),
+    }
+    assert two_frames == (Fraction(16392048091303773978779,8198530434513218800000000),818)
+    print('At most one additional failed color:', six_point)
+    print('Six-point completion with bounded losses for each connected color:', guarded)
+    print('Two choices of exterior triple at multiplicity one:', two_frames)
     return matching_bound[0]
 
 

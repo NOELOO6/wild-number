@@ -87,7 +87,8 @@ export LEAN_PATH="$build:$("$lake" env printenv LEAN_PATH)"
 if [[ ${1:-bounds} == rooted-k51 ]]; then
     files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower}
         cases/two-triple-cuts/{NearLongComponents,RepairDistribution,DestinationRepairs,SocketTransfers}
-        cases/two-triple-cuts/{FourShore,DistinctTransfers,SixSocketFrame,SubsystemRedraw,Endpoint750,LevelTransfers,TwoFailureRepairs,PlantedRootRepairs})
+        cases/two-triple-cuts/{FourShore,DistinctTransfers,SixSocketFrame,SubsystemRedraw,Endpoint750,LevelTransfers,TwoFailureRepairs,PlantedRootRepairs,PlantedSix,NineRootSplits,TransversalFrame}
+        cases/one-extra/DrawingCheck cases/two-triple-cuts/FivePointSubsystem)
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done

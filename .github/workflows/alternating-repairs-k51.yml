@@ -24,3 +24,7 @@ jobs:
       - run: python3 check_joint_transfers.py
       - run: python3 check_level_transfers.py
       - run: python3 two_failure_price.py
+      - run: python3 planted_bridge_prices.py
+      - run: python3 planted_root_sources.py
+      - run: python3 check_nine_root_splits.py
+      - run: python3 check_transversal_frames.py
