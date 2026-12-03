@@ -56,6 +56,29 @@ theorem components_minus_one {α : Type*} (components : Finset α) (blocks : α 
     Finset.filter_card_add_filter_neg_card_eq_card _
   omega
 
+
+/-- Each changed near-perfect matching contributes at most its number of ordinary edges
+    to the union of old and new forbidden triples. -/
+theorem redraw_bound {α ι : Type*} [DecidableEq α] (old current : Finset α)
+    (changed : Finset ι) (rows : ι → Finset α) (edges : ℕ)
+    (covered : current ⊆ old ∪ changed.biUnion rows)
+    (perColor : ∀ i ∈ changed, (rows i).card ≤ edges) :
+    current.card ≤ old.card + changed.card * edges := by
+  exact (card_le_card covered).trans ((card_union_le _ _).trans
+    (Nat.add_le_add_left (card_biUnion_le_card_mul changed rows edges perColor) _))
+
+theorem nine_changes {α ι : Type*} [DecidableEq α] (old current : Finset α)
+    (changed : Finset ι) (rows : ι → Finset α)
+    (covered : current ⊆ old ∪ changed.biUnion rows)
+    (perColor : ∀ i ∈ changed, (rows i).card ≤ 25)
+    (steiner : old.card = 425) (nine : changed.card ≤ 9) :
+    current.card ≤ 650 := by
+  have h := redraw_bound old current changed rows 25 covered perColor
+  omega
+
+#print axioms redraw_bound
+#print axioms nine_changes
+
 #print axioms count_below
 #print axioms components_minus_one
 end WildSieve.NearLongComponents
