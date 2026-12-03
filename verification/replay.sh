@@ -7,7 +7,7 @@ build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build${LEAN_PATH:+:$LEAN_PATH}"
 mode=${1:-all}
-case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three|order-five) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three|order-five]" >&2; exit 2;; esac
+case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three|order-five|six-fixed-frames) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three|order-five|six-fixed-frames]" >&2; exit 2;; esac
 "$lean_bin" --version
 build_catalogue() {
     cp "$root/cases/k15/endgame/BlockCatalogue.lean" "$build/"
@@ -16,6 +16,10 @@ build_catalogue() {
     gzip -dc "$root/cases/k15/endgame/cert43.blocks.gz" > "$build/cert.blocks"
     "$lean_bin" --root="$build" -s 65536 -o "$build/BlockCatalogue.olean" "$build/BlockCatalogue.lean"
 }
+if [[ $mode == six-fixed-frames || $mode == all || $mode == k15 ]]; then
+    "$lean_bin" --root="$root" -s 65536 "$root/cases/k15/six-fixed/SixFixedFrames.lean"
+    if [[ $mode == six-fixed-frames ]]; then exit 0; fi
+fi
 if [[ $mode == order-three || $mode == all || $mode == k15 ]]; then
     "$lean_bin" --root="$root" -s 65536 -o "$build/Teams.olean" "$root/cases/k15/Teams.lean"
     for name in OrderThreeCensus OrderThreeClasses OrderThreeFrames; do

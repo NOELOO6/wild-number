@@ -4,7 +4,7 @@
 
 [Four winning deletions per rainbow six, exact partial colorings and fourteen rooted searches](rooted-search/)
 
-[Six fixed vertices can force every invariant partition to fail](six-fixed/)
+[Every deletion under an involution fixing six vertices has wild number ten](six-fixed/). An explicit coloring requires a partition that breaks the symmetry.
 
 [All five rooted profiles can require a transfer between exterior triples](root-rotations/exterior-transfer.md)
 
