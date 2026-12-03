@@ -50,6 +50,7 @@ Int regionalCap(Model &model, int q, int reserve) {
   return min(cap,best);
 }
 
+#ifndef WILD_NUMBER_SOCKET_PAIR_LIBRARY
 int main(int argc,char **argv){
   if(argc!=5 && argc!=6)throw logic_error("supply mode, reserve, lower X and upper X");
   const string mode=argv[1];
@@ -75,3 +76,4 @@ int main(int argc,char **argv){
     cout<<model.shortAvoidance(1275,dup,x,true).lo<<' '<<rule.longUpper(model,1275,dup,x)<<'\n';
   }else throw logic_error("unknown mode");
 }
+#endif
