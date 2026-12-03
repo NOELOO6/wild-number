@@ -4,7 +4,7 @@
 
 Name the six vertices 0 through 5, and name each of the fifteen colors by its edge among the six. For each of the ten vertices outside, record the colors of its edges to 0 through 5, in that order. Call the resulting six-tuple a star. It has distinct entries and its entry at position $i$ cannot name an edge through $i$.
 
-Every prescribed vertex lies in a rainbow five-set that extends to a six-set with at least thirteen colors. A [separate exhaustive C++ search](one-repeat.md) also settles one doubled color. A second [C++ search](two-cycle.md) settles the alternating four-cycle. Three patterns with two doubled colors remain. [Counting proof](five.md)
+Every prescribed vertex lies in a rainbow five-set that extends to a six-set with at least thirteen colors. A [separate exhaustive C++ search](one-repeat.md) also settles one doubled color. A second [C++ search](two-cycle.md) settles the alternating four-cycle. The three remaining patterns are settled in the [complete K16 proof](exact.md). [Counting proof](five.md)
 
 ## Which seven-point tests are used?
 
@@ -29,4 +29,4 @@ The compatibility graph is computed directly from the seven-point tests. A permu
 
 ## Verification scope
 
-Run `lean cases/k16/rainbow-six/RainbowSix.lean` from the repository root with its pinned Lean version. The finite exclusion uses Lean's native evaluator. The translation from a proper coloring to ten mutually compatible stars, and the use of the earlier endgame results, are the written steps above. The unrestricted K16 conjecture remains open here.
+Run `lean cases/k16/rainbow-six/RainbowSix.lean` from the repository root with its pinned Lean version. The finite exclusion uses Lean's native evaluator. The translation from a proper coloring to ten mutually compatible stars, and the use of the earlier endgame results, are the written steps above. The [complete K16 proof](exact.md) covers the other shapes.

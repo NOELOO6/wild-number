@@ -1,5 +1,7 @@
 # Sixteen points
 
+**Every minimum proper coloring of K16 has wild number ten.** The last search covered 13,101,937 ten-vertex seeds across 44 configurations. None reached eleven vertices. The proof combines Lean graph reductions and exhaustive C++ searches. [Full proof, verification scope and replay](rainbow-six/exact.md)
+
 If deleting a point gives the three-point pattern on K15, the same ten wild lines work before and after the deletion. This covers every proper choice of the 66 ordinary lines among the twelve outside points. [Three-point test](../k15/three-stars/) · [Lean theorem on both graph sizes](../k15/three-stars/RestoreRoot.lean)
 
 For **any thirteen colors named in advance**, at least 449,107 ten-line groupings connect all thirteen. At least 8,527 of them also connect one or both remaining colors. This holds for every coloring. [Counting proof and exact example](last-two/)
