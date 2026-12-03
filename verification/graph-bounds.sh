@@ -71,10 +71,28 @@ if [[ ${1:-bounds} == steiner-k15 || ${1:-bounds} == cyclic-k21 || ${1:-bounds} 
         fi
     done
 fi
+if [[ ${1:-bounds} == rooted-k51 ]]; then
+    modules=(Mathlib/Data/Nat/Choose/Basic Mathlib/Data/Fintype/Fin Mathlib/Data/Fintype/Pi Mathlib/Tactic/Contrapose)
+    for module in "${modules[@]}"; do
+        if [[ ! -f .lake/build/lib/lean/"$module".olean ]]; then
+            "$lake" exe cache get "${modules[@]/%/.lean}"
+            break
+        fi
+    done
+fi
 build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build:$("$lake" env printenv LEAN_PATH)"
 "$lean" --version
+if [[ ${1:-bounds} == rooted-k51 ]]; then
+    files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower}
+        cases/two-triple-cuts/{NearLongComponents,RepairDistribution,DestinationRepairs,SocketTransfers}
+        cases/two-triple-cuts/{FourShore,DistinctTransfers,SixSocketFrame,SubsystemRedraw,Endpoint750})
+    for file in "${files[@]}"; do
+        "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
+    done
+    exit 0
+fi
 if [[ ${1:-bounds} == rainbow-k16 ]]; then
     files=(cases/anchored/AlternatingOrbits verification/graph-bounds/UniformCuts
         cases/anchored/{PairFibers,PairPlacement} cases/k16/Delete cases/k19/EdgeWalk
