@@ -23,3 +23,5 @@ Each row verifies that this is at most $\frac{999}{1000}\,16\sum_D w_D$. Samplin
 Lean recomputes all matching probabilities for 764 quotients on 3,839 designs and verifies all 562 price inequalities. The independent Python replay additionally checks exhaustiveness of the profiles, root relabelings and refinements, and requires every supplied price certificate to be used. Both replays use exact integer arithmetic. [Lean checker](PairPrices16.lean) · [Census and independent replay](verify.py)
 
 From the repository root run `./verification/graph-bounds.sh k16-paired-teams`.
+
+If the team involution is itself a color, twelve further colors preserving the teams suffice. The two residual matchings may be redrawn arbitrarily in a proper coloring. [Two residual colors, all prescribed deletions](two-residual.md)
