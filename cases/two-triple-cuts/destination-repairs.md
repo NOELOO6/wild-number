@@ -1,0 +1,27 @@
+# Moving a sole long failure into short cuts at K51
+
+Every minimum proper coloring of K51 either admits a winning 34-edge layout or has a 34-edge layout with exactly one disconnected color and at least **three different ordinary exchanges** with the following property. Before an exchange, both components of the failed color contain at least three triples. After the exchange, that color connects and **every disconnected color has exactly two components, the smaller on just one or two triples**. This applies to all fifty other colors simultaneously. Each such small component contains one of the two changed triples. The same conclusion holds on restoring the singleton at K52.
+
+A separate choice of initial layout gives **118 exchanges** if the smaller component at the destination may contain up to three triples, or **244 exchanges** if it may contain up to four. Several colors can be disconnected at the destination. The unrestricted K51 problem still requires a layout where all of them connect.
+
+## Counting exchanges in both directions
+
+Complete the coloring to 51 perfect matchings on 52 vertices, keeping the added singleton fixed. A valid starting layout has all one- and two-triple cuts absent and exactly one failed color $c$, with its smaller shore on $a$ triples, $3\le a\le 8$. The global forest margin of 32,400 per million implies that in a coloring without a winner, at least 64,800 layouts per million are valid starts. Indeed a start contributes at most one to twice the short-cut-free indicator minus the long-component charge; all other layouts contribute at most zero when no winner exists. [Forest verification](https://github.com/NOELOO6/wild-number/actions/runs/47100313128)
+
+For an opposing color $d$, write $F_{ab}$ for the earlier conditioned count of a closed $c$-shore on $a$ triples with its two components connected internally, together with a cross-shore exchange aligning a previously unaligned $d$-cut on $b$ triples. Ignore other colors in this upper count. The alternating cycles of $c$ and $d$, with the cycle containing the singleton distinguished, determine the value. [Connected-shore calculation](conditional-repairs.md)
+
+Suppose the exchange actually connects $c$ and disconnects the previously connected $d$. In $d$ removing the two switched edges and reconnecting them produces exactly two components. Indeed only two edges cross the new cut in the old matching. If they are nonbridges their deletion separates the two shores. If both are bridges, their deletion makes three pieces, and the switch joins the two outside pieces. The other case cannot close a cut. The new cut is unique up to complement and the smaller component contains at least one changed block, since otherwise it was already closed. Inverting the same exchange starts with the two connected shores of $d$ and makes a previously unaligned $c$-cut. The rooted alternating-cycle type is unchanged when $c,d$ exchange roles: reflection of the distinguished cycle fixes its root and interchanges edge colors, and each other even cycle has a corresponding relabeling. The number of genuine transfers with these marked sizes is therefore at most $\min(F_{ab},F_{ba})$. Different opposing colors may charge the same swap.
+
+## Paying according to the starting shore
+
+For $a=3,4,5,6,7,8$ use thresholds $q_a=366,454,526,576,612,630$, respectively. Let $k$ be the proposed maximum number of exchanges with no opposing destination cut of a specified size range. Put $w_a=1/(q_a-k)$. On a valid starting layout let $R$ be its number of exchanges repairing $c$. If at most $k$ exchanges avoid the charged cuts, then
+$$1\le w_a\left(\max(q_a-R,0)+\#\{\text{charged exchanges with multiplicity}\}\right).$$
+Sum over every valid starting layout and divide by the number of all layouts. To bound the first term sum over all 51 possible colors and all their two-connected-component pairings of the right sizes. The [bridge recurrence](repair-distribution.md) gives each pairing's $R$ exactly. To bound the second term sum the weighted bidirectional counts over ordered color pairs.
+
+There are 2,550 ordered pairs. With $m$ distinct rooted forbidden triples and $f_T$ colors marking triple $T$, the number of ordered pairs whose alternating cycle at the root has length four is $\sum_T f_T(f_T-1)\le 3(1275-m)$, since $1\le f_T\le3$. The full K51 theorem through 675 rooted triples implies that any counterexample has $m\ge676$. At most 1,797 pairs therefore have the root on a four-cycle. Maximize the combined weighted price separately over the two classes of rooted types. [Rooted triple theorem](steiner-redraws.md)
+
+For $k=2$ and destination cuts on at least three triples, the resulting normalized charge is exactly
+$$\frac{114228342098614792033210268840347671816}{1763571187897381929032799621008535940625}<\frac{64800}{1000000}.$$
+This contradicts the minimum density of valid starts. The same comparison passes for $k=117$ with destination cuts on at least four triples, and $k=243$ with destination cuts on at least five. Thus the three existence claims follow, each on its own choice of layout.
+
+The census traverses all 1,575 rooted alternating-cycle types and compares its transfer bounds to direct switches on every K9 layout. Lean checks the finite weighted-witness implication and the three final numerical inequalities in its kernel. [Replay](destination_repairs.py) · [Lean inequalities](DestinationRepairs.lean)

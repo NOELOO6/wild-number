@@ -71,39 +71,61 @@ def tipped(u, v, mark, inner, cross, outer, side):
         val += refinements(uu, vv, 1 - mark, cross)
     return val
 
-def costs(parts, j):
-    """Count old opposing cuts and new opposing cuts over all eligible starting layouts."""
-    p = sum(parts)
-    n = 2 * p - 1
-    a = 3 * j
+@cache
+def support_costs(p, j, t, h, beta, mate):
+    """Conditional old and new costs per support with this alternating-cycle signature."""
+    n = 2*p - 1
+    a = 3*j
+    b = 2*t - beta
     alpha = j % 2
     k = (a - alpha) // 2
-    old_total = new_total = 0
-    # Mark the second-color support B. Select the first-color shore from whole edges.
-    for (t, h, beta, mate), mult in first_supports(parts).items():
-        b = 2 * t - beta
+    old_total = 0
+    new_total = 0
+    root_type = beta + mate
+    inside = h - (root_type == 2)
+    cross = 2 * (t - h) - (root_type == 1)
+    outside = p - 2 * t + h - (root_type == 0)
+    lmark = 1 - mate if alpha else -1
+    rmark = 1 - mate if not alpha else -1
+    for x in range(min(k, inside) + 1):
+        for y in range(max(0, k - x - outside), min(k - x, cross) + 1):
+            z = k - x - y
+            i = 2 * x + y + alpha * mate
+            w = comb(inside, x) * comb(cross, y) * comb(outside, z)
+            if i % 3 == 0:
+                old_total += w * refinements(i, a - i, lmark, y) * refinements(b - i, n - a - b + i, rmark, cross - y)
+                continue
+            # One ordinary point switches cells on each shore in opposite directions.
+            g = 0 if i % 3 == 1 else 1
+            left = tipped(i, a - i, lmark, x, y, z, g)
+            right = tipped(b - i, n - a - b + i, rmark, inside - x, cross - y, outside - z, 1 - g)
+            new_total += w * left * right
+    return old_total, new_total
+
+
+def cut_transitions(parts, j, supports=None):
+    """Count old cuts and new cuts, the latter by the number of triples on the smaller shore."""
+    p = sum(parts)
+    n = 2*p - 1
+    old_total = 0
+    new_cuts = [0] * (n // 6 + 1)
+    if supports is None:
+        supports = first_supports(parts)
+    for (t, h, beta, mate), mult in supports.items():
+        b = 2*t - beta
         if b % 3 or not 0 < b <= n // 2:
             continue
-        root_type = beta + mate
-        inside = h - (root_type == 2)
-        cross = 2 * (t - h) - (root_type == 1)
-        outside = p - 2 * t + h - (root_type == 0)
-        lmark = 1 - mate if alpha else -1
-        rmark = 1 - mate if not alpha else -1
-        for x in range(min(k, inside) + 1):
-            for y in range(max(0, k - x - outside), min(k - x, cross) + 1):
-                z = k - x - y
-                i = 2 * x + y + alpha * mate
-                w = mult * comb(inside, x) * comb(cross, y) * comb(outside, z)
-                if i % 3 == 0:
-                    old_total += w * refinements(i, a - i, lmark, y) * refinements(b - i, n - a - b + i, rmark, cross - y)
-                    continue
-                # One ordinary point switches cells on each shore in opposite directions.
-                g = 0 if i % 3 == 1 else 1
-                left = tipped(i, a - i, lmark, x, y, z, g)
-                right = tipped(b - i, n - a - b + i, rmark, inside - x, cross - y, outside - z, 1 - g)
-                new_total += w * left * right
-    return (old_total, new_total)
+        old, count = support_costs(p, j, t, h, beta, mate)
+        old_total += mult * old
+        new_cuts[b // 3] += mult * count
+    return old_total, new_cuts
+
+
+def costs(parts, j):
+    """Count old opposing cuts and new opposing cuts over all eligible starting layouts."""
+    old, new = cut_transitions(parts, j)
+    return old, sum(new)
+
 
 def verify(n, smaller):
     triples = n // 3

@@ -15,3 +15,4 @@ jobs:
       - run: python3 cut_transfer.py
       - run: python3 check_conditional.py
       - run: python3 conditional_swaps.py
+      - run: python3 destination_repairs.py
