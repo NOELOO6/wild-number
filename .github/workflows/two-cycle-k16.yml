@@ -1,0 +1,19 @@
+name: Check the alternating four-cycle K16 search
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -pedantic cases/k16/rainbow-six/two_cycle.cpp -o "$RUNNER_TEMP/two-cycle"
+      - name: Exhaust the selected templates
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: /usr/bin/time -v "$RUNNER_TEMP/two-cycle" "$SHARD" 4
