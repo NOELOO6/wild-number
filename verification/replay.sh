@@ -101,7 +101,8 @@ if [[ $mode == k15 || $mode == all ]]; then
 fi
 if [[ $mode == k16 || $mode == all ]]; then
     "$lean_bin" -o "$build/RainbowSix.olean" -s 65536 "$root/cases/k16/rainbow-six/RainbowSix.lean"
-    "$lean_bin" -s 65536 "$root/cases/k16/rainbow-six/TwoStars.lean"
+    "$lean_bin" -s 65536 -o "$build/TwoStars.olean" "$root/cases/k16/rainbow-six/TwoStars.lean"
+    "$lean_bin" -s 65536 "$root/cases/k16/rainbow-six/SingleShape.lean"
     "$lean_bin" "$root/cases/k16/rainbow-six/RainbowFive.lean"
     "$lean_bin" -s 65536 "$root/cases/k16/four-colors/FourColors.lean"
     "$lean_bin" "$root/cases/k16/Untouched16.lean"

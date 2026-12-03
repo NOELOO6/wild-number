@@ -166,6 +166,96 @@ bool eligible(int del) {
 int mode = 0; // 0: two singles of each color, 1: one dual with two singles, 2:
               // two duals
 int incident[6], dualGood = 0, shape = 0, repeated, missing, m0, m1;
+// In a single-shape run, another thirteen-color shape on any six-set
+// contradicts the hypothesis. Ordinary runs allow all four shapes.
+bool singleShape = false;
+struct RepeatedEdge {
+  unsigned first, second;
+};
+template <typename Read>
+int sixShape(Read read) {
+  unsigned first[15] = {};
+  RepeatedEdge repeat[2];
+  int count = 0;
+  for (int i = 0; i < 6; ++i)
+    for (int j = i + 1; j < 6; ++j) {
+      int c = read(i, j);
+      unsigned e = (1U << i) | (1U << j);
+      if (first[c] == 64 || (first[c] && count == 2))
+        return -1;
+      if (first[c]) {
+        repeat[count++] = {first[c], e};
+        first[c] = 64;
+      } else
+        first[c] = e;
+    }
+  if (count < 2)
+    return 4;
+  unsigned support = (repeat[0].first | repeat[0].second) &
+                     (repeat[1].first | repeat[1].second);
+  if (__builtin_popcount(support) == 4)
+    return 0;
+  if (__builtin_popcount(support) == 3)
+    return 1;
+  for (const auto &r : repeat)
+    if (support == r.first || support == r.second)
+      return 2;
+  return 3;
+}
+#ifdef CROSSCHECK
+// Compare endpoint intersection with the connected components of the four
+// repeated edges on all 765 labelled choices of two doubled colors.
+void checkSixShapes() {
+  int edges6[15], n = 0, checked = 0;
+  for (int i = 0; i < 6; ++i)
+    for (int j = i + 1; j < 6; ++j)
+      edges6[n++] = (1 << i) | (1 << j);
+  for (int a = 0; a < 15; ++a)
+    for (int b = a + 1; b < 15; ++b)
+      for (int c = a + 1; c < 15; ++c)
+        for (int d = c + 1; d < 15; ++d) {
+          if (b == c || b == d || (edges6[a] & edges6[b]) || (edges6[c] & edges6[d]))
+            continue;
+          int edgeSet[] = {edges6[a], edges6[b], edges6[c], edges6[d]};
+          int component = edgeSet[0];
+          for (int pass = 0; pass < 3; ++pass)
+            for (int e : edgeSet)
+              if (e & component)
+                component |= e;
+          int order = __builtin_popcount((unsigned)component);
+          int all = edgeSet[0] | edgeSet[1] | edgeSet[2] | edgeSet[3];
+          int expected = component == all ? (order == 4 ? 0 : 1) : (order == 3 ? 3 : 2);
+          int k = 0;
+          int actual = sixShape([&](int, int) {
+            int e = k++;
+            return e == b ? a : e == d ? c : e;
+          });
+          assert(actual == expected);
+          ++checked;
+        }
+  assert(checked == 765);
+}
+#endif
+bool otherShape(int value) { return value >= 0 && value != shape; }
+bool excludedLocalSix(const int *p) {
+  return otherShape(sixShape([&](int i, int j) { return col[p[i]][p[j]]; }));
+}
+int singleShapeJoins(int options) {
+  for (int x = 0; x < 6 && options; ++x)
+    for (int y = x + 1; y < 6 && options; ++y) {
+      int p[6], k = 0;
+      for (int i = 0; i < 8; ++i)
+        if (i != x && i != y)
+          p[k++] = i;
+      for (int v = options; v; v &= v - 1) {
+        int c = __builtin_ctz(v);
+        col[6][7] = c;
+        if (excludedLocalSix(p))
+          options ^= 1 << c;
+      }
+    }
+  return options;
+}
 int fillBase(int a, int b, int i) {
   const int U[4][4] = {{0, 2, 1, 3}, {0, 2, 1, 4}, {0, 2, 4, 5}, {0, 4, 2, 5}};
   const auto &q = U[shape];
@@ -189,6 +279,14 @@ void nearGen(int i, int mask, Star &s) {
                 m |= 1 << col[u][v];
         if (__builtin_popcount(m) >= 14)
           return;
+        if (singleShape && __builtin_popcount(m) == 13) {
+          int vertices[6], index = 0;
+          for (int v = 0; v < 7; ++v)
+            if (v != k)
+              vertices[index++] = v;
+          if (excludedLocalSix(vertices))
+            return;
+        }
       }
       if ((mask & missing) == missing) {
         dualGood++;
@@ -452,6 +550,8 @@ void extension() {
         assert(scalar == options);
       }
 #endif
+      if (options && singleShape)
+        options = singleShapeJoins(options);
       if (options)
         nb.emplace_back(bIndex, options);
     }
@@ -475,8 +575,12 @@ void extension() {
       assert(allowed[i * n + j] == allowed[j * n + i]);
   const int singles[4] = {6496, 18890, 12828, 14872},
             duals[4] = {0, 440, 52, 86};
-  assert(n == (mode == 2 ? 0 : singles[shape]) + (mode ? duals[shape] : 0) &&
-         dualGood == duals[shape]);
+  const int pureSingles[4] = {0, 8228, 2216, 3208},
+            pureDuals[4] = {0, 272, 0, 2};
+  int expectedDuals = singleShape ? pureDuals[shape] : duals[shape];
+  int expectedSingles = singleShape ? pureSingles[shape] : singles[shape];
+  assert(n == (mode == 2 ? 0 : expectedSingles) + (mode ? expectedDuals : 0) &&
+         dualGood == expectedDuals);
   if (!shape && !mode)
     assert(types.size() == 206 && group.size() == 32);
   printf("Compatible pairs: %d\n", edgecount / 2);
@@ -514,6 +618,14 @@ bool success(int z, int u) {
       cm |= 1 << Color[a][b];
     if (__builtin_popcount(cm) >= 14)
       return true;
+    if (singleShape && __builtin_popcount(cm) == 13) {
+      int k = 0;
+      if (otherShape(sixShape([&](int, int) {
+            auto [a, b] = S[k++];
+            return Color[a][b];
+          })))
+        return true;
+    }
   }
   return false;
 }
@@ -673,6 +785,14 @@ bool slowWin(int n, int depth) {
     }
     if (__builtin_popcount(mask) >= 14)
       return true;
+    if (singleShape && __builtin_popcount(mask) == 13) {
+      int k = 0;
+      if (otherShape(sixShape([&](int, int) {
+            int e = t.t[k++];
+            return C[e / 16][e % 16];
+          })))
+        return true;
+    }
   }
   return false;
 }
@@ -725,7 +845,7 @@ bool prepareVertex(int n) {
           v.oldColors |= 1U << C[a][b];
       }
       v.distinct = __builtin_popcount(v.oldColors);
-      if (v.distinct >= 9)
+      if (v.distinct >= (singleShape ? 8 : 9))
         five.push_back(v);
     }
     auto &six = sixPointTests[n][d];
@@ -772,7 +892,13 @@ bool fastNewWin(int n, int depth) {
     unsigned seen = 0;
     for (int a : v.vertex)
       seen |= 1U << C[a][n];
-    if (v.distinct + 5 - __builtin_popcount(seen & v.oldColors) >= 14)
+    int distinct = v.distinct + 5 - __builtin_popcount(seen & v.oldColors);
+    if (distinct >= 14)
+      return true;
+    if (singleShape && distinct == 13 &&
+        otherShape(sixShape([&](int i, int j) {
+          return C[v.vertex[i]][j == 5 ? n : v.vertex[j]];
+        })))
       return true;
   }
   for (const auto &v : sixPointTests[n][depth]) {
@@ -909,7 +1035,7 @@ void checkSeed() {
   addVertex(cap + 6, 0, 0);
 }
 int main(int argc, char **argv) {
-  if (argc < 3 || argc > 5)
+  if (argc < 3 || argc > 6)
     return 2;
   int shard = atoi(argv[1]), shards = atoi(argv[2]);
   if (shards > 20 || shards <= 0 || shard < 0 || shard >= shards)
@@ -919,10 +1045,16 @@ int main(int argc, char **argv) {
       return 2;
     shape = atoi(argv[3]);
   }
-  if (argc == 5) {
+  if (argc >= 5) {
     if (strlen(argv[4]) != 1 || argv[4][0] < '0' || argv[4][0] > '2')
       return 2;
     mode = atoi(argv[4]);
+  }
+  if (argc == 6) {
+    if (strcmp(argv[5], "single-shape") || !shape)
+      return 2;
+    singleShape = true;
+    printf("Conditional run: every thirteen-color six-set with two doubles has shape %d.\n", shape);
   }
   int id = 0;
   for (int i = 0; i < 7; i++)
@@ -977,6 +1109,7 @@ int main(int argc, char **argv) {
   initProfiles();
 #endif
 #ifdef CROSSCHECK
+  checkSixShapes();
   for (unsigned seed = 1, k = 0; k < 200000; k++) {
     int n = k % 11;
     for (int z = 0; z < n; z++) {

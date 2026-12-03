@@ -13,6 +13,10 @@ on:
         type: choice
         default: 'all'
         options: ['all', '0', '1', '2']
+      single_shape:
+        description: 'Restrict to colorings with only the selected thirteen-color two-repeat shape'
+        type: boolean
+        default: false
       shard:
         description: 'Run all four shards or repeat one shard'
         type: choice
@@ -32,15 +36,16 @@ jobs:
     env:
       SHARD: ${{ matrix.shard }}
       SHAPE: ${{ inputs.shape }}
+      RESTRICTION: ${{ inputs.single_shape && 'single-shape' || '' }}
     steps:
       - uses: actions/checkout@v4
       - run: g++ -DFULL_PROFILES -std=c++17 -O3 -march=native -Wall -Wextra -pedantic cases/k16/rainbow-six/two_cycle.cpp -o "$RUNNER_TEMP/two-repeat"
       - name: Two partners using both missing colors
         if: inputs.mode == 'all' || inputs.mode == '2'
-        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 2
+        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 2 ${RESTRICTION:+$RESTRICTION}
       - name: One such partner and two single-color partners
         if: inputs.mode == 'all' || inputs.mode == '1'
-        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 1
+        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 1 ${RESTRICTION:+$RESTRICTION}
       - name: Two separate partners for each missing color
         if: inputs.mode == 'all' || inputs.mode == '0'
-        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 0
+        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 0 ${RESTRICTION:+$RESTRICTION}

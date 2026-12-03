@@ -43,6 +43,14 @@ There are 45 possibilities for an individual repeated color on six labeled point
 
 Call an outside vertex good here if its six edges to the base avoid both repeated colors. The base misses two colors. Each missing color has at least two good outside partners, since at most four outside vertices can be partners of base vertices in the repeated colors. For the four patterns in the table, respectively, there are **0, 440, 52 and 86** possible labeled stars at a good vertex that uses *both* missing colors while avoiding a known six- or seven-point win. These are counts of individual stars. They do not assert that any such star extends to a counterexample. [Independent Lean enumeration](TwoStars.lean)
 
+## If every two-repeat six-set has the same shape
+
+Consider a putative counterexample where every thirteen-color six-set with two doubled colors has the same shape. Such a six-set exists by the reduction above. Pick one as a base. For the three open shapes, in table order, **272, zero and two** of the earlier dual stars (good outside vertices carrying both absent colors) remain possible. For the two-paths shape the two surviving labeled stars agree on a spoke color at the same base vertex. They cannot both occur. These counts use the six other deletions from the seven-set formed by adjoining the star. [Lean classifier and counts](SingleShape.lean)
+
+For the four-vertex path with a separate edge this forces four distinct outside partners, two for each absent color. For two three-vertex paths, a replay of the case with one dual and two single partners produced 96 labeled nine-point seeds and 28 representatives. None extended to ten vertices. Thus four distinct single partners are needed here as well. A candidate coloring with more than one two-repeat shape is outside this conditional argument.
+
+To reproduce the latter search, compile `two_cycle.cpp` with `-O3 -std=c++17 -DFULL_PROFILES -DCROSSCHECK`, then run the executable with `0 1 3 1 single-shape`. The cross-check compares the shape classifier with component counting on all 765 choices of the two repeated pairs. The manual workflow also accepts the `single_shape` switch. [Exhaustive search](two_cycle.cpp)
+
 ## The count for larger even orders
 
 For even $n\ge16$, the same argument gives at least
