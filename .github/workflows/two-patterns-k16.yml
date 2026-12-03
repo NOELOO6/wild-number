@@ -17,6 +17,11 @@ on:
         description: 'Restrict to colorings with only the selected thirteen-color two-repeat shape'
         type: boolean
         default: false
+      shapes:
+        description: 'Allowed shapes on all thirteen-color two-repeat six-sets'
+        type: choice
+        default: all
+        options: ['all', '1,2', '1,3', '2,3', '1,2,3']
       shard:
         description: 'Run all four shards or repeat one shard'
         type: choice
@@ -36,7 +41,7 @@ jobs:
     env:
       SHARD: ${{ matrix.shard }}
       SHAPE: ${{ inputs.shape }}
-      RESTRICTION: ${{ inputs.single_shape && 'single-shape' || '' }}
+      RESTRICTION: ${{ inputs.single_shape && 'single-shape' || (inputs.shapes != 'all' && inputs.shapes) || '' }}
     steps:
       - uses: actions/checkout@v4
       - run: g++ -DFULL_PROFILES -std=c++17 -O3 -march=native -Wall -Wextra -pedantic cases/k16/rainbow-six/two_cycle.cpp -o "$RUNNER_TEMP/two-repeat"

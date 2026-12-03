@@ -49,7 +49,16 @@ Consider a putative counterexample where every thirteen-color six-set with two d
 
 For the four-vertex path with a separate edge this forces four distinct outside partners, two for each absent color. For two three-vertex paths, a replay of the case with one dual and two single partners produced 96 labeled nine-point seeds and 28 representatives. None extended to ten vertices. Thus four distinct single partners are needed here as well. A candidate coloring with more than one two-repeat shape is outside this conditional argument.
 
-To reproduce the latter search, compile `two_cycle.cpp` with `-O3 -std=c++17 -DFULL_PROFILES -DCROSSCHECK`, then run the executable with `0 1 3 1 single-shape`. The cross-check compares the shape classifier with component counting on all 765 choices of the two repeated pairs. The manual workflow also accepts the `single_shape` switch. [Exhaustive search](two_cycle.cpp)
+The four-single-partner searches also close both cases. Therefore **ten wild edges suffice when all thirteen-color six-sets with two doubled colors have the four-vertex path plus edge shape, or when all have the two three-vertex paths shape**. Here are the counts of labeled ten-vertex seeds for the four-single-partner configuration. Every shard tried its representatives up to relabeling and found zero extensions to eleven vertices.
+
+| Only permitted shape | Position configurations | Seeds on shards 0, 1, 2, 3 | Total |
+| --- | ---: | --- | ---: |
+| Four-vertex path plus edge | 44 | 3,451 · 28,700 · 3,524 · 1,577 | 37,252 |
+| Two three-vertex paths | 39 | 22,119 · 18,175 · 27,481 · 2,642 | 70,417 |
+
+[Four-vertex path plus edge replay](https://github.com/NOELOO6/wild-number/actions/runs/47030997893) · [Two three-vertex paths replay, all three partner configurations](https://github.com/NOELOO6/wild-number/actions/runs/47031016498)
+
+To reproduce the searches, compile `two_cycle.cpp` with `-O3 -std=c++17 -DFULL_PROFILES -DCROSSCHECK`. For example, the arguments `0 1 3 1 single-shape` replay the mixed-partner configuration for two three-vertex paths. The cross-check compares the shape classifier with component counting on all 765 choices of the two repeated pairs. The manual workflow accepts the `single_shape` switch, or a comma-separated list of allowed shapes in the `shapes` input. [Exhaustive search](two_cycle.cpp)
 
 ## The count for larger even orders
 
