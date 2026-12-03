@@ -1,6 +1,6 @@
-# K51 with 976 through 1000 rooted triples
+# K51 with 976 through 1050 rooted triples
 
-At every prescribed deletion with at most 1,000 distinct rooted triples there is a partition into seventeen triples connecting all 51 colors. This gives the wild number 34 at that deletion. The interval 976–1000 extends the [two-frame moment calculation](joint-socket-bands.md). Its proof uses four ranges of the duplicate count and covers every feasible subdivision loss within them.
+At every prescribed deletion with at most 1,050 distinct rooted triples there is a partition into seventeen triples connecting all 51 colors. This gives the wild number 34 at that deletion. The interval 976–1050 extends the [two-frame moment calculation](joint-socket-bands.md). Its proof covers all feasible values of the duplicate count and subdivision loss in 58 rectangles.
 
 ## Matching edges in a region
 
@@ -32,4 +32,6 @@ python3 cases/two-triple-cuts/forest/verify_joint_socket_bands.py --grouped --cr
 lean cases/two-triple-cuts/GroupedSocketBands.lean
 ```
 
-This regional argument was developed with joint_wild. Its four boxes and all 1,575 alternating-cycle types passed an independent hosted replay. The bound includes any proper redraw of 23 Steiner colors, since 425 + 23·25 = 1,000. [Full replay and independent regional census](https://github.com/NOELOO6/wild-number/actions/runs/47158702136/job/144439808868)
+This regional argument was developed with joint_wild. Its first four boxes and all 1,575 alternating-cycle types passed an independent hosted replay. [Full replay and independent regional census](https://github.com/NOELOO6/wild-number/actions/runs/47158702136/job/144439808868)
+
+The next two hosted runs supplied ten rectangles for 1,001–1,025 and 44 for 1,026–1,050. Together the 58 rectangles cover all 24 duplicate-count slabs. The bound includes every proper redraw of 25 Steiner colors, since 425 + 25·25 = 1,050. [First eight shards](https://github.com/NOELOO6/wild-number/actions/runs/47160573967) · [Second eight shards](https://github.com/NOELOO6/wild-number/actions/runs/47160580721)
