@@ -48,6 +48,35 @@ theorem four_dvd_cycle (n : Nat) (es : List (Nat × Nat))
   rw [← List.countP_eq_length_filter, ← List.countP_eq_length_filter, ← hn, even_count] at eq
   omega
 
+/-- The two possible alternate root labels on a pair containing r and x. -/
+def rowNeighbor {α : Type*} (op : α → α → α) (r x z : α) : Prop :=
+  op r x = z ∨ op r z = x
+
+/-- A doubly labeled triple supplies a concrete singly labeled triple with
+no doubly special replacement, in any commutative idempotent quasigroup. -/
+theorem from_double {α : Type*} (op : α → α → α) (comm : ∀ x y, op x y = op y x)
+    (idem : ∀ x, op x x = x) (rows : ∀ x, Function.Bijective (op x))
+    {r a b : α} (ra : r ≠ a) (rb : r ≠ b)
+    (forward : op r a = b) (back : op r b = a) (third : op a b ≠ r) :
+    ∃ d, d ≠ r ∧ d ≠ a ∧ op a d = r ∧ op r a ≠ d ∧ op r d ≠ a ∧
+      ∀ z, rowNeighbor op r a z → ¬rowNeighbor op r d z := by
+  obtain ⟨d,matched⟩ := (rows a).surjective r
+  have dr : d ≠ r := by
+    intro eq
+    exact rb ((by simpa [eq, comm a r, forward] using matched : b = r).symm)
+  have da : d ≠ a := by
+    intro eq
+    exact ra ((by simpa [eq, idem] using matched : a = r).symm)
+  have db : d ≠ b := fun eq => third (eq ▸ matched)
+  refine ⟨d,dr,da,matched,fun h => db (h.symm.trans forward),?_,?_⟩
+  · exact fun h => db ((rows r).injective (h.trans back.symm))
+  · intro z hit other
+    have zb : z = b := hit.elim (fun h => h.symm.trans forward)
+      (fun h => (rows r).injective (h.trans back.symm))
+    subst z
+    exact other.elim (fun h => da ((rows r).injective (h.trans forward.symm)))
+      (fun h => da (h.symm.trans back))
+
 /-- If every vertex belongs to a triply labeled triple and no triple has
 two labels, the number of distinct rooted triples is at most 1241. -/
 theorem dense_threshold (single steiner m : Nat) (labels : single+3*steiner=1275)
@@ -61,6 +90,7 @@ theorem many_zero_dual (m h₂ h₃ good : Nat) (defect : m+h₂+2*h₃=1275)
     (twoCycles : h₂≤good) (cleanVertices : 51≤good+3*(h₂+h₃)) :
     (1250≤m → 6≤good) ∧ (1261≤m → 12≤good) ∧ (m=1275 → 51≤good) := by omega
 
+#print axioms from_double
 #print axioms many_zero_dual
 #print axioms block_design_threshold
 #print axioms four_dvd_cycle
