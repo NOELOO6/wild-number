@@ -20,14 +20,9 @@ from verify_distinct_sockets import HERE,UNIT,make_tables
 from verify_hamiltonian import elementary
 from verify_hubs import fit_plane
 
-BANK=HERE/"joint-socket-prices.json.gz"
-RECEIPT=HERE/"joint-socket-margins.txt"
-BOXES=HERE/"joint-socket-boxes.txt"
-
-
-def check_cover(boxes):
+def check_cover(boxes, first=926):
     bands=sorted(set((a,b) for a,b,*rest in boxes))
-    next_m=926
+    next_m=first
     for a,b in bands:
         if a!=next_m or a>b:
             raise ValueError("gap in m")
@@ -94,13 +89,19 @@ def fit_rules(folders,lo,hi,bank,train):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--grouped",action="store_true",help="verify the interval using the grouped regional label bounds")
     parser.add_argument("--train",action="store_true")
     parser.add_argument("--write-table",action="store_true")
     parser.add_argument("--cross-check",action="store_true",help="compare each cycle class to the slow exact transfer on the first box")
     args=parser.parse_args()
-    bank=json.load(gzip.open(BANK))
-    boxes=[tuple(map(int,row.split())) for row in BOXES.read_text().splitlines()]
-    bands=check_cover(boxes)
+    tag="grouped-socket" if args.grouped else "joint-socket"
+    bankfile=HERE/f"{tag}-prices.json.gz"
+    boxesfile=HERE/f"{tag}-boxes.txt"
+    receipt=HERE/f"{tag}-margins.txt"
+    leanfile="GroupedSocketBands.lean" if args.grouped else "JointSocketBands.lean"
+    bank=json.load(gzip.open(bankfile))
+    boxes=[tuple(map(int,row.split())) for row in boxesfile.read_text().splitlines()]
+    bands=check_cover(boxes,976 if args.grouped else 926)
     rows=[]
     with tempfile.TemporaryDirectory() as temp:
         work=Path(temp)
@@ -108,7 +109,8 @@ def main():
         for name,source in (("mass",HERE/"joint_hub_bounds.cpp"),("caps",HERE/"rooted_socket_bounds.cpp"),
                             ("transfer",HERE/"accumulate_cycle_prices.cpp"),("avoid",ABSORPTION/"avoidance.cpp")):
             programs[name]=work/name
-            subprocess.run([os.environ.get("CXX","c++"),"-O2","-std=c++20","-fsanitize=undefined",
+            flags=["-DWILD_NUMBER_GROUPED_REGIONS"] if args.grouped and name in ("mass","caps") else []
+            subprocess.run([os.environ.get("CXX","c++"),*flags,"-O2","-std=c++20","-fsanitize=undefined",
                             "-fno-sanitize-recover=all",str(source),"-o",str(programs[name])],check=True)
         types=work/"supports.txt"
         masks=support_bank(types)
@@ -138,12 +140,12 @@ def main():
                 print(f"{bounds}: mass {mass}, prices {same}+{joint}, cells {cells}, root tests {tests}",flush=True)
             os.chdir(HERE)
     if args.train:
-        with gzip.open(BANK,"wt")as fp:json.dump(bank,fp,separators=(",",":"))
+        with gzip.open(bankfile,"wt")as fp:json.dump(bank,fp,separators=(",",":"))
     text="".join(" ".join(map(str,row))+"\n"for row in rows)
-    if args.write_table:RECEIPT.write_text(text)
-    elif text!=RECEIPT.read_text():raise ArithmeticError("changed receipt")
+    if args.write_table:receipt.write_text(text)
+    elif text!=receipt.read_text():raise ArithmeticError("changed receipt")
     if not args.write_table:
-        lean=(HERE.parent/"JointSocketBands.lean").read_text().split("def rows : List Row := [")[1].split("]")[0]
+        lean=(HERE.parent/leanfile).read_text().split("def rows : List Row := [")[1].split("]")[0]
         embedded=[tuple(map(int,row.split(",")))for row in re.findall(r"\(([^()]+)\)",lean)]
         if embedded!=rows:raise ArithmeticError("Lean and arithmetic receipts differ")
 

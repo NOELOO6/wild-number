@@ -114,6 +114,9 @@ struct Region {
   Int minJ;
   Range b;
 };
+#ifdef WILD_NUMBER_GROUPED_REGIONS
+#include "grouped_region_bounds.hpp"
+#endif
 struct RootLine {
   Int base, change, cycle;
 };
@@ -193,6 +196,9 @@ struct Model {
   Int L, w;
   Range dup, loss;
   vector<Region> reg;
+#ifdef WILD_NUMBER_GROUPED_REGIONS
+  vector<vector<Range>> subdivisionsByCount;
+#endif
   vector<vector<Range>> rootAvoid;
   Census census;
   map<tuple<int, int, int>, Envelope> saved;
@@ -203,6 +209,11 @@ struct Model {
         reserved(reserve), mixedNum(numerator), mixedDen(denominator), L(n * choose3(k)), w(choose2(n)),
         dup(d), loss(x), rootAvoid(tables), census(c) {
     for (int q = 0; q <= n; q++) {
+#ifdef WILD_NUMBER_GROUPED_REGIONS
+      auto local=groupedRegion(n,q,m,d,x,f);
+      reg.push_back(local.bounds);
+      subdivisionsByCount.push_back(std::move(local.subdivisionsByCount));
+#else
       Int z = n - q,
           bl = max({Int(0), w - 3 * k * z + 2 * choose2(z),
                     q * max(Int(0), Int(q - (n + 1) / 2))}),
@@ -221,7 +232,16 @@ struct Model {
           max({Int(0), 10 * ceilDiv(raw.lo, 5) - f.hi, 10 * raw.lo - x.hi}),
           min(10 * L - x.lo, 10 * raw.hi)};
       reg.push_back({v, raw, minJ, b});
+#endif
     }
+  }
+  Range subdivisionRange(int q, Int v) const {
+#ifdef WILD_NUMBER_GROUPED_REGIONS
+    return subdivisionsByCount[q][v];
+#else
+    const auto &z = reg[q];
+    return {max(z.b.lo, 10*z.minJ-v*(n-3+3*max(0,(q-4)/2))), z.b.hi};
+#endif
   }
   Int deg(int q) const {
     return max(Int(0), min(choose3(q - 3),
@@ -319,9 +339,8 @@ struct Model {
       if (v < 0 || v >= Int(rootAvoid[q].size()) ||
           rootAvoid[q][v].lo > rootAvoid[q][v].hi)
         continue;
-      Int bot =
-              max(z.b.lo, 10 * z.minJ - v * (n - 3 + 3 * max(0, (q - 4) / 2))),
-          top = z.b.hi;
+      auto range = subdivisionRange(q,v);
+      Int bot=range.lo, top=range.hi;
       if (bot > top)
         continue;
       int count = child && bot < top ? min(Int(bins), top - bot + 1) : 1;

@@ -19,7 +19,8 @@ Int regionalCap(Model &model, int q, int reserve) {
   for (Int v=region.v.lo;v<=region.v.hi;v++){
     auto roots=model.rootAvoid[q][v];
     if (roots.lo>roots.hi) continue;
-    Int lo=max(region.b.lo,10*region.minJ-v*(model.n-3+3*((q-4)/2))), hi=region.b.hi;
+    auto limits=model.subdivisionRange(q,v);
+    Int lo=limits.lo, hi=limits.hi;
     if (hi<lo) continue;
     const Int bins=min(Int(64),hi-lo+1);
     for(Int k=0;k<bins;k++){
