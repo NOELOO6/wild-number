@@ -54,20 +54,19 @@ To enumerate the lists, choose how many colors of each two-pair type appear. A t
 
 ## Which starts of score 40 finish?
 
-**69 of the 86 possible count profiles at score 40 guarantee a completion**, up to exchange of A and B. This counts profiles of the 21 edges on the seven points. It gives no probability for a random start. Keep both discard rules at the top of this page.
+**79 of the 86 possible count profiles at score 40 guarantee a completion**, up to exchange of A and B. This counts profiles of the 21 edges on the seven points. It gives no probability for a random start. Keep both discard rules at the top of this page.
 
 For a quick test, let $w$ count colors with both a root edge and an A-to-B edge within the seven points. A score-40 start finishes if **any** of the following holds.
 
 - Only one doubled color touches the root ($h=1$).
-- At most thirteen colors occur on the seven points.
-- $w$ equals two or three.
-- Fourteen colors occur and $w<4$.
+- At most fourteen colors occur on the seven points.
+- $w$ is at least two.
 
-For the full test, tabulate the counts of the fourteen types in the order of [Score39.kinds](Score39.lean). Choose the lexicographically smaller row under exchange of A and B. Take the counts at zero-based indices 3, 4, 6, 7, 9, 10, 12 and 13 as decimal digits in that order. If this number is absent from [Score40.unresolved](Score40.lean), the start finishes. An exception means the price test is inconclusive.
+For the full test, tabulate the counts of the fourteen types in the order of [Score39.kinds](Score39.lean). Choose the lexicographically smaller row under exchange of A and B. Take the counts at zero-based indices 3, 4, 6, 7, 9, 10, 12 and 13 as decimal digits in that order. If the number is absent from the [seven remaining signatures](parity40.md), the start finishes. The price test settles 69 profiles. An exact cover argument settles ten more. The following paragraphs describe the intermediate price test and its seventeen exceptions.
 
-### What failure would require
+### What failure would require under the price test
 
-For every exception, $h=4$ and $j=0$. If $w=4$, failure forces the distinct blocked triples to be precisely the forty triples meeting a fixed five-point subset of the nine in an odd number of vertices. There are ten triples wholly in the five and thirty meeting it once. The five is unique, since it consists of the points of degree twelve. If $w=0$ or $w=1$, failure requires a point in at least 26 distinct blocked triples, with one further possibility for $w=0$ alone. In that case the family may be a relabeling of blocker 13 in the filtered catalogue, of size 40 and maximum degree 22.
+For every exception, $h=4$ and $j=0$. If $w=4$, failure forces the distinct blocked triples to be precisely the forty triples meeting a fixed five-point subset of the nine in an odd number of vertices. There are ten triples wholly in the five and thirty meeting it once. The five is unique, since it consists of the points of degree twelve. The [exact cover proof](parity40.md) excludes this case. If $w=0$ or $w=1$, failure requires a point in at least 26 distinct blocked triples, with one further possibility for $w=0$ alone. In that case the family may be a relabeling of blocker 13 in the filtered catalogue, of size 40 and maximum degree 22.
 
 Consequently **one repeated triple and maximum degree at most 25 suffice at every start of score 40**. Repetition across colors leaves fewer than 40 distinct triples, excluding both size-40 possibilities.
 
