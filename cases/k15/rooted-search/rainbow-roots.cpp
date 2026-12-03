@@ -104,22 +104,9 @@ void initialize() {
 // An internal triple occurrence disables the seven-set test. For every
 // selected singleton try all ten splits; two narrow splits must use the
 // very same singleton.
-bool wins(int drop) {
-  int first[15] = {}, n = 0;
-  const int *pairRole[11];
-  for (int i = 0; i < 21; i++) {
-    auto &pt = decks[drop][i];
-    int c = col[pt[0]][pt[1]];
-    if (first[c] < 0)
-      return false;
-    if (!first[c])
-      first[c] = i + 1;
-    else {
-      pairRole[n++] = doubleRole[first[c] - 1][i];
-      first[c] = -1;
-    }
-  }
-  for (unsigned rs = roots[drop]; rs; rs &= rs - 1) {
+bool winningDoubles(unsigned candidateRoots, const int *const *pairRole,
+                    int n) {
+  for (unsigned rs = candidateRoots; rs; rs &= rs - 1) {
     int r = __builtin_ctz(rs), narrow = 0;
     for (int t = 10 * r; t < 10 * r + 10; t++) {
       int code = 0, h = 0, j = 0;
@@ -144,6 +131,24 @@ bool wins(int drop) {
   }
   return false;
 }
+bool wins(int drop) {
+  int first[15] = {}, n = 0;
+  const int *pairRole[11];
+  for (int i = 0; i < 21; i++) {
+    auto &pt = decks[drop][i];
+    int c = col[pt[0]][pt[1]];
+    if (first[c] < 0)
+      return false;
+    if (!first[c])
+      first[c] = i + 1;
+    else {
+      pairRole[n++] = doubleRole[first[c] - 1][i];
+      first[c] = -1;
+    }
+  }
+  return winningDoubles(roots[drop], pairRole, n);
+}
+
 Star x;
 void generate(int i, int used) {
   if (i == 6) {
@@ -214,6 +219,221 @@ int pairId(int i, int j) {
   return j * (j - 1) / 2 + i;
 }
 uint64_t edgeBit(int i, int j) { return uint64_t(1) << pairId(i, j); }
+using Colors = array<array<int, 16>, 16>;
+bool useTriangles = false;
+unsigned long long triangleTests = 0, triangleStops = 0, completedTables = 0,
+                   partitionTests = 0;
+struct StartFour {
+  array<int, 4> points;
+  unsigned rootBits;
+};
+vector<StartFour> startsFour;
+void prepareFour() {
+  for (int a = 0; a < 6; a++)
+    for (int b = a + 1; b < 6; b++)
+      for (int c = b + 1; c < 6; c++)
+        for (int d = c + 1; d < 6; d++) {
+          StartFour f = {{a, b, c, d}, 0};
+          for (int i = 0; i < 4; i++)
+            if (f.points[i] < rootCount)
+              f.rootBits |= 1U << i;
+          if (f.rootBits)
+            startsFour.push_back(f);
+        }
+}
+struct TriangleDeck {
+  array<int, 15> first;
+  array<const int *, 11> roles;
+  int count;
+  unsigned roots;
+};
+bool triangleFeasible(const Star &a, const Star &b, const Star &c, unsigned ab,
+                      unsigned ac, unsigned bc) {
+  ++triangleTests;
+  const Star *spokes[] = {&a, &b, &c};
+  TriangleDeck decks[15];
+  int total = 0;
+  for (auto &four : startsFour) {
+    auto &deck = decks[total];
+    deck.first.fill(0);
+    deck.count = 0;
+    deck.roots = four.rootBits;
+    bool triple = false;
+    int e = 0;
+    for (int i = 0; i < 4 && !triple; i++)
+      for (int j = i + 1; j < 7; j++, e++) {
+        int color = j < 4 ? base[four.points[i]][four.points[j]]
+                          : (*spokes[j - 4])[four.points[i]];
+        int &old = deck.first[color];
+        if (old < 0) {
+          triple = true;
+          break;
+        }
+        if (old) {
+          deck.roles[deck.count++] = doubleRole[old - 1][e];
+          old = -1;
+        } else
+          old = e + 1;
+      }
+    if (!triple) {
+      assert(e == 18);
+      total++;
+    }
+  }
+  for (unsigned p = ab; p; p &= p - 1)
+    for (unsigned q = ac & ~(p & -p); q; q &= q - 1) {
+      unsigned mask = bc & ~((p & -p) | (q & -q));
+      for (unsigned t = mask; t; t &= t - 1) {
+        int join[] = {__builtin_ctz(p), __builtin_ctz(q), __builtin_ctz(t)};
+        bool wins = false;
+        for (int d = 0; d < total && !wins; d++) {
+          auto &deck = decks[d];
+          int n = deck.count;
+          bool triple = false;
+          for (int i = 0; i < 3; i++) {
+            int e = deck.first[join[i]];
+            if (e < 0) {
+              triple = true;
+              break;
+            }
+            if (e)
+              deck.roles[n++] = doubleRole[e - 1][18 + i];
+          }
+          if (!triple)
+            wins = winningDoubles(deck.roots, deck.roles.data(), n);
+        }
+        if (!wins)
+          return true;
+      }
+    }
+  ++triangleStops;
+  return false;
+}
+struct SevenDeck {
+  array<int, 7> points;
+  unsigned roots;
+};
+vector<SevenDeck> sevenDecks;
+void prepareSeven() {
+  for (unsigned s = 0; s < 65536; s++)
+    if (__builtin_popcount(s) == 7 && (s & ((1U << rootCount) - 1))) {
+      SevenDeck deck{};
+      int i = 0;
+      for (unsigned m = s; m; m &= m - 1) {
+        int v = __builtin_ctz(m);
+        if (v < rootCount)
+          deck.roots |= 1U << i;
+        deck.points[i++] = v;
+      }
+      sevenDecks.push_back(deck);
+    }
+}
+bool winsOnSeven(const Colors &col, const SevenDeck &deck) {
+  int first[15] = {}, n = 0, e = 0;
+  const int *roles[11];
+  for (int i = 0; i < 7; i++)
+    for (int j = i + 1; j < 7; j++, e++) {
+      int &old = first[col[deck.points[i]][deck.points[j]]];
+      if (old < 0)
+        return false;
+      if (old) {
+        roles[n++] = doubleRole[old - 1][e];
+        old = -1;
+      } else
+        old = e + 1;
+    }
+  return winningDoubles(deck.roots, roles, n);
+}
+bool partitionWins(const array<bool, 65536> &closed, unsigned root,
+                   unsigned remaining, vector<unsigned> &blocks) {
+  if (!remaining)
+    return true;
+  unsigned a = remaining & -remaining;
+  for (unsigned bs = remaining ^ a; bs; bs &= bs - 1)
+    for (unsigned cs = bs & (bs - 1); cs; cs &= cs - 1) {
+      unsigned block = a | (bs & -bs) | (cs & -cs);
+      if (closed[root | block])
+        continue;
+      bool open = true;
+      for (unsigned old : blocks)
+        if (closed[old | block]) {
+          open = false;
+          break;
+        }
+      if (!open)
+        continue;
+      blocks.push_back(block);
+      if (partitionWins(closed, root, remaining ^ block, blocks))
+        return true;
+      blocks.pop_back();
+    }
+  return false;
+}
+// A completed coloring that still lacks a seven-point certificate is small
+// enough to test directly. Five triples work precisely when every union of
+// two blocks (including the singleton as a block) has a crossing edge.
+bool lacksPartition(const vector<int> &ids, const array<uint64_t, 15> &rows) {
+  ++completedTables;
+  Colors colors;
+  for (auto &row : colors)
+    row.fill(-1);
+  auto put = [&](int i, int j, int c) {
+    assert(colors[i][j] == -1);
+    colors[i][j] = colors[j][i] = c;
+  };
+  for (int i = 0; i < 6; i++)
+    for (int j = i + 1; j < 6; j++)
+      put(i, j, base[i][j]);
+  for (int s = 0; s < 10; s++)
+    for (int i = 0; i < 6; i++)
+      put(i, s + 6, stars[ids[s]][i]);
+  for (int c = 0; c < 15; c++)
+    for (int i = 0; i < 10; i++)
+      for (int j = 0; j < i; j++)
+        if (rows[c] & edgeBit(i, j))
+          put(i + 6, j + 6, c);
+  for (int i = 0; i < 16; i++) {
+    unsigned used = 0;
+    for (int j = 0; j < 16; j++)
+      if (i != j) {
+        int c = colors[i][j];
+        assert(c >= 0 && c < 15);
+        used |= 1u << c;
+      }
+    assert(used == 32767);
+  }
+  for (auto &deck : sevenDecks)
+    if (winsOnSeven(colors, deck))
+      return false;
+  ++partitionTests;
+  array<bool, 65536> closed{};
+  for (int c = 0; c < 15; c++) {
+    vector<unsigned> edges;
+    for (int i = 0; i < 16; i++)
+      for (int j = i + 1; j < 16; j++)
+        if (colors[i][j] == c)
+          edges.push_back(1U << i | 1U << j);
+    assert(edges.size() == 8);
+    for (int a = 0; a < 8; a++)
+      for (int b = a + 1; b < 8; b++) {
+        closed[edges[a] | edges[b]] = true;
+        for (int d = b + 1; d < 8; d++)
+          closed[edges[a] | edges[b] | edges[d]] = true;
+      }
+  }
+  for (int i = 0; i < rootCount; i++) {
+    vector<unsigned> blocks;
+    if (partitionWins(closed, 1U << i, 65535U ^ (1U << i), blocks))
+      return false;
+  }
+  puts("Completed coloring with no five-triple layout for the selected roots:");
+  for (int i = 0; i < 16; i++) {
+    for (int j = i + 1; j < 16; j++)
+      printf(" %d", colors[i][j]);
+    puts("");
+  }
+  return true;
+}
 array<vector<uint64_t>, 1024> projections;
 void pairSix(vector<int> vertices, uint64_t present, vector<uint64_t> &out) {
   if (vertices.empty()) {
@@ -247,9 +467,10 @@ void projectionTables() {
 using Families = array<vector<uint64_t>, 15>;
 // Each resource is either a selected exterior edge or one of the fifteen
 // colors. Choose one projected matching per color, covering each edge once.
-bool disjointRows(const Families &rows, uint64_t needed) {
+bool disjointRows(const Families &rows, uint64_t needed, const vector<int> &ids,
+                  array<uint64_t, 15> &assignment) {
   if (!needed)
-    return true;
+    return ids.size() != 10 || !useTriangles || lacksPartition(ids, assignment);
   int counts[60] = {};
   vector<uint64_t> usable;
   for (int c = 0; c < 15; c++)
@@ -270,9 +491,12 @@ bool disjointRows(const Families &rows, uint64_t needed) {
       best = i;
   }
   for (uint64_t row : usable)
-    if (row >> best & 1)
-      if (disjointRows(rows, needed ^ row))
+    if (row >> best & 1) {
+      int c = __builtin_ctzll(row >> 45);
+      assignment[c] = row & ((uint64_t(1) << 45) - 1);
+      if (disjointRows(rows, needed ^ row, ids, assignment))
         return true;
+    }
   return false;
 }
 vector<unsigned> spokeColors;
@@ -306,6 +530,16 @@ bool canColor(const vector<int> &chosen) {
       for (unsigned b = opt; b; b &= b - 1)
         allowed[__builtin_ctz(b)] |= edgeBit(i, j);
     }
+  if (useTriangles && m >= 3) {
+    int z = chosen.back();
+    for (int i = 0; i < m - 1; i++)
+      for (int j = 0; j < i; j++) {
+        int x = chosen[i], y = chosen[j];
+        if (!triangleFeasible(stars[x], stars[y], stars[z], pairOptions(x, y),
+                              pairOptions(x, z), pairOptions(y, z)))
+          return false;
+      }
+  }
   if (m < 4)
     return true;
   Families rows;
@@ -326,7 +560,9 @@ bool canColor(const vector<int> &chosen) {
   }
   if (covered != demandedEdges)
     return false;
-  return disjointRows(rows, demandedEdges | (uint64_t(32767) << 45));
+  array<uint64_t, 15> assignment{};
+  return disjointRows(rows, demandedEdges | (uint64_t(32767) << 45), chosen,
+                      assignment);
 }
 
 using Bits = vector<uint64_t>;
@@ -495,6 +731,10 @@ bool search(const Bits &pool, Need need) {
   return false;
 }
 int runSearch(int first, int stride) {
+  if (useTriangles) {
+    prepareFour();
+    prepareSeven();
+  }
   build();
   int starts = 0;
   for (int i = first; i < int(reps.size()); i += stride) {
@@ -521,6 +761,10 @@ int runSearch(int first, int stride) {
       return 1;
     }
   }
+  if (useTriangles)
+    printf("triangle tests %llu, excluded %llu; complete colored tables %llu, "
+           "direct partition tests %llu\n",
+           triangleTests, triangleStops, completedTables, partitionTests);
   printf("excluded %d orbit starts (shard %d/%d)\n", starts, first, stride);
   printf("no compatible cover; %llu search nodes\n", nodes);
   return 0;
@@ -533,9 +777,10 @@ bool parseIndex(const char *word, int &value) {
 int main(int argc, char **argv) {
   if (argc < 2 || argc > 5 || std::string(argv[1]).size() != 1 ||
       argv[1][0] < '1' || argv[1][0] > '6') {
-    fprintf(stderr,
-            "Usage: %s ROOT_COUNT [counts|cover|colors] [shard stride]\n",
-            argv[0]);
+    fprintf(
+        stderr,
+        "Usage: %s ROOT_COUNT [counts|cover|colors|triangles] [shard stride]\n",
+        argv[0]);
     return 2;
   }
   rootCount = argv[1][0] - '0';
@@ -546,8 +791,10 @@ int main(int argc, char **argv) {
          reps.size());
   fflush(stdout);
   if (argc > 2 &&
-      (std::string(argv[2]) == "cover" || std::string(argv[2]) == "colors")) {
-    enforceColors = std::string(argv[2]) == "colors";
+      (std::string(argv[2]) == "cover" || std::string(argv[2]) == "colors" ||
+       std::string(argv[2]) == "triangles")) {
+    useTriangles = std::string(argv[2]) == "triangles";
+    enforceColors = useTriangles || std::string(argv[2]) == "colors";
     int shard = 0, stride = 1;
     if ((argc > 3 && !parseIndex(argv[3], shard)) ||
         (argc > 4 && !parseIndex(argv[4], stride)))

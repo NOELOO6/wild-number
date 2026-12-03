@@ -6,7 +6,7 @@ on:
         description: Implementation to replay
         type: choice
         default: cpp
-        options: [cpp, colors, lean]
+        options: [cpp, colors, triangles, lean]
       shard:
         description: Zero-based start shard for the C++ search
         type: string
@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 120
     env:
       ROOTS: ${{ inputs.roots }}
-      MODE: ${{ inputs.checker == 'colors' && 'colors' || 'cover' }}
+      MODE: ${{ inputs.checker == 'cpp' && 'cover' || inputs.checker }}
       SHARD: ${{ inputs.shard }}
       STRIDE: ${{ inputs.stride }}
     steps:

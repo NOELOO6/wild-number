@@ -317,18 +317,20 @@ case ${1:-bounds} in
     done
     check_contractions
     ;;
-  sparse-orders|sieve|exact-k36|k24|k30|large-orders|anchor-packing|exterior|palette19)
+  rooted-layouts|sparse-orders|sieve|exact-k36|k24|k30|large-orders|anchor-packing|exterior|palette19)
     for name in ExactModel UniversalLower MatchingModel; do
       "$lean" --root="$root" -s 65536 -o "$build/$name.olean" "$root/verification/exact/$name.lean"
     done
     for name in FiniteSieve Avoidance TripleParts TripleCounts Coupling Relabel TripleCoupling ClosedEvents SizeBounds MatchingCuts Factors Rainbow FrozenStats FrozenRows RowTotals DegreeChord FrozenLayout PlantedCuts StarDraw Numeric GraphSieve GraphRule; do
       "$lean" --root="$root" -j2 -s 65536 -o "$build/$name.olean" "$root/cases/sieve/$name.lean"
     done
-    if [[ ${1:-bounds} == sieve ]]; then
-      for file in cases/k16/rainbow-six/{SixBlocks,EndgameCuts} cases/k15/endgame/FiveTriples15; do
+    if [[ ${1:-bounds} == sieve || ${1:-bounds} == rooted-layouts ]]; then
+      for file in cases/k16/rainbow-six/{SixBlocks,EndgameCuts} cases/k15/endgame/FiveTriples15 \
+          cases/k15/rooted-search/{PartialMatchCuts,PartialLayouts15,ThreePartialColorings,PartialRealizations}; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
       done
     fi
+    if [[ ${1:-bounds} == rooted-layouts ]]; then exit 0; fi
     if [[ ${1:-bounds} == sparse-orders || ${1:-bounds} == sieve ]]; then
       "$lean" --root="$root" -s 65536 -o "$build/SteinerSystem.olean" "$root/verification/exact/SteinerSystem.lean"
       for name in SplitLayout RootTriples SparseOrders SteinerOrders; do
