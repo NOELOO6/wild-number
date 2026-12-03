@@ -1,0 +1,26 @@
+name: Check K15 colorings with five rotating triples
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        representative: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the orbit and partition checker
+        run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -Werror cases/k15/order-three/five-rings.cpp -o "$RUNNER_TEMP/five-rings"
+      - name: Check the census and cyclic factorization
+        run: |
+          "$RUNNER_TEMP/five-rings" counts
+          "$RUNNER_TEMP/five-rings" sample
+      - name: Exhaust compatible starter quadruples
+        env:
+          REP: ${{ matrix.representative }}
+        run: '"$RUNNER_TEMP/five-rings" "$REP"'
