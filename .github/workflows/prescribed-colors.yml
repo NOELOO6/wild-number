@@ -8,6 +8,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - run: python3 cases/two-triple-cuts/check_series.py
       - name: Recompute every global two-region margin and compare the conditional budgets
         working-directory: cases/two-triple-cuts
         run: |
