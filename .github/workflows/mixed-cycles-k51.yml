@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine, budgetrelease]
         default: ordinary
       lower:
         description: First rooted-triple count
@@ -136,6 +136,25 @@ jobs:
         with:
           name: grouped-socket-${{ matrix.shard }}
           path: ${{ runner.temp }}/receipts
+  budgetrelease:
+    if: inputs.scope == 'budgetrelease'
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        include:
+          - {family: square, lo: 1256}
+          - {family: square, lo: 1261}
+          - {family: square, lo: 1266}
+          - {family: square, lo: 1271}
+          - {family: density, lo: 1251}
+          - {family: density, lo: 1256}
+          - {family: density, lo: 1261}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 cases/two-triple-cuts/forest/verify_square_count.py ${{ matrix.family }} ${{ matrix.lo }}
   maxrelease:
     if: inputs.scope == 'maxrelease'
     runs-on: ubuntu-latest
