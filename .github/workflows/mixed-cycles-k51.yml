@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine]
         default: ordinary
       lower:
         description: First rooted-triple count
@@ -194,6 +194,41 @@ jobs:
         with:
           name: short-squares-${{ matrix.lower }}-${{ matrix.duplicates }}
           path: result.txt
+          if-no-files-found: error
+  refine:
+    permissions:
+      contents: read
+      actions: read
+    if: inputs.scope == 'refine'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        duplicates: [0,1,2,3]
+        group: [0,1,2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47159067386
+          name: spectrum-${{ inputs.lower }}-${{ matrix.duplicates }}
+          path: initial
+      - run: python3 -m pip install scipy
+      - name: Reuse complete rectangles and refine only the unresolved parts
+        env:
+          LOWER: ${{ inputs.lower }}
+          DUPLICATES: ${{ matrix.duplicates }}
+          GROUP: ${{ matrix.group }}
+          OPENBLAS_NUM_THREADS: '1'
+        run: python3 cases/two-triple-cuts/forest/test_grouped_spectrum.py "$LOWER" "$DUPLICATES" refine.jsonl --previous initial/result.jsonl --groups 3 --group "$GROUP"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refined-${{ inputs.lower }}-${{ matrix.duplicates }}-${{ matrix.group }}
+          path: refine.*
           if-no-files-found: error
   spectrum:
     if: inputs.scope == 'spectrum'

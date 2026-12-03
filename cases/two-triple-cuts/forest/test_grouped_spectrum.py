@@ -70,12 +70,22 @@ def main():
     ap.add_argument('lower',type=int)
     ap.add_argument('part',type=int)
     ap.add_argument('out',type=Path)
+    ap.add_argument('--previous',type=Path)
+    ap.add_argument('--group',type=int,default=0)
+    ap.add_argument('--groups',type=int,default=1)
+    ap.add_argument('--depth',type=int,default=6)
     arg=ap.parse_args()
+    if not 0<=arg.group<arg.groups or not 0<=arg.depth<=14:
+        ap.error('invalid subdivision controls')
+    prev=arg.previous.resolve() if arg.previous else None
     lo,hi,j=arg.lower,arg.lower+24,arg.part
     if not (425<=lo<=hi<=1275 and 0<=j<4): raise ValueError('invalid band')
     outfile=arg.out.resolve()
     bank=json.load(gzip.open(HERE/'grouped-socket-prices.json.gz'))
-    bank['planes']={}
+    if prev:
+        bank=json.load(gzip.open(prev.with_suffix('.json.gz')))
+    else:
+        bank['planes']={}
     maxd=7*PAIRS+min(PAIRS,3*(PAIRS-lo)//2)
     dl,dh=(maxd+1)*j//4,(maxd+1)*(j+1)//4-1
     H=114*lo-22*PAIRS
@@ -91,7 +101,7 @@ def main():
                             '-fno-sanitize-recover=all',str(src),'-o',str(progs[key])],check=True)
         dirs=make_tables(work,progs['avoid'],lo,hi)
         six_tables(dirs,progs['avoid'],lo,hi)
-        fit_rules(dirs,lo,hi,bank,True)
+        fit_rules(dirs,lo,hi,bank,not prev)
         with gzip.open(outfile.with_suffix('.json.gz'),'wt') as out:
             json.dump(bank,out,separators=(',',':'))
         support=work/'supports.txt'
@@ -128,13 +138,49 @@ def main():
             print('inconclusive',bounds,nums,flush=True)
             return dict(bounds=bounds,failed=nums)
         with outfile.open('w') as out:
-            for x in range(xmin,xmax+1,6500):
-                bounds=(lo,hi,dl,dh,x,min(x+6499,xmax))
-                row=check(bounds)
-                if 'failed' in row:
-                    m,d,z=row['failed']
-                    row['point']=check((m,m,d,d,z,z))
+            def emit(row):
                 print(json.dumps(row),file=out,flush=True)
+
+            def refine(bounds,depth):
+                a,b,d,e,x,y=bounds
+                h=114*a-22*PAIRS
+                x=max(x,10*d+max((h+9)//10,(h-9*d+1)//2))
+                y=min(y,10*e+114*b-22*PAIRS)
+                if x>y:
+                    return
+                row=check((a,b,d,e,x,y))
+                if 'failed' not in row or depth==0 or (a,d,x)==(b,e,y):
+                    emit(row)
+                    return
+                length,axis=max(((b-a)*280,0),((e-d)*9,1),(y-x,2))
+                starts=[a,d,x]
+                ends=[b,e,y]
+                cut=(starts[axis]+ends[axis])//2
+                for lower,upper in ((starts[axis],cut),(cut+1,ends[axis])):
+                    left=starts.copy()
+                    right=ends.copy()
+                    left[axis],right[axis]=lower,upper
+                    refine((left[0],right[0],left[1],right[1],left[2],right[2]),depth-1)
+
+            if prev:
+                old=[json.loads(line) for line in prev.read_text().splitlines()]
+                expected=[(lo,hi,dl,dh,x,min(x+6499,xmax)) for x in range(xmin,xmax+1,6500)]
+                if [tuple(rec['bounds']) for rec in old]!=expected:
+                    raise ArithmeticError('old boxes do not cover the original run')
+                for i,row in enumerate(old):
+                    if i%arg.groups!=arg.group: continue
+                    if 'failed' not in row:
+                        emit(row)
+                    else:
+                        refine(tuple(row['bounds']),arg.depth)
+            else:
+                for x in range(xmin,xmax+1,6500):
+                    bounds=(lo,hi,dl,dh,x,min(x+6499,xmax))
+                    row=check(bounds)
+                    if 'failed' in row:
+                        m,d,z=row['failed']
+                        row['point']=check((m,m,d,d,z,z))
+                    emit(row)
         os.chdir(HERE)
 
 if __name__=='__main__':
