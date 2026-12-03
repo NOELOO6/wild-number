@@ -1,0 +1,54 @@
+name: Finish the free Klein K15 shard by second matching orbit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check a disjoint set of second-level bundles
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          cd cases/k15/order-four
+          g++ -O3 -std=c++17 -Wall -Wextra -Werror klein-refine.cpp -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check" "$SHARD" 16 | tee "$RUNNER_TEMP/verdict"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: refine-${{ matrix.shard }}
+          path: ${{ runner.temp }}/verdict
+  totals:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - name: Complete the original independent census
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import re
+          pattern = r'Free Klein shard (\d+)/16, children (\d+)/(\d+), weighted covers (\d+)/(\d+), weighted palettes (\d+)/(\d+)'
+          rows = []
+          for i in range(16):
+              log = Path(f'results/refine-{i}/verdict').read_text().strip()
+              row = tuple(map(int, re.fullmatch(pattern, log).groups()))
+              assert row[0] == i
+              rows.append(row)
+          for count, total in [(1,2), (3,4), (5,6)]:
+              assert all(r[total] == rows[0][total] for r in rows)
+              assert sum(r[count] for r in rows) == rows[0][total]
+          # Original independent free-action total less the five successful
+          # sibling shards of run 47055440788.
+          assert (rows[0][4],rows[0][6]) == (50874161401896,202212017995776)
+          print('Reconciled previously outstanding covers and palettes', rows[0][4], rows[0][6])
+          PYTHON

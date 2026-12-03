@@ -47,6 +47,8 @@ The checker applies all four group elements when testing a matching orbit. A cho
 | V21112 | 0, 8, 10, 12, 14 | 669,088 | 7,383,220,224 |
 | V40003 | 0, 12 | 26,629,560 | 44,280,152,064 |
 
+For the free action, five of the six original shards returned positive verdicts. The last shard reached its two-hour limit. Its three first-level representatives still account for 50,874,161,401,896 weighted covers and 202,212,017,995,776 labeled palettes. The refined checker assigns their second-level branches to sixteen disjoint shards and reconciles both weights against the independent census. The free action remains open until all these branches pass. [Refined checker](klein-refine.cpp) · [Reconciliation workflow](../../../.github/workflows/free-klein-final.yml)
+
 ### A rigidity theorem at every even order above eight
 
 In a minimum coloring on more than eight vertices, two commuting color-permuting involutions, each fixing exactly two vertices, must coincide. To see this, a two-fixed involution fixes just one color. At each moved point, the edge to its image has this color, since the involution exchanges its endpoints. Commuting vertex permutations induce commuting permutations on colors, so each preserves the other's unique fixed color. The two colors therefore agree. Off the union of their two fixed pairs the vertex permutations equal the same color matching. Their product fixes at least $N-4>N/2$ vertices, forcing the product to be the identity. This explains the zero census counts for V00113, V01122 and V20013 without a computer search. Lean proves the theorem for the graph coloring itself using only the three foundational axioms. [Lean proof](TwoFixedRigidity.lean)
