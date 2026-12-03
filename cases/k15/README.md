@@ -75,6 +75,8 @@ A failed starting arrangement shows what that repair method can miss. To disprov
 
 ## Counts for seven published one-swap obstructions
 
+Ariavitt also narrowed the case of exactly twenty singly closed triples. For a residual graph on fourteen vertices whose twelve exterior triples cover precisely thirteen points, a counterexample can have at most two of those points in just one exterior triple. [Thirteen-point support argument and exhaustive checks](https://github.com/ariavitt/wild-number-complete-graphs/blob/7354e1ba90d247faeb9b1cb3f49701f9ce069de3/steiner-distance15.md)
+
 Ariavitt gives seven colorings with a starting partition from which every single swap fails. Enumerating all 1,401,400 unordered partitions of each coloring gives the following counts. The first column of counts requires an edge of every color to leave every triple. The final column also tests all ten pairs of triples, which covers every remaining cut of the five-block graph. Each winning partition yields a choice of ten wild edges connecting all fifteen colors. [Source colorings and starting partitions](https://github.com/ariavitt/wild-number-complete-graphs/blob/886b31cbf10831a803e570a7a3a61b2619350965/one-swap-obstructions.json) · [Enumeration](count-partitions.mjs)
 
 | Source profile | Pass every single-triple cut | Winning partitions |
