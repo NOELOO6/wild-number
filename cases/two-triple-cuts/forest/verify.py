@@ -196,7 +196,25 @@ def coefficients(n, lo, hi, proposal, dual, double_through=2):
     return result
 
 
-def replay(n, winning_through=None, near_margin=None, min_shore=3, near_through=None):
+def write_avoidance_tables(n, paired_band):
+    for q in range(3, n+1, 3):
+        path = Path(f"root-{q}.txt")
+        cmd = ["./avoidance", str(n), "1", str(q)]
+        with path.open("w") as out:
+            subprocess.run([*cmd, "--incidence"], stdout=out, check=True)
+        if paired_band:
+            _, start, end = paired_band
+            design = subprocess.check_output([*cmd, "--design", str(start), str(end)], text=True)
+            old = path.read_text().splitlines()
+            with path.open("w") as out:
+                for a, b in zip(old, design.splitlines(), strict=True):
+                    i, lower, upper = map(int, a.split())
+                    j, design_lower, design_upper = map(int, b.split())
+                    assert i == j
+                    print(i, max(lower, design_lower), min(upper, design_upper), file=out)
+
+
+def replay(n, winning_through=None, near_margin=None, min_shore=3, near_through=None, paired_band=None):
     cxx = os.environ.get("CXX", "c++")
     flags = ["-O3", "-Wall", "-Wextra", "-fsanitize=undefined", "-fno-sanitize-recover=all"]
     with tempfile.TemporaryDirectory() as directory:
@@ -204,9 +222,7 @@ def replay(n, winning_through=None, near_margin=None, min_shore=3, near_through=
         os.chdir(directory)
         subprocess.run([cxx, "-std=c++17", *flags, str(ABSORPTION/"avoidance.cpp"), "-o", "avoidance"],
                        check=True)
-        for q in range(3, n+1, 3):
-            with Path(f"root-{q}.txt").open("w") as out:
-                subprocess.run(["./avoidance", str(n), "1", str(q), "--incidence"], stdout=out, check=True)
+        write_avoidance_tables(n, paired_band)
         if n == 57:
             shutil.copyfile(HERE/"region-prices.txt", "region-prices.txt")
             with gzip.open(HERE/"component-prices.json.gz", "rt") as certificate:
@@ -214,7 +230,7 @@ def replay(n, winning_through=None, near_margin=None, min_shore=3, near_through=
         else:
             # These signed planes are rechecked against every local matching type at n.
             prices = []
-            if winning_through is not None or near_margin is not None:
+            if winning_through is not None or near_margin is not None or paired_band:
                 prices = [line for line in (HERE/"region-prices.txt").read_text().splitlines()
                           if int(line.split()[0]) <= n]
             Path("region-prices.txt").write_text("".join(line+"\n" for line in prices))
@@ -231,6 +247,9 @@ def replay(n, winning_through=None, near_margin=None, min_shore=3, near_through=
                 if winning_through is not None:
                     upper = min(hi, winning_through)
                     bands = [(start, min(start+9, upper)) for start in range(lo, upper+1, 10)]
+                elif paired_band:
+                    _, start, end = paired_band
+                    bands = [(m, min(m+2, hi, end)) for m in range(max(start, lo), min(end, hi)+1, 3)]
                 elif near_margin is not None:
                     width = 10 if near_through is not None else 25
                     upper = min(hi, near_through) if near_through is not None else hi
@@ -248,6 +267,8 @@ def replay(n, winning_through=None, near_margin=None, min_shore=3, near_through=
             args += ["--near-margin", str(near_margin)]
         if near_through is not None:
             args.append(str(near_through))
+        if paired_band:
+            args += ["--paired-band", *map(str, paired_band)]
         subprocess.run(args, check=True)
 
 
@@ -259,11 +280,17 @@ if __name__ == "__main__":
                         help="at order 51, certify fully connected layouts through M distinct rooted triples")
     modes.add_argument("--near-margin", type=int, metavar="PPM",
                        help="certify short-cut avoidance minus half the long-component charge")
+    modes.add_argument("--paired-band", type=int, nargs=3, metavar=("PPM", "FIRST", "LAST"),
+                       help="certify three halves of short-cut avoidance minus half the long charge")
     parser.add_argument("--min-shore", type=int, choices=(3, 4, 5), default=3,
                         help="charge two units for every smaller component below this many triples")
     parser.add_argument("--near-through", type=int, metavar="M",
                         help="restrict the near-layout margin check to at most M distinct rooted triples")
     args = parser.parse_args()
+    if args.paired_band:
+        goal, first, last = args.paired_band
+        if args.order != 51 or not 1 <= goal <= 1000000 or not 425 <= first <= last <= 1275:
+            parser.error("invalid K51 two-failure interval or goal")
     if args.near_through is not None and (args.near_margin is None or not 425 <= args.near_through <= 1275):
         parser.error("--near-through requires --near-margin and 425 <= M <= 1275")
     if args.min_shore > 3 and args.near_margin is None:
@@ -272,4 +299,4 @@ if __name__ == "__main__":
         parser.error("--winning-through requires order 51 and 425 <= M <= 1275")
     if args.near_margin is not None and (args.order != 51 or not 1 <= args.near_margin <= 1000000):
         parser.error("--near-margin requires order 51 and a positive target in millionths")
-    replay(args.order, args.winning_through, args.near_margin, args.min_shore, args.near_through)
+    replay(args.order, args.winning_through, args.near_margin, args.min_shore, args.near_through, args.paired_band)

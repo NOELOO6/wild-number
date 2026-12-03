@@ -12,6 +12,9 @@ on:
       near_through:
         description: Optional upper limit on distinct rooted triples for the near-layout check
         required: false
+      paired_from:
+        description: Optional start of the two-failure interval, using near_margin and near_through
+        required: false
       min_shore:
         description: Minimum number of triples on either side of a remaining failure
         type: choice
@@ -30,10 +33,13 @@ jobs:
         env:
           MAX_TRIPLES: ${{ inputs.max_triples }}
           NEAR_THROUGH: ${{ inputs.near_through }}
+          PAIRED_FROM: ${{ inputs.paired_from }}
           MIN_SHORE: ${{ inputs.min_shore }}
           NEAR_MARGIN: ${{ inputs.near_margin }}
         run: |
-          if [[ -n "$NEAR_MARGIN" ]]; then
+          if [[ -n "$PAIRED_FROM" ]]; then
+            python3 cases/two-triple-cuts/forest/verify.py 51 --paired-band "$NEAR_MARGIN" "$PAIRED_FROM" "$NEAR_THROUGH"
+          elif [[ -n "$NEAR_MARGIN" ]]; then
             options=(--near-margin "$NEAR_MARGIN" --min-shore "$MIN_SHORE")
             if [[ -n "$NEAR_THROUGH" ]]; then options+=(--near-through "$NEAR_THROUGH"); fi
             python3 cases/two-triple-cuts/forest/verify.py 51 "${options[@]}"

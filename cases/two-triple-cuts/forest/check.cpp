@@ -49,7 +49,7 @@ struct Rule {
 };
 struct Verification {
   int n, bins, divisor;
-  bool useEdgeTypes = false;
+  bool useEdgeTypes = false, includeSecondFailure = false;
   Int w, L, goal;
   vector<Rule> rr;
   Census cs;
@@ -93,6 +93,7 @@ struct Verification {
     for (size_t i = 0; i < rr.size(); i++)
       if (rr[i].lo <= m && m <= rr[i].hi) {
         Int bound = p - ceilDiv(rr[i].longUpper(model, m, d, x), divisor);
+        if (includeSecondFailure) bound += floorDiv(p, 2);
         if (bound > value) {
           value = bound;
         }
@@ -172,14 +173,14 @@ struct Verification {
 };
 int main(int argc, char **argv) {
   int n = 57, divisor = 1;
-  if (argc == 2 || argc == 4 || argc == 5) {
+  if (argc == 2 || (4 <= argc && argc <= 6)) {
     n = stoi(argv[1]);
     if (n == 39) divisor = 5;
     else if (n == 45) divisor = 3;
     else if (n == 51) divisor = 2;
     else if (n != 57) throw logic_error("unsupported order");
   } else if (argc != 1) throw logic_error("supply one graph order");
-  const int lo = (choose2(n) + 2) / 3;
+  int lo = (choose2(n) + 2) / 3;
   int hi = choose2(n), bins = n == 57 ? 24 : 14;
   Int goal = n == 57 ? unit / 100000 : unit / 1000;
   if (argc >= 4) {
@@ -191,7 +192,15 @@ int main(int argc, char **argv) {
       divisor = 1;
       bins = 96;
       goal = unit / 1000000;
-    } else if (string(argv[2]) == "--near-margin") {
+    } else if (string(argv[2]) == "--paired-band" && argc == 6) {
+      int start = stoi(argv[4]), stop = stoi(argv[5]);
+      if (start < lo || stop > hi || start > stop || value < 1 || value > 1000000)
+        throw logic_error("invalid two-failure band");
+      lo = start;
+      hi = stop;
+      bins = 160;
+      goal = value * (unit / 1000000);
+    } else if (string(argv[2]) == "--near-margin" && argc <= 5) {
       if (value < 1 || value > 1000000) throw logic_error("invalid millionths");
       bins = 48;
       if (argc == 5) {
@@ -207,6 +216,7 @@ int main(int argc, char **argv) {
   }
   Verification T(n, bins, goal, divisor);
   T.useEdgeTypes = (argc >= 4);
+  T.includeSecondFailure = argc == 6;
   set<pair<int, int>> ranges;
   for (auto &r : T.rr)
     if (r.hi >= lo && r.lo <= hi)
