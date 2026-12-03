@@ -1,0 +1,40 @@
+name: Check two-ring attachments under four-fixed K16 involutions
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {root: 3, first: 0, last: 10}
+          - {root: 3, first: 11, last: 21}
+          - {root: 4, first: 0, last: 9}
+          - {root: 4, first: 10, last: 19}
+          - {root: 4, first: 20, last: 29}
+          - {root: 4, first: 30, last: 39}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate frames and compile the checker
+        env:
+          ROOT: ${{ matrix.root }}
+        run: |
+          cd cases/k15/four-fixed
+          args=(edges)
+          if [[ "$ROOT" == 4 ]]; then args+=(moved); fi
+          python3 fixed_frames.py "${args[@]}" > "$RUNNER_TEMP/frames"
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror two-rings.cpp -o "$RUNNER_TEMP/check"
+      - name: Exhaust the derangements and all their compatible palettes
+        env:
+          ROOT: ${{ matrix.root }}
+          FIRST: ${{ matrix.first }}
+          LAST: ${{ matrix.last }}
+        run: |
+          for ((i=FIRST; i<=LAST; i++)); do
+            "$RUNNER_TEMP/check" "$RUNNER_TEMP/frames" "$i" "$ROOT"
+          done

@@ -1,0 +1,23 @@
+# Involutions fixing four vertices
+
+Fix a completed K16 coloring whose colors are permuted by an involution with four fixed vertices. It exchanges the other twelve vertices in six pairs, called rings here. There are three fixed colors. Their edges on the four fixed vertices are the unique one-factorization of K4. Permuting the three neighbors of a prescribed vertex of K4 realizes every permutation of the three colors.
+
+Every ring has an internal edge of one fixed color. Each of its other two fixed colors must join the ring to another whole ring. Consequently the three fixed colors on the six rings form a degree-two multigraph. Its components have lengths 6, 4+2, 3+3, or 2+2+2. Edges around each cycle are properly colored with three colors. At a vertex, the missing color is the internal edge of that ring. Each edge between rings joins their two positions straight across or crossed. Renaming the two positions at a ring flips both incident orientations. On each cycle only their xor remains; the two parallel edges of a 2-cycle must have opposite orientations. When a moving point is prescribed, its ring is marked. Flipping every ring of its component fixes all three matchings, so its particular position yields no further distinction.
+
+| Cycle lengths | Fixed deletion | Exchanged deletion |
+| --- | ---: | ---: |
+| 6 | 8 | 14 |
+| 4+2 | 8 | 18 |
+| 3+3 | 3 | 4 |
+| 2+2+2 | 3 | 4 |
+| Total | 22 | 40 |
+
+Lean independently enumerates all 331 invariant perfect matchings on the twelve moving vertices. Exactly 59,580 unordered, edge-disjoint triples cover all six internal edges. For each deletion type the certificate relabels the listed pictures and checks that their union covers this full set. The relabelings fix the marked point when required. This classifies the fixed colors; the other twelve colors still have to be treated. Replay with `bash verification/replay.sh four-fixed-frames`. [Lean certificate](FourFixedFrames.lean) · [Generate the frames](fixed_frames.py)
+
+## When the four fixed points meet two whole rings in every moving color
+
+In this subclass, each moving color sends all four fixed vertices into two whole rings. Choose fixed vertex 3 as an anchor. Name a moving pair of colors by the ring reached from the anchor and choose its representative to meet position zero in that ring. The other occupied ring is then a derangement of the six ring names. Indeed, each ring has eight edges to fixed points. A color pair meeting the ring uses four of these edges, so it occurs once as the first ring and once as the other ring.
+
+Write $a(r)$ for the fixed vertex sharing the first ring with the anchor. The other two fixed vertices occupy the second ring. Avoiding repeated edges forces $a$ to be constant along every cycle of the derangement. Conversely this suffices for all fixed-to-moving edges to be used exactly once. Each cycle independently chooses one of the three fixed partners.
+
+In each representative color the other four rings must form a simple four-cycle. A same-ring edge would be fixed by the involution. Two edges between the same two rings would be reflections of each other, which would put the same edge in both moving colors. The checker tries the three four-cycles and both position choices at each vertex. For each compatible set of four exterior edge orbits there are four individual matching choices after fixing $a$: two orientations on the cycle and two placements in the second occupied ring. The six sets must cover all 24 available exterior orbits once. The procedure tests the pair-of-blocks connectivity criterion on partitions of the fifteen surviving vertices. An unresolved palette makes the checker fail. [Completion checker](two-rings.cpp)
