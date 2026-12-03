@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000]
         default: ordinary
 permissions:
   contents: read
@@ -134,6 +134,14 @@ jobs:
           name: short-squares-${{ matrix.lower }}-${{ matrix.duplicates }}
           path: result.txt
           if-no-files-found: error
+  grouped1000:
+    if: inputs.scope == 'grouped1000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 cases/two-triple-cuts/forest/check_grouped_regions.py
+      - run: python3 cases/two-triple-cuts/forest/verify_joint_socket_bands.py --grouped --cross-check
   joint975:
     if: inputs.scope == 'joint975'
     runs-on: ubuntu-latest
