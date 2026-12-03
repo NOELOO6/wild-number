@@ -196,7 +196,7 @@ def coefficients(n, lo, hi, proposal, dual, double_through=2):
     return result
 
 
-def replay(n, winning_through=None, near_margin=None, min_shore=3):
+def replay(n, winning_through=None, near_margin=None, min_shore=3, near_through=None):
     cxx = os.environ.get("CXX", "c++")
     flags = ["-O3", "-Wall", "-Wextra", "-fsanitize=undefined", "-fno-sanitize-recover=all"]
     with tempfile.TemporaryDirectory() as directory:
@@ -232,7 +232,9 @@ def replay(n, winning_through=None, near_margin=None, min_shore=3):
                     upper = min(hi, winning_through)
                     bands = [(start, min(start+9, upper)) for start in range(lo, upper+1, 10)]
                 elif near_margin is not None:
-                    bands = [(start, min(start+24, hi)) for start in range(lo, hi+1, 25)]
+                    width = 10 if near_through is not None else 25
+                    upper = min(hi, near_through) if near_through is not None else hi
+                    bands = [(start, min(start+width-1, upper)) for start in range(lo, upper+1, width)]
                 dual = shore_prices[f"{lo}-{hi}"] if shore_prices else rule["dual"]
                 for start, end in bands:
                     values = coefficients(n, start, end, rule["rules"], dual, min_shore-1)
@@ -244,6 +246,8 @@ def replay(n, winning_through=None, near_margin=None, min_shore=3):
             args += ["--winning-through", str(winning_through)]
         if near_margin is not None:
             args += ["--near-margin", str(near_margin)]
+        if near_through is not None:
+            args.append(str(near_through))
         subprocess.run(args, check=True)
 
 
@@ -257,11 +261,15 @@ if __name__ == "__main__":
                        help="certify short-cut avoidance minus half the long-component charge")
     parser.add_argument("--min-shore", type=int, choices=(3, 4, 5), default=3,
                         help="charge two units for every smaller component below this many triples")
+    parser.add_argument("--near-through", type=int, metavar="M",
+                        help="restrict the near-layout margin check to at most M distinct rooted triples")
     args = parser.parse_args()
+    if args.near_through is not None and (args.near_margin is None or not 425 <= args.near_through <= 1275):
+        parser.error("--near-through requires --near-margin and 425 <= M <= 1275")
     if args.min_shore > 3 and args.near_margin is None:
         parser.error("--min-shore requires --near-margin")
     if args.winning_through is not None and (args.order != 51 or not 425 <= args.winning_through <= 1275):
         parser.error("--winning-through requires order 51 and 425 <= M <= 1275")
     if args.near_margin is not None and (args.order != 51 or not 1 <= args.near_margin <= 1000000):
         parser.error("--near-margin requires order 51 and a positive target in millionths")
-    replay(args.order, args.winning_through, args.near_margin, args.min_shore)
+    replay(args.order, args.winning_through, args.near_margin, args.min_shore, args.near_through)

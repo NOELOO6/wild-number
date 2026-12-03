@@ -172,7 +172,7 @@ struct Verification {
 };
 int main(int argc, char **argv) {
   int n = 57, divisor = 1;
-  if (argc == 2 || argc == 4) {
+  if (argc == 2 || argc == 4 || argc == 5) {
     n = stoi(argv[1]);
     if (n == 39) divisor = 5;
     else if (n == 45) divisor = 3;
@@ -182,11 +182,11 @@ int main(int argc, char **argv) {
   const int lo = (choose2(n) + 2) / 3;
   int hi = choose2(n), bins = n == 57 ? 24 : 14;
   Int goal = n == 57 ? unit / 100000 : unit / 1000;
-  if (argc == 4) {
+  if (argc >= 4) {
     if (n != 51) throw logic_error("K51 option supplied for another order");
     int value = stoi(argv[3]);
     if (string(argv[2]) == "--winning-through") {
-      if (value < lo || value > hi) throw logic_error("invalid rooted triple limit");
+      if (argc != 4 || value < lo || value > hi) throw logic_error("invalid rooted triple limit");
       hi = value;
       divisor = 1;
       bins = 96;
@@ -194,13 +194,19 @@ int main(int argc, char **argv) {
     } else if (string(argv[2]) == "--near-margin") {
       if (value < 1 || value > 1000000) throw logic_error("invalid millionths");
       bins = 48;
+      if (argc == 5) {
+        int stop = stoi(argv[4]);
+        if (stop < lo || stop > hi) throw logic_error("invalid near-layout range");
+        hi = stop;
+        bins = 96;
+      }
       goal = value * (unit / 1000000);
     } else {
       throw logic_error("unknown forest option");
     }
   }
   Verification T(n, bins, goal, divisor);
-  T.useEdgeTypes = (argc == 4);
+  T.useEdgeTypes = (argc >= 4);
   set<pair<int, int>> ranges;
   for (auto &r : T.rr)
     if (r.hi >= lo && r.lo <= hi)
