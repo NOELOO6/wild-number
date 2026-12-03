@@ -17,7 +17,7 @@ def local_types(labels):
     return [((),45+labels)]+[((edge,),1) for edge in combinations(range(4),2) if edge not in used]
 
 
-def rooted_prices(cap):
+def rooted_prices(cap, expected_outside=None):
     @cache
     def shore(v,w,h,g,root,cross):
         a,b=v-h,w-g
@@ -54,6 +54,12 @@ def rooted_prices(cap):
                     edges_out=1-(mate==other)
                     left=shore(2,b-2,2,1,int(mate not in shared) if rooted_side else -1,edges_in)
                     right=shore(1,50-b,1,5,int(mate!=other) if not rooted_side else -1,edges_out)
+                    if expected_outside and (b>6 or visible):
+                        # Preserve the six-point generic overlap credit at its original price.
+                        mandatory=sum(v not in side and v not in mates for v in range(4))
+                        avg=expected_outside(1,50-b,remaining,take,mandatory,
+                             not rooted_side and mate<0,labels if not visible else 0,rooted_side)
+                        right=min(right,avg)
                     result+=multiplicity*comb(remaining,take)*left*right
         return Fraction(result,FRAMES*SCALE**2)
     return [priced(f) for f in (1,2,3)]

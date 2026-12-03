@@ -58,7 +58,7 @@ def attached(h, g, p, q, root):
     return tuple(values)
 
 
-def price_function(half, cap, denominator=None, signature_only=False):
+def price_function(half, cap, denominator=None, signature_only=False, expected_outside=None):
     """Reuse the matching signatures when comparing many rooted cycle types.
 
     A positive denominator rounds each shore price upwards before multiplication.
@@ -118,7 +118,16 @@ def price_function(half, cap, denominator=None, signature_only=False):
                         raise ArithmeticError("nonintegral root-edge multiplicity")
                     for other_mate,count in enumerate((weight-chosen,chosen)):
                         if count:
-                            tally[a,b,intersection,mate,other_mate] += count*left*right
+                            capped=right
+                            if expected_outside and min(a,b)>=6:
+                                outside_special=(special==0)
+                                free=outer-int(outside_special)
+                                drawn=z-int(outside_special and other_mate)
+                                mandatory=cross-y+int(not mate and not beta)+2*int(outside_special and not other_mate)
+                                other=n-a-b+intersection
+                                capped=min(capped, expected_outside(a-intersection,other,free,drawn,
+                                           mandatory,not mate and not beta))
+                            tally[a,b,intersection,mate,other_mate] += count*left*capped
         return tuple(tally.items())
 
     def evaluate(parts):

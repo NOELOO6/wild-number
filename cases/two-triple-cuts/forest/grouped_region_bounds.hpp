@@ -26,6 +26,15 @@ Range groupedCubic(Int count, Int total, Int lo, Int hi) {
   return {(count - rem) * choose3(a) + rem * choose3(a + 1), top};
 }
 
+#ifdef WILD_NUMBER_SIX_FACETS
+// For any subfamily of closed six-sets, project the incidence inequalities
+// in SixSetFacets.lean onto H and D. Every lower plane for X increases in D.
+Int subdivisionLoss(Int h, Int d) {
+  return max({10*d + ceilDiv(h,8), ceilDiv(7*h+374*d,38),
+              ceilDiv(5*h+116*d,14), ceilDiv(h+12*d,2)});
+}
+#endif
+
 GroupedRegion groupedRegion(int n, int q, Range m, Range d, Range x, Range f) {
   const Int k = n / 2, w = choose2(n), L = n * choose3(k);
   const Int z = n - q, edges = choose2(q);
@@ -91,10 +100,21 @@ GroupedRegion groupedRegion(int n, int q, Range m, Range d, Range x, Range f) {
         {Int(0), allInc - spoiled,
          (n - 6 + 3 * (k - 2)) * (m.lo - count) - (k - 3) * (w - first)});
     const Int contained = std::max(Int(0), (n - 6 - 3 * z) * count + first);
+    Int outsideLoss=ceilDiv(missing,2), insideLoss=ceilDiv(contained,2);
+#ifdef WILD_NUMBER_SIX_FACETS
+    // Each alternating six-cycle in Q contains six length-two paths. Each
+    // such path pins its color pair and belongs to at most one six-cycle.
+    const Int maxInsideDuplicates=min(choose3(q)/2,4*rhi/5);
+    // A cycle outside Q hits an omitted vertex; each such vertex lies on at
+    // most one cycle for each unordered color pair.
+    const Int maxOutsideDuplicates=min(z*w,4*(L-rlo)/5);
+    outsideLoss=subdivisionLoss(missing,max(Int(0),d.lo-maxInsideDuplicates));
+    insideLoss=subdivisionLoss(contained,max(Int(0),d.lo-maxOutsideDuplicates));
+#endif
     binsV[count] = {
         max({Int(0), b.lo, 10 * j - spoiled, 10 * ceilDiv(rlo, 5) - f.hi,
-             10 * rlo - x.hi + ceilDiv(missing, 2)}),
-        min(b.hi, 10 * rhi - ceilDiv(contained, 2))};
+             10 * rlo - x.hi + outsideLoss}),
+        min(b.hi, 10 * rhi - insideLoss)};
   }
   // Subsequent recursive steps also use the hull over all feasible rooted
   // counts.
