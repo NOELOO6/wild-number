@@ -31,13 +31,13 @@ theorem inside_insert (F : Factor A C) (c : C) (B : Finset A) {x : A} (hx : x �
     change Inside F c (insert x B) = Inside F c B + if f x ∈ B then 1 else 0
     rw [if_neg hit];omega
 
-/-- Extending a rainbow set, choose a vertex adding at most k repeated colors.
-    Every color in the enlarged set has multiplicity at most two. -/
-theorem extend_few_repeats [DecidableEq C] (F : Factor A C) (B : Finset A)
-    (rain : Rainbow F B) (k : Nat)
-    (room : B.card.choose 2*(B.card-2) < (k+1)*Bᶜ.card) :
-    ∃ x ∉ B, (∀ c,Inside F c (insert x B) ≤ 2) ∧
-      (univ.filter (fun c => Inside F c (insert x B) = 2)).card ≤ k := by
+/-- Number of doubled colors after adjoining one more vertex. -/
+def repeatCount (F : Factor A C) (B : Finset A) (x : A) :=
+  (univ.filter (fun c => Inside F c (insert x B) = 2)).card
+
+/-- Count repeats over every possible extension of a rainbow set. -/
+theorem extension_repeat_sum (F : Factor A C) (B : Finset A) (rain : Rainbow F B) :
+    ∑ x ∈ Bᶜ, repeatCount F B x = B.card.choose 2*(B.card-2) := by
   classical
   let used := univ.filter (fun c => 0 < Inside F c B)
   let hits (x : A) := used.filter (fun c => F.f c x ∈ B)
@@ -63,9 +63,30 @@ theorem extend_few_repeats [DecidableEq C] (F : Factor A C) (B : Finset A)
     rw [incidences _ used _ (fun x _ => filter_subset _ _)]
     calc _ = ∑ _ ∈ used, (B.card-2) := sum_congr rfl row
          _ = _ := by simp [size]
-  obtain ⟨x,hx,good⟩ : ∃ x ∈ Bᶜ,(hits x).card ≤ k := by
+  calc
+    _ = ∑ x ∈ Bᶜ, (hits x).card := by
+      apply sum_congr rfl
+      intro x hx
+      have nx := mem_compl.mp hx
+      apply congrArg Finset.card
+      ext c
+      simp only [hits,used,mem_filter,mem_univ,true_and,inside_insert F c B nx]
+      have := rain c
+      split <;> rename_i h <;> simp [h] <;> omega
+    _ = _ := total
+
+/-- Extending a rainbow set, choose a vertex adding at most k repeated colors.
+    Every color in the enlarged set has multiplicity at most two. -/
+theorem extend_few_repeats [DecidableEq C] (F : Factor A C) (B : Finset A)
+    (rain : Rainbow F B) (k : Nat)
+    (room : B.card.choose 2*(B.card-2) < (k+1)*Bᶜ.card) :
+    ∃ x ∉ B, (∀ c,Inside F c (insert x B) ≤ 2) ∧
+      (univ.filter (fun c => Inside F c (insert x B) = 2)).card ≤ k := by
+  classical
+  have total := extension_repeat_sum F B rain
+  obtain ⟨x,hx,good⟩ : ∃ x ∈ Bᶜ,repeatCount F B x ≤ k := by
     by_contra! h
-    have le : ∑ _ ∈ Bᶜ,(k+1) ≤ ∑ x ∈ Bᶜ,(hits x).card :=
+    have le : ∑ _ ∈ Bᶜ,(k+1) ≤ ∑ x ∈ Bᶜ,repeatCount F B x :=
       sum_le_sum (fun x hx => h x hx)
     rw [total] at le
     exact (Nat.not_le_of_lt room) (by simpa [Nat.mul_comm] using le)
@@ -74,13 +95,28 @@ theorem extend_few_repeats [DecidableEq C] (F : Factor A C) (B : Finset A)
   · rw [inside_insert F c B nx]
     have := rain c
     split <;> omega
-  · have eq : univ.filter (fun c => Inside F c (insert x B) = 2) = hits x := by
-      ext c
-      simp only [hits,used,mem_filter,mem_univ,true_and,inside_insert F c B nx]
-      have := rain c
-      split <;> rename_i h <;> simp [h] <;> omega
-    rwa [eq]
+  · exact good
 
+/-- In a counterexample avoiding six-sets on fourteen or fifteen colors,
+    each rainbow five-set has at least three extensions with exactly two
+    repeated colors. The statement only uses the matching factorization. -/
+theorem three_extensions (F : Factor A C) (size : Fintype.card A = 16)
+    (B : Finset A) (hb : B.card = 5) (rain : Rainbow F B)
+    (avoid : ∀ x ∉ B, 2 ≤ repeatCount F B x) :
+    3 ≤ (Bᶜ.filter (fun x => repeatCount F B x = 2)).card := by
+  classical
+  have total := extension_repeat_sum F B rain
+  rw [hb] at total
+  change ∑ x ∈ Bᶜ, repeatCount F B x = 30 at total
+  have le : ∑ _ ∈ Bᶜ, 3 ≤ ∑ x ∈ Bᶜ, (repeatCount F B x + if repeatCount F B x=2 then 1 else 0) := by
+    apply sum_le_sum
+    intro x hx
+    have := avoid x (mem_compl.mp hx)
+    split <;> omega
+  rw [sum_add_distrib, total, ←card_filter] at le
+  have out : Bᶜ.card=11 := by rw [card_compl,size,hb]
+  simp only [sum_const,Nat.nsmul_eq_mul,out] at le
+  omega
 
 /-- The extension bound specialized to a rainbow five-set in a factorization
     on sixteen points. -/

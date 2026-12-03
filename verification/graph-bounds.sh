@@ -83,7 +83,7 @@ if [[ ${1:-bounds} == rainbow-k16 ]]; then
         cases/anchored/{PairTable,CycleTemplates,MaskSum,CycleLists,LocalFrames}
         verification/exact/MatchingModel cases/anchored/{AlternatingLists,MatchingCycles}
         cases/sieve/{MatchingCuts,Factors,FrozenStats}
-        cases/k16/rainbow-six/{RootedFive,RootedRainbow,FindRainbow,HighColorSix})
+        cases/k16/rainbow-six/{RootedFive,RootedRainbow,FindRainbow,HighColorSix,FiveStarOrbits})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done

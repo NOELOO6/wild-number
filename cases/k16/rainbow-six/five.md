@@ -12,6 +12,22 @@ If $n_0=0$, the first two counts give $n_2+2n_3+3n_4+4n_5=210$. Multiply by five
 
 On any rainbow five-set each of the ten internal colors uses three edges from base vertices to outside vertices. Consequently the eleven possible extensions have exactly thirty repeated-color incidences between them. Some extension repeats at most two colors. The five new edges have distinct colors, so the resulting six-set has no color occurring three times. If there is no extension with zero or one repeat, **at least three** have exactly two.
 
+### Three extensions of a rainbow five-set
+
+Suppose every six-set uses at most thirteen colors. For an outside vertex $x$, let $d(x)$ count how many of its five edges to the rainbow set use a color already in the set. Every $d(x)$ is at least two, and the sum over the eleven outside vertices is thirty. If at most two values were two, the sum would be at least $2\cdot2+9\cdot3=31$. Thus **every rainbow five-set has at least three distinct outside vertices with exactly two repeated colors**. The [Lean counting theorem](HighColorSix.lean) proves the sum for arbitrary rainbow sets in finite matching factorizations and the three-extension bound for K16.
+
+Each of these outside vertices has one of five possible stars up to relabeling. Put the two repeated colors at spoke positions 0 and 1, and number the ten internal edges of the five-set in increasing lexicographic order starting at 0. The colors on the other three spokes come from the five missing colors and can be renamed freely. The two repeated colors have 33 ordered possibilities. Swapping the two repeated positions and permuting the other three positions gives the following five classes. [Lean orbit check](FiveStarOrbits.lean)
+
+| Repeated edge numbers at positions 0 and 1 | Normalized pairs | Pattern on six vertices |
+| --- | ---: | --- |
+| 4, 1 | 3 | Alternating four-cycle |
+| 4, 2 | 6 | Five-vertex path |
+| 4, 7 | 12 | Five-vertex path |
+| 4, 9 | 6 | Four-vertex path and a separate edge |
+| 7, 8 | 6 | Two three-vertex paths |
+
+Choosing the two positions and naming the other three colors multiplies each count by $10\cdot60=600$. The four-cycle row already guarantees ten wild edges. Consequently any K16 counterexample would require at least three of the other four kinds around every rainbow five-set, counted with multiplicity.
+
 ## Five six-point patterns, of which three remain
 
 Up to relabeling points and colors, the one-repeat case has a single pattern. [The completed C++ search](one-repeat.md) rules it out as a counterexample. In the two-repeat case fix the first color on edges 01 and 23. The second repeated color can be chosen from the following four possibilities. All other edges in the six-set have different colors.
