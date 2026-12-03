@@ -112,7 +112,7 @@ def triple_moments(n, m, j, probability, chart):
     return inside, outside
 
 
-def coefficients(n, lo, hi, proposal, dual):
+def coefficients(n, lo, hi, proposal, dual, double_through=2):
     t = n//3
     mid = (lo + hi)//2
     if n % 6 != 3 or set(proposal) != set(map(str, range(3, t//2 + 1))):
@@ -142,6 +142,10 @@ def coefficients(n, lo, hi, proposal, dual):
         _, exterior = triple_moments(n, mid, j, p[1], triple)
         intercept, upper_slope = upper_line(table(n, lo, hi, q), exterior*comb(q-1, 2)/mass_j)
 
+        multiplier = 1 + (j <= double_through)
+        intercept *= multiplier
+        upper_slope *= multiplier
+
         # Location 0 is an inner rooted triple. Locations 1, 2 and 3 describe
         # a marked six-set with zero, one or two blocks inside the component.
         for a in range(4):
@@ -150,7 +154,8 @@ def coefficients(n, lo, hi, proposal, dual):
             slope = Fraction(slopes[a], UNIT)
             lower = min(floor((weight*p_lo - slope*i)*UNIT)
                         for i, p_lo, _ in table(n, lo, hi, remaining))
-            constant = Fraction(lower, UNIT)
+            constant = multiplier * Fraction(lower, UNIT)
+            slope *= multiplier
             if constant < 0:
                 raise ValueError("negative first-moment constant")
             if a == 0:
@@ -171,7 +176,7 @@ def coefficients(n, lo, hi, proposal, dual):
                 weights["JH"][j, a-1, 0, 4-a] = -slope*comb(remaining-1, 2)
 
             for b in range(a + 1):
-                charge = Fraction(beta[a*(a+1)//2+b], denominator)
+                charge = multiplier * Fraction(beta[a*(a+1)//2+b], denominator)
                 if a == 0:
                     weights["HH"][j, 1, 1, 0] = charge*upper(n, lo, hi, q)
                 elif b == 0:
@@ -191,7 +196,7 @@ def coefficients(n, lo, hi, proposal, dual):
     return result
 
 
-def replay(n, winning_through=None, near_margin=None):
+def replay(n, winning_through=None, near_margin=None, min_shore=3):
     cxx = os.environ.get("CXX", "c++")
     flags = ["-O3", "-Wall", "-Wextra", "-fsanitize=undefined", "-fno-sanitize-recover=all"]
     with tempfile.TemporaryDirectory() as directory:
@@ -215,6 +220,10 @@ def replay(n, winning_through=None, near_margin=None):
             Path("region-prices.txt").write_text("".join(line+"\n" for line in prices))
             with gzip.open(HERE/"near-component-prices.json.gz", "rt") as certificate:
                 rules = json.load(certificate)[str(n)]
+        shore_prices = {}
+        if min_shore > 3:
+            with gzip.open(HERE/"shore-prices.json.gz", "rt") as certificate:
+                shore_prices = json.load(certificate)[str(min_shore-1)]
         with Path("long-bounds.txt").open("w") as out:
             for rule in rules:
                 lo, hi = rule["lo"], rule["hi"]
@@ -224,8 +233,9 @@ def replay(n, winning_through=None, near_margin=None):
                     bands = [(start, min(start+9, upper)) for start in range(lo, upper+1, 10)]
                 elif near_margin is not None:
                     bands = [(start, min(start+24, hi)) for start in range(lo, hi+1, 25)]
+                dual = shore_prices[f"{lo}-{hi}"] if shore_prices else rule["dual"]
                 for start, end in bands:
-                    values = coefficients(n, start, end, rule["rules"], rule["dual"])
+                    values = coefficients(n, start, end, rule["rules"], dual, min_shore-1)
                     print(start, end, *values, file=out)
         print(f"Checked {len(rules)} long-component price systems.", flush=True)
         subprocess.run([cxx, "-std=c++20", *flags, str(HERE/"check.cpp"), "-o", "check"], check=True)
@@ -245,9 +255,13 @@ if __name__ == "__main__":
                         help="at order 51, certify fully connected layouts through M distinct rooted triples")
     modes.add_argument("--near-margin", type=int, metavar="PPM",
                        help="certify short-cut avoidance minus half the long-component charge")
+    parser.add_argument("--min-shore", type=int, choices=(3, 4, 5), default=3,
+                        help="charge two units for every smaller component below this many triples")
     args = parser.parse_args()
+    if args.min_shore > 3 and args.near_margin is None:
+        parser.error("--min-shore requires --near-margin")
     if args.winning_through is not None and (args.order != 51 or not 425 <= args.winning_through <= 1275):
         parser.error("--winning-through requires order 51 and 425 <= M <= 1275")
     if args.near_margin is not None and (args.order != 51 or not 1 <= args.near_margin <= 1000000):
         parser.error("--near-margin requires order 51 and a positive target in millionths")
-    replay(args.order, args.winning_through, args.near_margin)
+    replay(args.order, args.winning_through, args.near_margin, args.min_shore)

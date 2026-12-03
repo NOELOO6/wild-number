@@ -9,6 +9,11 @@ on:
       near_margin:
         description: Optional global near-layout margin in millionths
         required: false
+      min_shore:
+        description: Minimum number of triples on either side of a remaining failure
+        type: choice
+        options: ['3', '4', '5']
+        default: '3'
 permissions:
   contents: read
 jobs:
@@ -21,10 +26,11 @@ jobs:
       - name: Regenerate and verify all integer and rational bounds
         env:
           MAX_TRIPLES: ${{ inputs.max_triples }}
+          MIN_SHORE: ${{ inputs.min_shore }}
           NEAR_MARGIN: ${{ inputs.near_margin }}
         run: |
           if [[ -n "$NEAR_MARGIN" ]]; then
-            python3 cases/two-triple-cuts/forest/verify.py 51 --near-margin "$NEAR_MARGIN"
+            python3 cases/two-triple-cuts/forest/verify.py 51 --near-margin "$NEAR_MARGIN" --min-shore "$MIN_SHORE"
           else
             python3 cases/two-triple-cuts/forest/verify.py 51 --winning-through "$MAX_TRIPLES"
           fi
