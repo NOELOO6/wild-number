@@ -58,6 +58,7 @@ jobs:
           path: |
             certificate.txt
             certificate.json.gz
+            certificate.six.json.gz
           if-no-files-found: error
   minimum:
     if: inputs.scope == 'minimum' || inputs.scope == 'both'
@@ -81,4 +82,5 @@ jobs:
           path: |
             certificate.txt
             certificate.json.gz
+            certificate.six.json.gz
           if-no-files-found: error
