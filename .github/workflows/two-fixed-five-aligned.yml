@@ -1,71 +1,96 @@
-name: Check moving deletions with five aligned K15 rings
+name: Check K15 deletions with four or five aligned rings
 on:
   workflow_dispatch:
+    inputs:
+      aligned:
+        description: Number of aligned ring attachments
+        type: choice
+        options: ['4', '5']
+        default: '4'
+run-name: Check K15 deletions with ${{ inputs.aligned }} aligned rings
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.cases.outputs.matrix }}
+      marks: ${{ steps.cases.outputs.marks }}
+    steps:
+      - id: cases
+        env:
+          ALIGNED: ${{ inputs.aligned }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+          # frame, deletion, first color, number of first-row orbits,
+          # number of actual first rows, and parallel shards for the position.
+          if os.environ['ALIGNED'] == '5':
+              cases = [(0,2,5,11,5344,11), (0,12,5,4,5344,4)]
+          else:
+              cases = [(14,0,0,19,5344,6), (14,2,0,19,5344,6), (14,8,3,18,4480,6)]
+          jobs = [dict(frame=f,root=r,color=c,count=n,rows=v,shard=i,stride=s)
+                  for f,r,c,n,v,s in cases for i in range(s)]
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('matrix='+json.dumps(dict(include=jobs)),file=out)
+              print('marks='+json.dumps(cases),file=out)
+          PYTHON
   verify:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 110
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix:
-        include:
-          - {root: 2, representative: 0, count: 11}
-          - {root: 2, representative: 1, count: 11}
-          - {root: 2, representative: 2, count: 11}
-          - {root: 2, representative: 3, count: 11}
-          - {root: 2, representative: 4, count: 11}
-          - {root: 2, representative: 5, count: 11}
-          - {root: 2, representative: 6, count: 11}
-          - {root: 2, representative: 7, count: 11}
-          - {root: 2, representative: 8, count: 11}
-          - {root: 2, representative: 9, count: 11}
-          - {root: 2, representative: 10, count: 11}
-          - {root: 12, representative: 0, count: 4}
-          - {root: 12, representative: 1, count: 4}
-          - {root: 12, representative: 2, count: 4}
-          - {root: 12, representative: 3, count: 4}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-      - name: Verify all completions of the selected first matching
+      - name: Verify all completions of the selected first matchings
         env:
+          FRAME: ${{ matrix.frame }}
           ROOT: ${{ matrix.root }}
-          REP: ${{ matrix.representative }}
+          COLOR: ${{ matrix.color }}
+          SHARD: ${{ matrix.shard }}
+          STRIDE: ${{ matrix.stride }}
           COUNT: ${{ matrix.count }}
+          ROWS: ${{ matrix.rows }}
         run: |
           cd cases/k15/two-fixed
           g++ -O3 -std=c++17 -Wall -Wextra -Werror witness-branches.cpp -o "$RUNNER_TEMP/check"
-          "$RUNNER_TEMP/check" star-frames.txt 0 "$ROOT" 5 "$REP" "$COUNT" 1000000000000000 | tee "$RUNNER_TEMP/verdict"
-          grep -q "representatives $COUNT, actual rows 5344$" "$RUNNER_TEMP/verdict"
-          grep -q "^Checked representative $REP with orbit size " "$RUNNER_TEMP/verdict"
+          "$RUNNER_TEMP/check" star-frames.txt "$FRAME" "$ROOT" "$COLOR" "$SHARD" "$STRIDE" 1000000000000000 | tee "$RUNNER_TEMP/verdict"
+          grep -q "representatives $COUNT, actual rows $ROWS$" "$RUNNER_TEMP/verdict"
       - uses: actions/upload-artifact@v4
         with:
-          name: verdict-${{ matrix.root }}-${{ matrix.representative }}
+          name: verdict-${{ matrix.root }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/verdict
   reconcile:
-    needs: verify
+    needs: [plan, verify]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           pattern: verdict-*
           path: results
-      - name: Reconcile both marked deletions
+      - name: Reconcile every marked deletion
+        env:
+          MARKS: ${{ needs.plan.outputs.marks }}
         run: |
           python3 - <<'PYTHON'
-          import pathlib, re
-          for root, count in [(2, 11), (12, 4)]:
+          import json, os, pathlib, re
+          for frame, root, color, count, actual, stride in json.loads(os.environ['MARKS']):
               weights = []
               nodes = 0
-              for i in range(count):
+              for i in range(stride):
                   log = pathlib.Path(f'results/verdict-{root}-{i}/verdict').read_text()
-                  row = re.search(rf'^Checked representative {i} with orbit size (\d+)$', log, re.M)
-                  end = re.search(rf'^Completed shard {i}/{count}, covered rows (\d+), search nodes (\d+)$', log, re.M)
-                  assert row and end and row[1] == end[1]
-                  weights.append(int(row[1]))
+                  head = f'Frame {frame}, root {root}, first color {color}, representatives {count}, actual rows {actual}'
+                  assert log.splitlines()[0] == head
+                  rows = re.findall(r'^Checked representative (\d+) with orbit size (\d+)$',log,re.M)
+                  assert [int(j) for j,w in rows] == list(range(i,count,stride))
+                  sub = [int(w) for j,w in rows]
+                  end = re.search(rf'^Completed shard {i}/{stride}, covered rows (\d+), search nodes (\d+)$',log,re.M)
+                  assert end and int(end[1]) == sum(sub)
+                  weights.extend(sub)
                   nodes += int(end[2])
-              assert min(weights) > 0 and sum(weights) == (12 + 15 + 20 + 120) * 32
-              print(f'Root {root}, verified {sum(weights)} initial matchings in {nodes} search nodes')
+              assert min(weights) > 0 and sum(weights) == actual
+              print(f'Frame {frame}, root {root}, verified {sum(weights)} initial matchings in {nodes} search nodes')
           PYTHON

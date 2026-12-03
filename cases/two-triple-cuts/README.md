@@ -1,6 +1,6 @@
 # Simultaneous two-triple cuts at K75
 
-For K39, K45 and K51 there are explicit lower bounds on layouts clearing both short cuts and leaving at most four, two and one excess components, respectively. [Small-order forest bounds](near-long.md)
+For K39, K45 and K51 there are explicit lower bounds on layouts clearing both short cuts and leaving at most four, two and one excess components, respectively. [Small-order forest bounds](near-long.md) · [At least 248 candidate vertex exchanges at K51](swap-repair.md)
 
 A forest sieve and a conditional count of long components prove **38 wild edges on K57 and K58**, completing the range from K53 onward. [K57 and K58 proof](forest-sieve.md)
 
