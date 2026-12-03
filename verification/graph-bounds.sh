@@ -84,7 +84,9 @@ if [[ ${1:-bounds} == rainbow-k16 ]]; then
         verification/exact/MatchingModel cases/anchored/{AlternatingLists,MatchingCycles}
         cases/sieve/{MatchingCuts,Factors,FrozenStats}
         cases/k16/rainbow-six/{RootedFive,RootedRainbow,FindRainbow,HighColorSix,FiveStarOrbits,PartnerCounts,DualExtension,SixBlocks,BlockCutTest,EndgameCuts,SixShapes,ColorShapes,ShapeReduction,CanonicalBase}
-        verification/exact/RelabelBounds cases/k16/rainbow-six/NormalizedSearch)
+        verification/exact/RelabelBounds cases/k16/rainbow-six/NormalizedSearch
+        verification/graph-bounds/LegalEdges cases/one-extra/{RootContraction,OrbitDeletion}
+        cases/k15/rooted-search/{RootRoles,RootInitializers,RootedSearch15})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done

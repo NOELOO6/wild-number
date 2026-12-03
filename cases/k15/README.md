@@ -1,5 +1,7 @@
 # Fifteen points
 
+[Fourteen rooted extension searches for arbitrary colorings, and exactness for vertex-transitive completions](rooted-search/)
+
 [All five rooted profiles can require a transfer between exterior triples](root-rotations/exterior-transfer.md)
 
 [Four moved vertices can be necessary in all five rooted profiles](root-rotations/four-vertices.md)

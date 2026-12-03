@@ -36,12 +36,14 @@ private theorem matching (g : Coloring 6 15) (c : Fin 15) :
   rw [label_pair] at hy hz
   exact .inl (congrArg (fun u : V => ({x,u} : Edge)) (g.proper x y z xy xz (hy.trans hz.symm)))
 
-/-- A proper coloring on six selected vertices with thirteen colors and no
-tripled color has exactly two doubled colors, in one of the four base orbits. -/
-theorem thirteen (g : Coloring 6 15) (cap : ∀ c,(fiber g c).card ≤ 2)
-    (palette : (univ.filter (fun c => 0 < (fiber g c).card)).card = 13) :
-    ∃ a b : Fin 15, a ≠ b ∧ univ.filter (fun c => (fiber g c).card=2) = {a,b} ∧
-      ∃ k : Fin 4, ∃ p : Equiv.Perm V, rename p (reps k) = {fiber g a, fiber g b} := by
+theorem double_fiber_mem (g : Coloring 6 15) {c : Fin 15} (two : (fiber g c).card = 2) :
+    fiber g c ∈ matchings := by
+  exact mem_filter.mpr ⟨mem_powersetCard.mpr ⟨filter_subset _ _,two⟩, by
+    simpa only [separate,decide_eq_true_eq] using matching g c⟩
+
+theorem count_doubles (g : Coloring 6 15) (cap : ∀ c,(fiber g c).card ≤ 2) :
+    (univ.filter (fun c => 0 < (fiber g c).card)).card +
+      (univ.filter (fun c => (fiber g c).card=2)).card = 15 := by
   have total : edges.card = ∑ c : Fin 15,(fiber g c).card :=
     card_eq_sum_card_fiberwise (f:=label g) (s:=edges) (t:=univ) (fun _ _ => mem_univ _)
   rw [show edges.card=15 by decide] at total
@@ -50,7 +52,17 @@ theorem thirteen (g : Coloring 6 15) (cap : ∀ c,(fiber g c).card ≤ 2)
     have := cap c
     split <;> split <;> omega
   conv_rhs at total => arg 2; ext c; rw [split c]
-  rw [sum_add_distrib,← card_filter,← card_filter,palette] at total
+  rw [sum_add_distrib,← card_filter,← card_filter] at total
+  exact total.symm
+
+/-- A proper coloring on six selected vertices with thirteen colors and no
+tripled color has exactly two doubled colors, in one of the four base orbits. -/
+theorem thirteen (g : Coloring 6 15) (cap : ∀ c,(fiber g c).card ≤ 2)
+    (palette : (univ.filter (fun c => 0 < (fiber g c).card)).card = 13) :
+    ∃ a b : Fin 15, a ≠ b ∧ univ.filter (fun c => (fiber g c).card=2) = {a,b} ∧
+      ∃ k : Fin 4, ∃ p : Equiv.Perm V, rename p (reps k) = {fiber g a, fiber g b} := by
+  have total := count_doubles g cap
+  rw [palette] at total
   have num : (univ.filter (fun c => (fiber g c).card=2)).card=2 := by omega
   obtain ⟨a,b,ne,ab⟩ := card_eq_two.mp num
   have both (c : Fin 15) (h : c ∈ ({a,b} : Finset (Fin 15))) : (fiber g c).card=2 :=

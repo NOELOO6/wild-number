@@ -10,7 +10,7 @@ def firstSix : V ↪ Fin 16 := Fin.castLEEmb (by decide)
 def named (g : Coloring 16 15) (k : Fin 4) :=
   ∀ i j : V, i ≠ j → g.paint (firstSix i) (firstSix j) = canonical k {i,j}
 
-private def newNames (g : Coloring 16 15) (p : Equiv.Perm (Fin 16)) (q : Equiv.Perm (Fin 15)) :
+def newNames (g : Coloring 16 15) (p : Equiv.Perm (Fin 16)) (q : Equiv.Perm (Fin 15)) :
     Coloring 16 15 where
   paint x y := q.symm (g.paint (p x) (p y))
   symm x y := congrArg q.symm (g.symm (p x) (p y))

@@ -147,6 +147,32 @@ private theorem account (hn : 3 ≤ n) (g : Coloring n k) {w} (legal : Legal w) 
   simp [idle,Nat.mul_comm] at lo hi
   omega
 
+/-- Below the all-vertices-touched bound, a successful wild set has a unique
+untouched vertex. This applies in particular to a sharp even order not
+divisible by three. -/
+theorem unique_untouched (hn : 3 ≤ n) (g : Coloring n k) {w : Lines n}
+    (legal : Legal w) (win : Works g w) (small : 3*w.card < 2*n) :
+    ∃! r : Fin n, ∀ v, ¬ Touch w v r := by
+  have lo := account hn g legal win
+  have hi := at_most_one hn g win
+  obtain ⟨r,hr⟩ := card_eq_one.mp (by omega : (singles w).card=1)
+  have characterized (v : Fin n) : v ∈ singles w ↔ ∀ x, ¬ Touch w x v := by
+    constructor
+    · intro hv x h
+      exact zero_no_edge (mem_filter.mp hv).2 x (h.elim Or.inr Or.inl)
+    · intro free
+      apply mem_filter.mpr
+      refine ⟨mem_univ _,card_eq_zero.mpr (eq_empty_iff_forall_not_mem.mpr ?_)⟩
+      rintro ⟨x,y⟩ he
+      obtain ⟨he,h⟩ := mem_filter.mp he
+      rcases h with rfl|rfl
+      · exact free y (Or.inr he)
+      · exact free x (Or.inl he)
+  refine ⟨r,(characterized r).mp (hr.symm ▸ mem_singleton_self _),?_⟩
+  intro v hv
+  have mem := (characterized v).mpr hv
+  rwa [hr,mem_singleton] at mem
+
 theorem odd_lower (hn : 3 ≤ n) (g : Coloring n n) {w} (legal : Legal w) (h : Works g w) :
     (2*n+2)/3 ≤ w.card := by
   have hi := account hn g legal h

@@ -1,0 +1,24 @@
+name: Check prescribed singleton sets on a rainbow six
+on:
+  workflow_dispatch:
+    inputs:
+      roots:
+        description: Number of permitted singleton vertices among the six
+        required: true
+        type: choice
+        default: '4'
+        options: ['6', '5', '4', '3', '2', '1']
+permissions:
+  contents: read
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ROOTS: ${{ inputs.roots }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the exhaustive checker
+        run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -Werror cases/k15/rooted-search/rainbow-roots.cpp -o "$RUNNER_TEMP/rainbow-roots"
+      - name: Check all star covers up to root-preserving symmetry
+        run: '"$RUNNER_TEMP/rainbow-roots" "$ROOTS" cover'
