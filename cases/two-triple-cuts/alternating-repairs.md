@@ -35,3 +35,15 @@ $$\frac{G/P-50M_j/W(51)}{Q/P}.$$
 For the eight-triple shore, $Q=1407660661785193912044748800000$, $G=899233553040072341238411264000000$, and $M_8=874240342400875784309322547200000000$. The lower bound exceeds 279.60, giving at least 280 exchanges at one layout. The six integer comparisons give the table above. At K52 the same result holds for layouts on any specified 51 old vertices with the restored vertex kept as the singleton. [Bridge recurrence](repair-distribution.md)
 
 Python computes the exact transfer maxima and independently checks the small cases against all K9 partitions and all K15 matching supports. Lean checks the finite averaging implication, recomputes the single-matching bridge budgets, and verifies all six final inequalities. [Alternating-cycle census](cut_transfer.py) · [Small-order cross-check](check_cut_transfer.py) · [Lean budgets](RepairDistribution.lean) · [Hosted enumeration](https://github.com/NOELOO6/wild-number/actions/runs/47088052894)
+
+## Three other open orders
+
+The four-cell formula uses only the uniform triple partition and the two matchings. Replace 51 by the number of ordinary vertices and sum over the corresponding rooted alternating cycle types. The same averaging inequality gives the following simultaneous repairs for every prescribed color. In each row the rooted side has seven triples. Every counted swap connects the prescribed color and introduces no new matching-closed union of blocks in the other colors.
+
+| Order | Triples on the two sides | Rooted types checked | Lower bound on the conditional mean | Guaranteed distinct exchanges |
+| --- | --- | ---: | ---: | ---: |
+| K33 | 4 and 7 | 176 | 51,706,801 / 55,851,120 | 1 |
+| K39 | 6 and 7 | 385 | 109,305,087,991 / 1,748,605,482 | 63 |
+| K45 | 7 and 8 | 792 | 132,824,099,091,679 / 846,765,704,304 | 157 |
+
+As at K51 the starting layout may have other disconnected colors. Restoring the singleton transfers these statements to the corresponding even orders. [Complete hosted replay](https://github.com/NOELOO6/wild-number/actions/runs/47089985370)
