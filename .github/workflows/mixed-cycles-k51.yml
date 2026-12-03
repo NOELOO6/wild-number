@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine, budgetrelease, rootrelease, maxscan, regionalgaps]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine, budgetrelease, rootrelease, maxscan, regionalgaps, oneroot]
         default: ordinary
       lower:
         description: First rooted-triple count
@@ -152,6 +152,18 @@ jobs:
           LOWER: ${{ inputs.lower }}
           PART: ${{ matrix.shard }}
         run: python3 cases/two-triple-cuts/forest/verify_chosen_root.py "$LOWER" --part "$PART" --parts 4
+  oneroot:
+    if: inputs.scope == 'oneroot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the conditional attachment prices and all-root incidence decompositions
+        run: |
+          python3 cases/two-triple-cuts/forest/check_socket_cell_average.py
+          python3 cases/two-triple-cuts/forest/check_root_selection.py
+      - name: Replay the entire prescribed single-square deletion
+        run: python3 cases/two-triple-cuts/forest/verify_one_root_square.py
   regional-check:
     if: inputs.scope == 'regionalgaps'
     runs-on: ubuntu-latest
