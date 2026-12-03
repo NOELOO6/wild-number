@@ -20,3 +20,7 @@ jobs:
       - run: python3 socket_transfers.py
       - run: python3 distinct_transfers.py
       - run: python3 check_six_socket.py
+      - run: python3 forest/check_cells.py
+      - run: python3 check_joint_transfers.py
+      - run: python3 check_level_transfers.py
+      - run: python3 two_failure_price.py
