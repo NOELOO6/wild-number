@@ -40,8 +40,20 @@ def connected(u, v, mark, cross):
     assert 0 <= count <= pop
     return count
 
+def root_free_cap(count, u, v, bounds):
+    """Upper count from independent triple partitions of the two specified cells.
+
+    bounds[q//3] is an upper avoidance probability in units of 10^-8.
+    The empty tuple leaves the exact connected-refinement count unchanged.
+    """
+    if not bounds or not count:
+        return count
+    maximum = partitions(u)*partitions(v)*bounds[u//3]*bounds[v//3] // (10**8)**2
+    return min(count, maximum)
+
+
 @cache
-def refinements(u, v, mark, cross):
+def refinements(u, v, mark, cross, bounds=()):
     """Partitions of the two ordinary cells making the chosen matching connected."""
     if u % 3 or v % 3:
         return 0
@@ -53,10 +65,10 @@ def refinements(u, v, mark, cross):
     good = connected(u // 3, v // 3, mark, cross)
     val, rem = divmod(partitions(u) * partitions(v) * good, pop)
     assert rem == 0
-    return val
+    return root_free_cap(val, u, v, bounds)
 
 @cache
-def tipped(u, v, mark, inner, cross, outer, side):
+def tipped(u, v, mark, inner, cross, outer, side, bounds=()):
     """Choose a vertex to change cell and count refinements keeping this shore connected."""
     du = -1 if side == 0 else 1
     uu, vv = (u + du, v - du)
@@ -64,11 +76,11 @@ def tipped(u, v, mark, inner, cross, outer, side):
         return 0
     # The chosen vertex belongs to an internal edge, a crossing edge, or the root edge.
     same = 2 * (inner if side == 0 else outer)
-    val = same * refinements(uu, vv, mark, cross + 1)
+    val = same * refinements(uu, vv, mark, cross + 1, bounds)
     if cross:
-        val += cross * refinements(uu, vv, mark, cross - 1)
+        val += cross * refinements(uu, vv, mark, cross - 1, bounds)
     if side == mark:
-        val += refinements(uu, vv, 1 - mark, cross)
+        val += refinements(uu, vv, 1 - mark, cross, bounds)
     return val
 
 @cache

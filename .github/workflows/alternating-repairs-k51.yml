@@ -18,3 +18,5 @@ jobs:
       - run: python3 destination_repairs.py
       - run: python3 check_socket_transfers.py
       - run: python3 socket_transfers.py
+      - run: python3 distinct_transfers.py
+      - run: python3 check_six_socket.py

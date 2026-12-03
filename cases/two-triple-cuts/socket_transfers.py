@@ -2,7 +2,7 @@
 from functools import cache
 from math import comb, prod
 from itertools import product
-from conditional_swaps import total, tipped
+from conditional_swaps import root_free_cap, total, tipped
 from cut_transfer import partitions, first_supports
 
 @cache
@@ -38,7 +38,7 @@ def connected_shape(shape, crossings):
     return result
 
 @cache
-def still_connected(u, v, mark, cross, one, two):
+def still_connected(u, v, mark, cross, one, two, bounds=()):
     """Triple refinements keeping a matching connected after one specified edge is removed."""
     if min(u, v) < 0 or u % 3 or v % 3:
         return 0
@@ -83,10 +83,10 @@ def still_connected(u, v, mark, cross, one, two):
     den = endpoint_choices * remaining
     q, r = divmod(num, den)
     assert r == 0
-    return q
+    return root_free_cap(q, u, v, bounds)
 
 @cache
-def nonbridge_tipped(u, v, mark, inside, cross, outside, side):
+def nonbridge_tipped(u, v, mark, inside, cross, outside, side, bounds=()):
     step = -1 if side == 0 else 1
     x, y = (u + step, v - step)
     if min(x, y) < 0 or x % 3 or y % 3:
@@ -94,13 +94,13 @@ def nonbridge_tipped(u, v, mark, inside, cross, outside, side):
     same = 2 * (inside if side == 0 else outside)
     # Moving an endpoint of an internal edge makes it cross cells and conversely.
     # A switched singleton partner lies on a bridge and contributes zero here.
-    out = same * still_connected(x, y, mark, cross + 1, 1 - side, side)
+    out = same * still_connected(x, y, mark, cross + 1, 1 - side, side, bounds)
     if cross:
-        out += cross * still_connected(x, y, mark, cross - 1, 1 - side, 1 - side)
+        out += cross * still_connected(x, y, mark, cross - 1, 1 - side, 1 - side, bounds)
     return out
 
 @cache
-def source_atom(p, j, t, h, beta, mate):
+def source_atom(p, j, t, h, beta, mate, bounds=()):
     """Contribution of one opposing support signature, counting only genuine source repairs."""
     n = 2 * p - 1
     a = 3 * j
@@ -121,8 +121,8 @@ def source_atom(p, j, t, h, beta, mate):
             if i % 3 == 0:
                 continue
             g = 0 if i % 3 == 1 else 1
-            arg1 = (i, a - i, lm, x, y, z, g)
-            arg2 = (b - i, n - a - b + i, rm, inside - x, cross - y, outside - z, 1 - g)
+            arg1 = (i, a - i, lm, x, y, z, g, bounds)
+            arg2 = (b - i, n - a - b + i, rm, inside - x, cross - y, outside - z, 1 - g, bounds)
             l = tipped(*arg1)
             r = tipped(*arg2)
             if not l or not r:
@@ -134,7 +134,7 @@ def source_atom(p, j, t, h, beta, mate):
             result += comb(inside, x) * comb(cross, y) * comb(outside, z) * (l * r - (l - ln) * (r - rn))
     return result
 
-def transfer_table(parts):
+def directed_table(parts, bounds=()):
     p = sum(parts)
     n = 2 * p - 1
     largest = n // 6
@@ -144,8 +144,16 @@ def transfer_table(parts):
         if b % 3 or not 0 < b <= n // 2:
             continue
         for j in range(1, largest + 1):
-            raw[j][b // 3] += mult * source_atom(p, j, t, h, beta, mate)
-    return [[min(raw[j][s], raw[s][j]) for s in range(largest + 1)] for j in range(largest + 1)]
+            raw[j][b // 3] += mult * source_atom(p, j, t, h, beta, mate, bounds)
+    return raw
+
+
+def transfer_table(parts, bounds=()):
+    # The initial layout avoids all rooted triples. After an exchange it may contain one.
+    reverse = directed_table(parts)
+    forward = directed_table(parts, bounds) if bounds else reverse
+    sizes = range(len(reverse))
+    return [[min(forward[j][s], reverse[s][j]) for s in sizes] for j in sizes]
 
 def replay():
     from destination_repairs import MARGIN, price

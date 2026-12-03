@@ -13,3 +13,5 @@ Let $L,R$ count the two shores' connected refinements with the exchanged endpoin
 For a proposed maximum of ten successful exchanges, the resulting weighted upper charge is
 $$\frac{69644007956391105047579884596022128}{1076096519342281702976974954331265625}<\frac{64800}{1000000}.$$
 The forest margin therefore forces at least eleven. The calculation traverses all 1,575 rooted alternating-cycle types. An independent check compares 64 small two-cell refinements against actual matching-edge deletion, and enumerates every K9 layout and swap for each rooted type. Lean checks the two-shore identity and all three final integer comparisons in its kernel. [Exact census](socket_transfers.py) · [Direct checks](check_socket_transfers.py) · [Lean inequalities](SocketTransfers.lean)
+
+From each of these eleven destinations there is a second exchange, different from the inverse, that keeps the original color connected and leaves at most one of the destination's previously failed colors disconnected. Other colors can fail at this second step. [Six-point argument and Lean lemmas](six-socket-frame.md)
