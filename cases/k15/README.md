@@ -1,5 +1,7 @@
 # Fifteen points
 
+**Ten wild edges suffice for every K15 coloring whose vertex symmetry group has order divisible by an odd prime.** The order-three search completes the cases left by the order-five and order-seven proofs. [Proof and checked counts](order-three/)
+
 [Four winning deletions per rainbow six, exact partial colorings and fourteen rooted searches](rooted-search/)
 
 [All five rooted profiles can require a transfer between exterior triples](root-rotations/exterior-transfer.md)

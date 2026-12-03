@@ -7,7 +7,7 @@ build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build${LEAN_PATH:+:$LEAN_PATH}"
 mode=${1:-all}
-case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow]" >&2; exit 2;; esac
+case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow|order-three]" >&2; exit 2;; esac
 "$lean_bin" --version
 build_catalogue() {
     cp "$root/cases/k15/endgame/BlockCatalogue.lean" "$build/"
@@ -16,6 +16,13 @@ build_catalogue() {
     gzip -dc "$root/cases/k15/endgame/cert43.blocks.gz" > "$build/cert.blocks"
     "$lean_bin" --root="$build" -s 65536 -o "$build/BlockCatalogue.olean" "$build/BlockCatalogue.lean"
 }
+if [[ $mode == order-three || $mode == all || $mode == k15 ]]; then
+    "$lean_bin" --root="$root" -s 65536 -o "$build/Teams.olean" "$root/cases/k15/Teams.lean"
+    for name in OrderThreeCensus OrderThreeClasses OrderThreeFrames; do
+        "$lean_bin" --root="$root" -s 65536 -o "$build/$name.olean" "$root/cases/k15/order-three/$name.lean"
+    done
+    if [[ $mode == order-three ]]; then exit 0; fi
+fi
 if [[ $mode == rooted-rainbow ]]; then
     roots=${2:-5}
     case "$roots" in
@@ -80,7 +87,9 @@ if [[ $mode == k13 || $mode == all ]]; then
 fi
 if [[ $mode == k15 || $mode == k16 || $mode == all ]]; then
     "$lean_bin" -o "$build/Delete.olean" "$root/cases/k16/Delete.lean"
-    "$lean_bin" -o "$build/Teams.olean" "$root/cases/k15/Teams.lean"
+    if [[ ! -e "$build/Teams.olean" ]]; then
+        "$lean_bin" -o "$build/Teams.olean" "$root/cases/k15/Teams.lean"
+    fi
 fi
 if [[ $mode == k15 || $mode == k16 || $mode == all ]]; then
     "$lean_bin" -s 65536 -o "$build/ThreeExceptions.olean" "$root/cases/k16/three-exceptions/ThreeExceptions.lean"

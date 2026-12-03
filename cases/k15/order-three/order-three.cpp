@@ -20,6 +20,7 @@ using Window = unsigned __int128;
 using Key = uint32_t;
 constexpr Mask root = 1u << 15;
 int rings = 5;
+int omitted = 15;
 int orbitCount = 0;
 constexpr Window allLayouts = (Window(1) << 91) - 1;
 struct Starter {
@@ -125,10 +126,10 @@ void generate(int r, unsigned free, uint64_t used, Matching &m, int n) {
     generate(r, free ^ m[n], used | ob, m, n + 1);
   }
 }
-void heavyReps() {
+void firstRingReps(bool needHeavy) {
   set<Matching> seen;
   for (const Starter &s : decks[0]) {
-    if (size(s.lost) < 19)
+    if (needHeavy && size(s.lost) < 19)
       continue;
     Matching ordered = s.edges;
     sort(ordered.begin(), ordered.end());
@@ -160,7 +161,10 @@ void heavyReps() {
         }
     } while (next_permutation(perm.begin(), perm.end()));
   }
-  assert(heavy.size() == 15 && seen.size() == 9342);
+  if (needHeavy)
+    assert(heavy.size() == 15 && seen.size() == 9342);
+  else
+    assert(heavy.size() == 44 && seen.size() == decks[0].size());
 }
 uint64_t orbitMask(const Matching &m) {
   uint64_t u = 0;
@@ -221,7 +225,7 @@ array<Matching, 3> fixedMatches(const Frame &frame) {
   }
   return rows;
 }
-void fixedFrames() {
+void fixedFrames(bool pinRing) {
   // An invariant color interchanges two pairs of the four moving rings.
   vector<MovingRow> options;
   for (int b = 1; b < 4; ++b) {
@@ -258,6 +262,8 @@ void fixedFrames() {
         fixedReps.push_back(f);
         array<int, 4> perm = {0, 1, 2, 3};
         do {
+          if (pinRing && perm[0] != 0)
+            continue;
           for (int s = 0; s < 27; ++s)
             for (int sign = 1; sign <= 2; ++sign) {
               int map[12], k = s;
@@ -281,7 +287,8 @@ void fixedFrames() {
             }
         } while (next_permutation(perm.begin(), perm.end()));
       }
-  assert(count == 1719 && seen.size() == count && fixedReps.size() == 9);
+  assert(count == 1719 && seen.size() == count &&
+         fixedReps.size() == (pinRing ? 11 : 9));
 }
 Mask turnSet(Mask s, int k) {
   Mask z = 0;
@@ -296,13 +303,17 @@ void fixedMenus(const array<Matching, 3> &fixed) {
   for (auto &m : fixed)
     closedCuts(m, [&](Mask s) { closed[s] = true; });
   array<int, 15> pts{};
-  iota(pts.begin(), pts.end(), 0);
+  int pi = 0;
+  for (int v = 0; v < 16; ++v)
+    if (v != omitted)
+      pts[pi++] = v;
+  assert(pi == 15);
   mt19937 rng(319431);
   set<Layout> seen;
   while (seen.size() < 91) {
     shuffle(pts.begin(), pts.end(), rng);
     Layout l{};
-    l[5] = root;
+    l[5] = point(omitted);
     for (int i = 0; i < 5; ++i)
       l[i] = point(pts[3 * i]) | point(pts[3 * i + 1]) | point(pts[3 * i + 2]);
     sort(l.begin(), l.begin() + 5);
@@ -415,8 +426,8 @@ struct Search {
     for (int r = 0; r < 4; ++r)
       for (auto &m : turns(*candidates[r][ids[r]].edges))
         add(m);
-    Layout layout{root};
-    if (extendLayout(closed, 32767, layout, 1)) {
+    Layout layout{point(omitted)};
+    if (extendLayout(closed, 65535 ^ point(omitted), layout, 1)) {
       remember(layout);
       return true;
     }
@@ -499,6 +510,7 @@ struct Search {
 // The usual cyclic factorization of Z/15 plus a point at infinity, with
 // rotation x -> x+5. Check the pair keys and the direct and cached layout
 // paths.
+void buildDecks();
 void cyclicTest() {
   array<Matching, 5> rows;
   auto name = [](int v) { return 3 * (v % 5) + v / 5; };
@@ -511,9 +523,14 @@ void cyclicTest() {
           rows[r][n++] = point(name(a)) | point(name(b));
     assert(n == 8);
     sort(rows[r].begin(), rows[r].end());
-    assert(size(loss(rows[r])) == 55);
+    if (omitted == 15)
+      assert(size(loss(rows[r])) == 55);
   }
-  Search test(rows[0]);
+  if (omitted != 15) {
+    fixedMenus(turns(rows[0]));
+    buildDecks();
+  }
+  Search test(turns(rows[0]), 1, omitted == 15 ? 55 : 91);
   array<unsigned, 4> ids{};
   Key covered = 0;
   for (int r = 0; r < 4; ++r) {
@@ -538,7 +555,6 @@ void cyclicTest() {
   puts("Checked cyclic factorization, complementary orbit sets, and direct and "
        "cached partitions.");
 }
-void buildDecks();
 void binaryTest() {
   // Identify the four fixed points with F2^2, and permute the other three
   // cosets.
@@ -593,38 +609,53 @@ void buildDecks() {
   }
 }
 int main(int argc, char **argv) {
-  if (argc != 3 || (string(argv[1]) != "five" && string(argv[1]) != "four")) {
-    fprintf(stderr, "Usage: %s five|four counts|sample|representative\n",
+  if ((argc != 3 && argc != 4) ||
+      (string(argv[1]) != "five" && string(argv[1]) != "four") ||
+      (argc == 4 && string(argv[3]) != "moved")) {
+    fprintf(stderr,
+            "Usage: %s five|four counts|sample|representative [moved]\n",
             argv[0]);
     return 2;
   }
   rings = string(argv[1]) == "five" ? 5 : 4;
+  const bool moved = argc == 4;
+  omitted = moved ? 0 : 15;
   buildOrbits();
   if (rings == 5) {
-    buildLayouts();
+    if (!moved)
+      buildLayouts();
     buildDecks();
     for (auto &d : decks)
       assert(d.size() == 83538);
-    heavyReps();
+    firstRingReps(!moved);
   } else
-    fixedFrames();
+    fixedFrames(moved);
   if (string(argv[2]) == "counts") {
-    if (rings == 5) {
+    if (rings == 5 && !moved) {
       printf(
           "83538 starters per ring, 9342 heavy, %zu representatives; losses:",
           heavy.size());
       for (auto &m : heavy)
         printf(" %d", size(loss(m)));
       puts("");
-    } else
+    } else if (rings == 5)
+      printf("83538 starters for the prescribed moving vertex, %zu classes\n",
+             heavy.size());
+    else
       printf("1719 fixed matching triples, %zu symmetry representatives\n",
              fixedReps.size());
     return 0;
   }
   if (string(argv[2]) == "sample") {
-    if (rings == 5)
+    if (rings == 5) {
+      if (moved) {
+        // The cyclic example uses noninvariant layouts when its deleted point
+        // moves.
+        for (auto &d : decks)
+          d.clear();
+      }
       cyclicTest();
-    else
+    } else
       binaryTest();
     return 0;
   }
@@ -635,14 +666,17 @@ int main(int argc, char **argv) {
     return 2;
   array<Matching, 3> base =
       rings == 5 ? turns(heavy[r]) : fixedMatches(fixedReps[r]);
-  if (rings == 4) {
+  if (rings == 4 || moved) {
     fixedMenus(base);
+    for (auto &d : decks)
+      d.clear();
     buildDecks();
   }
-  Search s(base, rings == 5 ? 1 : 0, rings == 5 ? size(loss(heavy[r])) : 91);
-  printf("rings %d, representative %ld, remaining layout tests %d, candidate "
-         "counts",
-         rings, r, size(s.required));
+  int cap = rings == 5 && !moved ? size(loss(heavy[r])) : 91;
+  Search s(base, rings == 5 ? 1 : 0, cap);
+  printf("rings %d, deleted vertex %d, representative %ld, remaining layout "
+         "tests %d, candidate counts",
+         rings, omitted, r, size(s.required));
   for (auto &v : s.candidates)
     printf(" %zu", v.size());
   puts("");

@@ -1,5 +1,16 @@
 # Rotations of order three on K15
 
+**Every minimum proper coloring of K15 with a color-permuting vertex symmetry of order three has wild number ten.** All 24 exhaustive completion checks passed. Together with the order-five and order-seven results, this gives ten for every K15 coloring whose vertex symmetry group has order divisible by an odd prime. [Completed verification](https://github.com/NOELOO6/wild-number/actions/runs/47046071712) · [Order five](../five.md) · [Order seven](../seven.md)
+
+To see the group-order conclusion, use Cauchy's theorem to find an element of odd prime order. On fifteen vertices its order can only be 3, 5, 7, 11 or 13. In the last two cases there would be a single moving cycle. After adjoining the fixed auxiliary vertex there would be five or three fixed vertices. In any minimum proper coloring with two fixed vertices, the color of their connecting edge is fixed. Its matching pairs up all fixed vertices, so their number must be even. Thus a counterexample to K15 would have a vertex symmetry group of order a power of two, including the possibility of order one. [General fixed-vertex lemmas](../../one-extra/FixedVertexBound.lean)
+
+| Moving triples | Fixed vertices on K16 | Representatives | Compatible labeled choices examined | Choices missed by initial layouts | Direct partition searches |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 | 1 | 15 | 63,655,627,752 | 133,952,354 | 179,171 |
+| 4 | 4 | 9 | 828,756,914,688 | 1,846,726 | 5,810 |
+
+Every compatible choice had a working partition for the prescribed fixed vertex. The counts sum over normalized cases and may include isomorphic colorings. Lean checks the fixed-vertex restrictions, the 91 invariant layouts, the 15 starter classes and the nine fixed-color classes. The final enumeration of compatible choices and their working partitions runs in C++. [Invariant layouts and starter count](OrderThreeCensus.lean) · [Fifteen classes](OrderThreeClasses.lean) · [Nine classes](OrderThreeFrames.lean) · [Pinned exhaustive checker](https://github.com/NOELOO6/wild-number/blob/0c28229ffbf8052400f39b2fc75ecd7491986981/cases/k15/order-three/order-three.cpp)
+
 ## Five moving rings
 
 Suppose a color-permuting symmetry of order three moves all fifteen vertices. Its five orbits are rings of three. Add the sixteenth vertex as the prescribed singleton. The five color orbits are named by the rings containing the mates of that singleton.
@@ -40,4 +51,8 @@ g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-three/order-three.cpp -
 /tmp/wild-order-three four 0
 ```
 
-The reductions and starter censuses have been checked. The [hosted search](../../../.github/workflows/order-three-k15.yml) tests all 24 completion cases.
+Replay the independent Lean enumerations with `bash verification/replay.sh order-three`. The general symmetry lemmas are included in `bash verification/graph-bounds.sh rooted-layouts`.
+
+## When the deleted vertex moves
+
+Deleting a point moved by the symmetry can give a K15 coloring without this symmetry. The extended checker names the prescribed point as position zero of the first ring. With five rings it keeps every possible starter at that point, giving 44 symmetry classes among 83,538 starters. With four rings the relabelings must preserve the prescribed ring, giving eleven fixed-color classes. Both searches use layouts with the prescribed point as singleton, test all three rotations of cuts against each starter and exhaust the remaining partitions when needed. Run `/tmp/wild-order-three five 0 moved` or `/tmp/wild-order-three four 0 moved` for the first case of each type.
