@@ -30,6 +30,7 @@ structure Fees where
   three : Nat
   star : Nat
   doubleStar : Nat
+  deriving Inhabited
 
 private def bills : List Fees :=
   [⟨348,17178876,11832,487344,76025664⟩,
@@ -50,6 +51,17 @@ theorem exact_maximum : (bills.map cost).max? = some 692649984749 := by decide
 theorem margin : 1000000*692649984749 + 24*350754275456200 <
     1999*350754275456200 := by decide
 
+/-- Rows of the charge table are in (s,t) order, with s+2t≤4. -/
+private def zeroDual := [0,3,5,7,8].map fun i => cost bills[i]!
+private def upToOneDual := [0,1,3,4,5,6,7,8].map fun i => cost bills[i]!
+
+theorem zero_dual_price : zeroDual.max? = some 446520450685 := by decide
+theorem one_dual_price : upToOneDual.max? = some 502738620081 := by decide
+theorem dense_margins :
+    1000000*446520450685 + 725*350754275456200 < 1999*350754275456200 ∧
+    1000000*502738620081 + 565*350754275456200 < 1999*350754275456200 := by decide
+
+#print axioms dense_margins
 #print axioms no_common_clique
 #print axioms active_block
 #print axioms four_if_large

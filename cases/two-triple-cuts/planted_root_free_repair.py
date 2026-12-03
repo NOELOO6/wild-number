@@ -115,6 +115,11 @@ def check():
             print(s,t,*[f'{float(c)*10**6:.3f}' for c in fees],
                   f'total {float(total)*10**6:.3f}')
     assert worst==sum(cost_terms(0,2))
+    for t_max, margin in [(0, 725), (1, 565)]:
+        selected = max(sum(cost_terms(s,t)) for t in range(t_max+1)
+                       for s in range(5-2*t))
+        assert Fraction(1999,10**6)-selected > Fraction(margin,10**6)
+        print("Maximum charge with at most", t_max, "doubly special points", selected)
     print('Worst exact charge',worst)
     print('Certified conditional mass above',Fraction(1999,10**6)-worst)
 
