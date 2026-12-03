@@ -70,3 +70,11 @@ The two compressed files contain candidate eigenvalue tuples and integer vectors
 [Spectral.lean](Spectral.lean) gives a second argument for the covariance bound over the rationals. Write $u_i$ for the normalized joint eigenvectors. Detailed balance and the distinct eigenvalue tuples give orthogonality with weights $W$. Set $c_i=1/\sum_t W_t u_i(t)^2$. Expanding the coordinate vector at $s$ divided by $W_s$ in this basis gives
 $$\frac{[t=s]}{W_s}=\sum_i u_i(s)c_i u_i(t).$$
 For each fixed matching $y$, invariance lifts the three radial equations to joint eigenvector equations for the columns $x\mapsto u_i(\operatorname{type}(x,y))$. The theorem `WildCore.Spectral.radial` takes these equations and the expansion above as hypotheses. It proves the bound for every centered function by orthogonality on the full matching space. The constant column contributes zero.
+
+`WildCore.Spectral.fromSwitchCounts` derives the expansion from detailed balance, the eigenvector equations and the dimension count. It proves completeness by showing that the complementary projection has zero trace and nonnegative diagonal. [OrbitCount.lean](OrbitCount.lean) combines this theorem with the moment inequality. Its `countFromOrbits` derives the fraction bound using transport of individual matchings and pairs under relabeling, the class sizes, the switch counts and basis data, and the hypotheses on the costs and coarse layouts. `splitCost` gives the union bound for a failed layout. Instantiating these hypotheses for the graphs and verifying the certificate data inside Lean remain open.
+
+To replay these three modules in the same directory with a Mathlib v4.19.0 environment on `LEAN_PATH`, run
+
+    lean -o Moments.olean Moments.lean
+    lean -o Spectral.olean Spectral.lean
+    LEAN_PATH=".:$LEAN_PATH" lean OrbitCount.lean
