@@ -11,7 +11,7 @@ TYPE_SCALE=10**15
 FRAMES=comb(51,9)*partitions(42)
 
 
-def support_bank(filename):
+def support_bank(filename, by_squares=False):
     types=sorted(rooted(26))
     if len(types)!=1575:
         raise ArithmeticError("incomplete type list")
@@ -22,16 +22,17 @@ def support_bank(filename):
         print(len(types),file=fp)
         for t,rows in zip(types,assignments):
             encoded=(value for row,frequency in rows.items() for value in (indices[row],frequency))
-            print(int(t[0]==2),t[1:].count(3),len(rows),*encoded,file=fp)
+            flag=int(t[0]==2)+(2*t.count(2) if by_squares else 0)
+            print(flag,t[1:].count(3),len(rows),*encoded,file=fp)
     return masks
 
 
-def different_prices(cap,program,filename,masks):
+def different_prices(cap,program,filename,masks,min_size=6):
     signature=price_function(26,cap,SHORE_SCALE,signature_only=True)
     denominator=FRAMES*SHORE_SCALE**2
     def upward(value):
         return (value*1275*TYPE_SCALE+denominator-1)//denominator
-    rows=[[(key,upward(v)) for key,v in signature(*m) if min(key[:2])>=6] for m in masks]
+    rows=[[(key,upward(v)) for key,v in signature(*m) if min(key[:2])>=min_size] for m in masks]
     def reverse(key):
         a,b,i,h,g=key
         return b,a,i,g,h

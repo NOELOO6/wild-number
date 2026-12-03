@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum]
         default: ordinary
 permissions:
   contents: read
@@ -133,6 +133,29 @@ jobs:
         with:
           name: short-squares-${{ matrix.lower }}-${{ matrix.duplicates }}
           path: result.txt
+          if-no-files-found: error
+  spectrum:
+    if: inputs.scope == 'spectrum'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        lower: [1126,1176,1226]
+        duplicates: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install scipy
+      - name: Test regional six- and nine-point bounds on prescribed and minimum-density deletions
+        env:
+          LOWER: ${{ matrix.lower }}
+          DUPLICATES: ${{ matrix.duplicates }}
+        run: python3 cases/two-triple-cuts/forest/test_grouped_spectrum.py "$LOWER" "$DUPLICATES" result.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-${{ matrix.lower }}-${{ matrix.duplicates }}
+          path: result.*
           if-no-files-found: error
   grouped1000:
     if: inputs.scope == 'grouped1000'

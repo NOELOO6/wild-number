@@ -1,0 +1,141 @@
+"""Test prescribed and minimum-density K51 roots on the same exact frame box."""
+import argparse
+from fractions import Fraction as F
+from math import ceil, comb
+import gzip
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+from scipy.optimize import linprog
+
+from verify_joint_socket_bands import ABSORPTION, HERE, UNIT, fit_rules, make_tables, six_tables
+from socket_price_transfer import support_bank, different_prices, overlap_credit
+from distinct_socket_pairs import rooted_prices
+from verify_hamiltonian import elementary
+
+PAIRS = 1275
+
+
+def price(caps, bounds, classes, distinct, minimum):
+    lo,hi,dl,dh,x,y = bounds
+    def cap(h,q):
+        return min(caps[h,q],caps[0,q-h])
+    if distinct:
+        cost_by_labels = rooted_prices(cap)
+        pair = F(comb(9,4),comb(51,4))*cap(5,47)-overlap_credit(cap)
+    # c charges the root-square flag, a charges every alternating square,
+    # and b charges each ordinary alternating six-cycle. The two signs of b
+    # allow both possible endpoints of its incidence interval.
+    types = [(k%2,k//2,j,v) for (k,j),v in classes.items()]
+    roots = []
+    for m in range(lo,hi+1):
+        Q = 13*(3*(1275-m)//2) if minimum else 0
+        # The termwise inequality 6C+5D+H<=2X holds for every proper coloring.
+        chi = min(F(5*dh,2),7*PAIRS+3*(1275-m)//2,(2*y-5*dl-114*m+22*PAIRS)//6)
+        if chi < dl:
+            continue
+        for n3 in {max(0,PAIRS-2*m),(PAIRS-m)//2}:
+            n2=PAIRS-m-2*n3
+            n1=m-n2-n3
+            q=PAIRS-m+n3
+            charge=0
+            if distinct:
+                charge=(3825-6*n2-9*n3)*pair+sum(n*w for n,w in zip((n1,n2,n3),cost_by_labels))
+            roots.append((F(q,PAIRS),F(Q,PAIRS),F(chi,PAIRS),F(dl,PAIRS),charge))
+    if not roots:
+        raise ArithmeticError('empty feasible region')
+    matrix=[[-1,0,-r,-s,-k,k] for r,s,k,v in types]
+    rhs=[-float(v) for r,s,k,v in types]
+    for q,Q,C,D0,h in roots:
+        matrix.append([0,-1,float(q),float(Q),float(C),-float(D0)])
+        rhs.append(-float(h))
+    res=linprog([1,1,0,0,0,0],A_ub=matrix,b_ub=rhs,
+                bounds=[(None,None)]*3+[(0,None if minimum else 0),(0,None),(0,None)],method='highs')
+    if not res.success:
+        raise ArithmeticError(res.message)
+    c,a,bplus,bminus=[F(float(z)).limit_denominator(100000000) for z in res.x[2:]]
+    if a<0 or (not minimum and a) or min(bplus,bminus)<0:
+        raise ArithmeticError('invalid slope')
+    b=bplus-bminus
+    base=max(v-c*r-a*s-b*k for r,s,k,v in types)
+    extra=max(h+c*q+a*Q+max(b*C,b*D0) for q,Q,C,D0,h in roots)
+    return ceil(UNIT*(base+extra)), list(map(str,(c,a,b)))
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('lower',type=int)
+    ap.add_argument('part',type=int)
+    ap.add_argument('out',type=Path)
+    arg=ap.parse_args()
+    lo,hi,j=arg.lower,arg.lower+24,arg.part
+    if not (425<=lo<=hi<=1275 and 0<=j<4): raise ValueError('invalid band')
+    outfile=arg.out.resolve()
+    bank=json.load(gzip.open(HERE/'grouped-socket-prices.json.gz'))
+    bank['planes']={}
+    maxd=7*PAIRS+min(PAIRS,3*(PAIRS-lo)//2)
+    dl,dh=(maxd+1)*j//4,(maxd+1)*(j+1)//4-1
+    H=114*lo-22*PAIRS
+    xmin=10*dl+max((H+9)//10,(H-9*dl+1)//2)
+    xmax=114*hi-22*PAIRS+10*dh
+    with tempfile.TemporaryDirectory() as tmp:
+        work=Path(tmp)
+        progs={}
+        for key,src in [('mass',HERE/'joint_hub_bounds.cpp'),('caps',HERE/'rooted_socket_bounds.cpp'),
+                        ('transfer',HERE/'accumulate_cycle_prices.cpp'),('avoid',ABSORPTION/'avoidance.cpp')]:
+            progs[key]=work/key
+            subprocess.run(['c++','-O2','-std=c++20','-DWILD_NUMBER_GROUPED_REGIONS','-fsanitize=undefined',
+                            '-fno-sanitize-recover=all',str(src),'-o',str(progs[key])],check=True)
+        dirs=make_tables(work,progs['avoid'],lo,hi)
+        six_tables(dirs,progs['avoid'],lo,hi)
+        fit_rules(dirs,lo,hi,bank,True)
+        with gzip.open(outfile.with_suffix('.json.gz'),'wt') as out:
+            json.dump(bank,out,separators=(',',':'))
+        support=work/'supports.txt'
+        masks=support_bank(support,by_squares=True)
+        def check(bounds):
+            def cmd(key,mode,h,tar):
+                return list(map(str,[progs[key],mode,h,*bounds,tar]))
+            caps={}
+            for h in (0,1,2,5):
+                for line in subprocess.check_output(cmd('caps','caps',h,0),cwd=dirs[h],text=True).splitlines():
+                    q,v=map(int,line.split());caps[h,q]=F(v,UNIT)
+            def cap(h,q):
+                return min(caps[h,q],caps[0,q-h])
+            same=ceil(UNIT*elementary(cap))
+            choices={False:[],True:[]}
+            for distinct in (True, False):
+                classes=different_prices(cap,progs['transfer'],support,masks,min_size=6 if distinct else 3)
+                for minimum in choices:
+                    u,slopes=price(caps,bounds,classes,distinct,minimum)
+                    choices[minimum].append((u,distinct,slopes))
+            for minimum,options in choices.items():
+                u,distinct,slopes=min(options)
+                result=subprocess.run(cmd('mass','joint',9,u+same+1),cwd=dirs[9],capture_output=True,text=True)
+                if result.returncode==0:
+                    mass,cells,tests=map(int,result.stdout.split())
+                    if mass<=u+same: raise ArithmeticError('insufficient margin')
+                    row=dict(bounds=bounds,minimum=minimum,distinct=distinct,slopes=slopes,
+                             upper=u,same=same,mass=mass)
+                    print('passed',bounds,minimum,distinct,mass-u-same,flush=True)
+                    return row
+                if not result.stderr.startswith('uncovered '):
+                    raise ArithmeticError(result.stderr)
+            nums=list(map(int,result.stderr.split()[1:]))
+            print('inconclusive',bounds,nums,flush=True)
+            return dict(bounds=bounds,failed=nums)
+        with outfile.open('w') as out:
+            for x in range(xmin,xmax+1,6500):
+                bounds=(lo,hi,dl,dh,x,min(x+6499,xmax))
+                row=check(bounds)
+                if 'failed' in row:
+                    m,d,z=row['failed']
+                    row['point']=check((m,m,d,d,z,z))
+                print(json.dumps(row),file=out,flush=True)
+        os.chdir(HERE)
+
+if __name__=='__main__':
+    main()
