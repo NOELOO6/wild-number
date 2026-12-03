@@ -45,4 +45,48 @@ def dual (k : Nat) := let (missing,opts,F) := info k
 theorem double_missing_star_counts : ((ran 4).map (fun k => (dual k).size)) = #[0,440,52,86] := by
   native_decide
 #print axioms double_missing_star_counts
+
+-- All six-sets using both new vertices, obtained by deleting two base vertices.
+def octEdges := pairs 8
+def pairCuts : Array (Array Nat) := pp.map fun ab =>
+  (ran 28).filter fun z =>
+    let ij := octEdges[z]!
+    ij.1 != ab.1 && ij.1 != ab.2 && ij.2 != ab.1 && ij.2 != ab.2
+def pairBase (k : Nat) := (pairs 8).map fun (i,j) =>
+  if j < 6 then (base k)[colorId i j]! else 15
+def allowedCount (B : Array Nat) (a b : Nat) := Id.run do
+  let mut used := 0
+  for i in [:6] do
+    let x := starGet a i
+    let y := starGet b i
+    if x == y then return 0
+    used := used ||| bit x ||| bit y
+  let mut count := 0
+  for c in [:15] do
+    if !used.testBit c then
+      let F := (pairs 8).zipIdx.map fun ((i,j),l) => if j < 6 then B[l]!
+        else if i == 6 then c else if j == 6 then starGet a i else starGet b i
+      if !pairCuts.any (atLeastFourteen F) && !(ran 6).any (fun d => good (decks[d]!.map (F[·]!))) then
+        count := count+1
+  return count
+
+def dualPairs (k : Nat) := Id.run do
+  let B := pairBase k
+  let ss := dual k
+  let mut g := Array.replicate ss.size 0
+  let mut n := 0
+  let mut edgeChoices := 0
+  let mut triangles := 0
+  for i in [:ss.size] do
+    for j in [:i] do
+      let options := allowedCount B ss[i]! ss[j]!
+      if options > 0 then
+        -- Indices of previously discovered common neighbors are below j.
+        if g[i]! &&& g[j]! != 0 then triangles := triangles+1
+        g := g.set! i (g[i]! ||| bit j)
+        n := n+1
+        edgeChoices := edgeChoices+options
+  return (n,edgeChoices,triangles == 0)
+theorem two_dual_stars : dualPairs 2 = (4,4,true) ∧ dualPairs 3 = (198,534,true) := by
+  native_decide
 end TwoStars
