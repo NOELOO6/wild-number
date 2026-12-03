@@ -52,6 +52,10 @@ struct RootBox {
       if(ok)return true;
     }
     if(m.lo==m.hi && d.lo==d.hi && x.lo==x.hi) {
+      Model exactModel(51,m,d,x,f,100,data.rootAvoid,data.cs,9);
+      auto achieved=exactModel.shortAvoidance(m.lo,d,x,true).lo
+        -charge(data.rr,exactModel,m.lo,d,x)-charge(reverse,exactModel,m.lo,d,x);
+      cerr<<"available "<<achieved<<" required "<<goal<<'\n';
       cerr<<"uncovered "<<m.lo<<' '<<d.lo<<' '<<x.lo<<'\n';return false;
     }
     Int sm=(m.hi-m.lo)*100, sd=(d.hi-d.lo)*6,sx=x.hi-x.lo;

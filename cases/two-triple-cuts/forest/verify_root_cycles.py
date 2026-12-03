@@ -9,7 +9,7 @@ from fractions import Fraction
 from math import ceil, comb
 from pathlib import Path
 
-from verify_distinct_sockets import HERE, UNIT, ABSORPTION, make_tables
+from verify_distinct_sockets import HERE, UNIT, ABSORPTION, make_tables, make_prices
 from verify_hamiltonian import elementary
 from verify import coefficients, table, upper
 from cut_transfer import rooted, partitions
@@ -35,7 +35,9 @@ def band_prices(caps):
     scale = Fraction(UNIT * PAIR_COUNT, 10**18 * comb(51,9) * partitions(42))
     return [ceil(scale*v) for v in (base, slope, premium)] + [ceil(UNIT*elementary(cap))]
 
-def write_rules(dirs, lo, hi):
+def write_rules(dirs, lo, hi, bank_path):
+    candidates = json.load(gzip.open(HERE/"distinct-socket-prices.json.gz"))
+    candidates["planes"] = {}
     prior = json.load(gzip.open(HERE/'near-component-prices.json.gz'))['51']
     bank = json.load(gzip.open(HERE/'hamiltonian-hub-prices.json.gz'))
     for h, direction, idx, filename in ((9,'forward',2,'long-bounds.txt'), (0,'reverse',5,'reverse-bounds.txt')):
@@ -44,7 +46,17 @@ def write_rules(dirs, lo, hi):
         upper.cache_clear()
         values = coefficients(51, lo, hi, prior[idx]['rules'], bank[direction],
                               hub=direction, cancellation=Fraction(0), marks=3)
-        (dirs[9]/filename).write_text(' '.join(map(str, [lo,hi,*values]))+'\n')
+        original=' '.join(map(str, [lo,hi,*values]))+'\n'
+        if bank_path.exists():
+            with gzip.open(bank_path, 'rt') as source:
+                saved=json.load(source)
+            trial=make_prices(dirs[h],lo,hi,h,saved,False)
+        else:
+            trial=make_prices(dirs[h],lo,hi,h,candidates,True)
+        (dirs[9]/filename).write_text(original+trial)
+    if not bank_path.exists():
+        with gzip.open(bank_path, 'wt') as out:
+            json.dump(candidates,out,separators=(',',':'))
 
 def verify(directory, lower, higher, budget, output):
     # A root minimizing its square count has q <= Q4 / 13. At that root,
@@ -58,13 +70,13 @@ def verify(directory, lower, higher, budget, output):
         subprocess.run([os.environ.get('CXX','c++'), '-O2', '-std=c++20', '-fsanitize=undefined',
                         '-fno-sanitize-recover=all', str(name), '-o', str(exe)],check=True)
     dirs=make_tables(directory,avoid,lower,higher)
-    write_rules(dirs,lower,higher)
+    write_rules(dirs,lower,higher,output.with_suffix(".json.gz"))
     def query(mode,h,a,b,goal=0):
         argv=[checker,mode,h,lower,higher,0,dup,a,b,goal]
         return subprocess.check_output(list(map(str,argv)), cwd=dirs[h],text=True)
     rows=[]
-    for x in range(xmin, xmax+1, 3500):
-        end=min(x+3499,xmax)
+    for x in range(xmin, xmax+1, 1600):
+        end=min(x+1599,xmax)
         caps={}
         for h in (0,1,2,5):
             for line in query('caps',h,x,end).splitlines():
