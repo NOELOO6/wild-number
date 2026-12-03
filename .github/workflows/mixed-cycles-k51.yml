@@ -5,8 +5,20 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch]
         default: ordinary
+      lower:
+        description: First rooted-triple count
+        default: '1026'
+        required: true
+      upper:
+        description: Last rooted-triple count
+        default: '1050'
+        required: true
+      known1025:
+        description: Replay the ten known 1001–1025 boxes
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -88,6 +100,42 @@ jobs:
             squarefree.json.gz
             squarefree.six.json.gz
           if-no-files-found: error
+  groupsearch:
+    if: inputs.scope == 'groupsearch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install scipy
+      - name: Search the assigned parameter range
+        working-directory: cases/two-triple-cuts/forest
+        env:
+          LO: ${{ inputs.lower }}
+          HI: ${{ inputs.upper }}
+          KNOWN: ${{ inputs.known1025 }}
+          SHARD: ${{ matrix.shard }}
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          flags=()
+          if [[ "$KNOWN" == "true" ]]; then
+            flags=(--boxes known-1001-1025.txt)
+            LO=1001
+            HI=1025
+          fi
+          python search_grouped_socket_bands.py "$LO" "$HI" --shard "$SHARD" --shards 8 --out "$RUNNER_TEMP/receipts" "${flags[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grouped-socket-${{ matrix.shard }}
+          path: ${{ runner.temp }}/receipts
   maxrelease:
     if: inputs.scope == 'maxrelease'
     runs-on: ubuntu-latest
