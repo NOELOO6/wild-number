@@ -268,14 +268,18 @@ struct Pivot {
   int limit;
   long long nodes = 0;
   int majorityLeaves = 0;
-  bool withRoots, actual;
+  bool withRoots, actual, listMinimal;
   int budget;
   long long orientationNodes = 0, orientationLeaves = 0;
 
-  Pivot(Graph graph, int degree, bool withRoots, bool actual, int budget)
+  Pivot(Graph graph, int degree, bool withRoots, bool actual, int budget,
+        bool listMinimal = false)
       : graph(graph), degree(degree),
-        limit(std::min(withRoots ? 27 + budget : 34, 3 * degree) - degree),
-        withRoots(withRoots), actual(actual), budget(budget) {
+        limit(std::min(listMinimal ? budget : (withRoots ? 27 + budget : 34),
+                       3 * degree) -
+              degree),
+        withRoots(withRoots), actual(actual), listMinimal(listMinimal),
+        budget(budget) {
     int index = 0;
     for (unsigned s = 0; s < 256; ++s)
       if (std::popcount(s) == 3)
@@ -312,6 +316,25 @@ struct Pivot {
       if ((picked >> i) & 1)
         bad.push_back(triples[i]);
 
+    if (listMinimal) {
+      // For minimality each triple must be the unique bad block of a partition.
+      std::array<bool, 512> present{};
+      for (unsigned t : bad)
+        present[t] = true;
+      for (unsigned t : bad) {
+        unsigned rest = 511u ^ t;
+        bool essential = false;
+        for (unsigned a = rest; a; a = (a - 1) & rest)
+          if (std::popcount(a) == 3 && !present[a] && !present[rest ^ a]) {
+            essential = true;
+            break;
+          }
+        if (!essential)
+          return;
+      }
+      std::cout << bad.size() << ' ' << graph << ' ' << picked << '\n';
+      return;
+    }
     if (!withRoots) {
       // The only non-star terminal family has exactly 34 bad triples.
       // A strict superset cannot fit in the current budget.
@@ -453,6 +476,16 @@ struct Pivot {
 } // namespace
 
 int main(int argc, char **argv) try {
+  if (argc == 2 && std::string(argv[1]) == "--minimal-covers") {
+    for (Graph graph : eightPointGraphs()) {
+      int degree = 28 - std::popcount(graph);
+      if (degree < 10)
+        continue;
+      Pivot pivot(graph, degree, false, false, 42, true);
+      pivot.search(0, allTriples);
+    }
+    return 0;
+  }
   // An optional budget explores a stronger bound using physical matching cuts.
   if (argc > 2)
     throw std::invalid_argument("expected at most one exterior budget");

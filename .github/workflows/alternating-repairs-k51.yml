@@ -38,6 +38,7 @@ jobs:
       - run: python3 check_two_block_trap.py
       - run: python3 check_blocked_nine.py
       - run: python3 check_hub_coupling.py
+      - run: python3 same_color_pairs.py
       - run: python3 forest/verify_hubs.py
       - run: python3 planted_root_free_repair.py
       - run: python3 check_root_free_repair.py
@@ -45,6 +46,7 @@ jobs:
         run: |
           c++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all nine_point_blockers.cpp -o /tmp/nine-point-blockers
           /tmp/nine-point-blockers
+          /tmp/nine-point-blockers --minimal-covers | python3 check_blocker_catalog.py
       - name: Explore a stronger exterior budget
         if: inputs.exterior_budget != '14'
         env:
