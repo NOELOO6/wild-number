@@ -349,7 +349,7 @@ struct Model {
     }
     return {floorDiv(num * x.lo, den), ceilDiv(num * x.hi, den)};
   }
-  Range shortAvoidance(Int m, Range d, Range x) {
+  Range shortAvoidance(Int m, Range d, Range x, bool splitEdgeTypes = false) {
     // Root constraints may be narrowed while the cached exterior surfaces
     // remain valid.
     auto original = loss, originalD = dup;
@@ -358,13 +358,32 @@ struct Model {
     Range b = {10 * L - x.hi, 10 * L - x.lo};
     auto W0 = rootWedges(m, b, d, x), w3 = normalized(W0, n, 3);
     Range trees[7] = {{}, {}, {}, {floorDiv(w3.lo, 3), ceilDiv(w3.hi, 2)}};
+    Int lowEdges = 0;
+    if (splitEdgeTypes) {
+      // A low edge has only matching labels transversal to both triples.
+      const Int lowDegree = n - 6;
+      lowEdges = min({b.hi, 4 * L, (choose3(n) - m) * lowDegree / 2});
+      const Int triangles = 3 * b.hi + (lowDegree + 35) * lowEdges / 3;
+      const Int nonBroken = normalized({W0.lo - 2 * triangles, W0.lo}, n, 3).lo;
+      trees[3].lo = max(trees[3].lo, floorDiv(nonBroken, 2));
+    }
     Int run = w3.hi;
     int powers[] = {0, 0, 0, 0, 16, 125, 1296},
         facts[] = {0, 1, 2, 6, 24, 120, 720};
     for (int h = 4; h <= 6; h++) {
       run = ceilDiv(Wide(run) * deg(n - 3 * (h - 2)) * (t - h + 1),
                     choose3(n - 3 * (h - 1)));
-      trees[h] = {0, ceilDiv(Wide(run) * powers[h], facts[h])};
+      if (h == 4 && splitEdgeTypes) {
+        // A high stem removes its whole internal-edge group from the leaf choices.
+        const Int degree = deg(n - 6), group = (n - 10) / 2;
+        const Int lowWedges = min(W0.hi, 2 * lowEdges * deg(n - 3));
+        const Int path = W0.hi * (degree - group) + group * lowWedges;
+        const Int star = W0.hi * (degree - 2 * group) + 2 * group * lowWedges;
+        run = min(run, normalized({0, path}, n, 4).hi);
+        trees[4] = {0, ceilDiv(normalized({0, 12 * path + 4 * star}, n, 4).hi, 24)};
+      } else {
+        trees[h] = {0, ceilDiv(Wide(run) * powers[h], facts[h])};
+      }
     }
     Int left = 0, right = unit;
     // A component on h vertices contributes h-1 forest edges. Up to

@@ -87,7 +87,7 @@ struct Verification {
   }
   Int margin(Model &model, Int m, Range d, Range x) {
     roots++;
-    Int p = model.shortAvoidance(m, d, x).lo;
+    Int p = model.shortAvoidance(m, d, x, n == 51 && divisor == 1).lo;
     Int value = -unit;
     for (size_t i = 0; i < rr.size(); i++)
       if (rr[i].lo <= m && m <= rr[i].hi) {
@@ -188,7 +188,7 @@ int main(int argc, char **argv) {
     if (limit < lo || limit > hi) throw logic_error("invalid rooted triple limit");
     hi = limit;
     divisor = 1;
-    bins = 48;
+    bins = 96;
     goal = unit / 1000000;
   }
   Verification T(n, bins, goal, divisor);

@@ -207,15 +207,24 @@ def replay(n, winning_through=None):
             with gzip.open(HERE/"component-prices.json.gz", "rt") as certificate:
                 rules = json.load(certificate)
         else:
-            # The smaller orders need only the unconditional regional intervals.
-            Path("region-prices.txt").write_text("")
+            # These signed planes are rechecked against every local matching type at n.
+            prices = []
+            if winning_through is not None:
+                prices = [line for line in (HERE/"region-prices.txt").read_text().splitlines()
+                          if int(line.split()[0]) <= n]
+            Path("region-prices.txt").write_text("".join(line+"\n" for line in prices))
             with gzip.open(HERE/"near-component-prices.json.gz", "rt") as certificate:
                 rules = json.load(certificate)[str(n)]
         with Path("long-bounds.txt").open("w") as out:
             for rule in rules:
                 lo, hi = rule["lo"], rule["hi"]
-                values = coefficients(n, lo, hi, rule["rules"], rule["dual"])
-                print(lo, hi, *values, file=out)
+                bands = [(lo, hi)]
+                if winning_through is not None:
+                    upper = min(hi, winning_through)
+                    bands = [(start, min(start+9, upper)) for start in range(lo, upper+1, 10)]
+                for start, end in bands:
+                    values = coefficients(n, start, end, rule["rules"], rule["dual"])
+                    print(start, end, *values, file=out)
         print(f"Checked {len(rules)} long-component price systems.", flush=True)
         subprocess.run([cxx, "-std=c++20", *flags, str(HERE/"check.cpp"), "-o", "check"], check=True)
         args = ["./check", str(n)]
