@@ -1,0 +1,17 @@
+name: Check mixed alternating four- and six-cycle budgets at K51
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Price every rooted alternating type and check every feasible forest parameter
+        run: python3 cases/two-triple-cuts/forest/verify_mixed_cycles.py --write-table /tmp/mixed-cycle-margins.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mixed-cycle-interval-certificate
+          path: /tmp/mixed-cycle-margins.txt
+          if-no-files-found: error

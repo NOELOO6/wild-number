@@ -51,13 +51,17 @@ Int regionalCap(Model &model, int q, int reserve) {
 }
 
 int main(int argc,char **argv){
-  if(argc!=5)throw logic_error("supply mode, reserve, lower X and upper X");
+  if(argc!=5 && argc!=6)throw logic_error("supply mode, reserve, lower X and upper X");
   const string mode=argv[1];
   const int reserve=stoi(argv[2]);
   const Range x={stoi(argv[3]),stoi(argv[4])};
-  if(x.lo<58650 || x.hi>117300 || x.lo>x.hi)throw logic_error("invalid X interval");
+  const int dupMax=argc==6?stoi(argv[5]):0;
+  if(dupMax<0 || dupMax>10000 || x.lo<58650 || x.hi>117300+10*dupMax || x.lo>x.hi)
+    throw logic_error("invalid X or D interval");
+  const Range dup={0,dupMax};
+  const Range spoil={max(Int(0),x.lo-10*dupMax),x.hi};
   auto types=census(51);
-  Model model(51,{1275,1275},{0,0},x,x,mode=="caps" ? 48 : 128,
+  Model model(51,{1275,1275},dup,x,spoil,mode=="caps" ? 48 : 128,
               readTables(51,reserve),types,reserve);
   if(mode=="caps"){
     for(int q=reserve;q<=51;q+=3)cout<<q<<' '<<regionalCap(model,q,reserve)<<'\n';
@@ -68,6 +72,6 @@ int main(int argc,char **argv){
       throw logic_error("missing singleton price");
     for(auto &v:rule.p)if(!(in>>v))throw logic_error("short price row");
     rule.prepare(types);
-    cout<<model.shortAvoidance(1275,{0,0},x,true).lo<<' '<<rule.longUpper(model,1275,{0,0},x)<<'\n';
+    cout<<model.shortAvoidance(1275,dup,x,true).lo<<' '<<rule.longUpper(model,1275,dup,x)<<'\n';
   }else throw logic_error("unknown mode");
 }
