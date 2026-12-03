@@ -55,15 +55,11 @@ theorem fiber_count (g : Coloring 16 15) (s : V ↪o Fin 16) (c : Fin 15) :
       simpa only [ends',hx,hy] using (mate_spec g c u).2
     · simpa only [ends'] using hx
 
-/-- The four bases for the exhaustive search occur directly in the graph
-problem. A base with at least fourteen distinct colors is the other case. -/
-theorem rooted_shape_reduction (g : Coloring 16 15) (r : Fin 16) :
-    ∃ s : V ↪o Fin 16, r ∈ univ.image s ∧
-      (∀ c,(fiber (restriction g s) c).card ≤ 2) ∧
-      (14 ≤ (univ.filter (fun c => 0 < (fiber (restriction g s) c).card)).card ∨
-        ∃ a b : Fin 15, a ≠ b ∧ univ.filter (fun c => (fiber (restriction g s) c).card=2) = {a,b} ∧
-          ∃ k : Fin 4, ∃ p : Equiv.Perm V, rename p (reps k) = {fiber (restriction g s) a,
-            fiber (restriction g s) b}) := by
+/-- A six-point restriction through the named point, with matching
+multiplicities counted in the coordinate system of the finite search. -/
+theorem rooted_six_coordinates (g : Coloring 16 15) (r : Fin 16) :
+    ∃ s : V ↪o Fin 16, r ∈ univ.image s ∧ (∀ c,(fiber (restriction g s) c).card ≤ 2) ∧
+      13 ≤ (univ.filter (fun c => 0 < (fiber (restriction g s) c).card)).card := by
   obtain ⟨B,hr,size,cap,used⟩ := WildRootedFive.six_through g r
   let s := B.orderEmbOfFin size
   have imageB : univ.image s = B := by
@@ -76,11 +72,23 @@ theorem rooted_shape_reduction (g : Coloring 16 15) (r : Fin 16) :
     rw [fiber_count,imageB]
   have small (c) := (count c).le.trans (cap c)
   refine ⟨s,imageB.symm ▸ hr,small,?_⟩
+  simpa only [count] using used
+
+/-- The four bases for the exhaustive search occur directly in the graph
+problem. A base with at least fourteen distinct colors is the other case. -/
+theorem rooted_shape_reduction (g : Coloring 16 15) (r : Fin 16) :
+    ∃ s : V ↪o Fin 16, r ∈ univ.image s ∧
+      (∀ c,(fiber (restriction g s) c).card ≤ 2) ∧
+      (14 ≤ (univ.filter (fun c => 0 < (fiber (restriction g s) c).card)).card ∨
+        ∃ a b : Fin 15, a ≠ b ∧ univ.filter (fun c => (fiber (restriction g s) c).card=2) = {a,b} ∧
+          ∃ k : Fin 4, ∃ p : Equiv.Perm V, rename p (reps k) = {fiber (restriction g s) a,
+            fiber (restriction g s) b}) := by
+  obtain ⟨s,hr,small,used⟩ := rooted_six_coordinates g r
+  refine ⟨s,hr,small,?_⟩
   by_cases enough : 14 ≤ (univ.filter (fun c => 0 < (fiber (restriction g s) c).card)).card
   · exact .inl enough
   · apply Or.inr
     apply thirteen _ small
-    simp_rw [count] at enough ⊢
     omega
 
 #print axioms rooted_shape_reduction
