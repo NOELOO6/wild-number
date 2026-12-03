@@ -9,9 +9,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Price every rooted alternating type and check every feasible forest parameter
-        run: python3 cases/two-triple-cuts/forest/verify_mixed_cycles.py --write-table /tmp/mixed-cycle-margins.txt
+        run: python3 cases/two-triple-cuts/forest/verify_mixed_cycles.py
       - uses: actions/upload-artifact@v4
         with:
           name: mixed-cycle-interval-certificate
-          path: /tmp/mixed-cycle-margins.txt
+          path: cases/two-triple-cuts/forest/mixed-cycle-margins.txt
           if-no-files-found: error

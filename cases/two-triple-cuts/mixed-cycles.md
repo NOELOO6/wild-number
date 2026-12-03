@@ -1,0 +1,17 @@
+# A combined budget for alternating four- and six-cycles
+
+Fix a vertex r in a one-factorization of K52. Suppose r belongs to no alternating four-cycle of two colors. Count all alternating four-cycles, and all alternating six-cycles that avoid r, once per unordered color pair. **If their combined count is at most 250, the deletion at r and the full coloring both have wild number 34.** Six-cycles through r incur no charge. [Exact verification run](https://github.com/NOELOO6/wild-number/actions/runs/47144014097)
+
+In particular a K52 coloring with at most twelve alternating four-cycles and at most 250 alternating four- and six-cycles in total attains 34. Each of its at least 52−4q vertices outside the q four-cycles gives a winning deletion. This extends the earlier square estimates to colorings with ordinary alternating six-cycles. [Square-only bounds](square-budget.md)
+
+## Repeated six-sets and the charge per color pair
+
+The exclusion of a square through r gives 1,275 distinct rooted triples. Let D be the number of extra color labels on the ordinary closed six-sets. A six-set labeled by t colors contributes t−1 to D and exactly binom(t,2) to the number of ordinary alternating six-cycles. Indeed, on these six points any two of its matchings are edge-disjoint and their union must be a six-cycle. Conversely each such six-cycle specifies its six-set and two colors. Hence D is at most the number of ordinary six-cycles, which is at most 250. The [forest incidence bounds](forest-sieve.md) now give 58,650 ≤ X ≤ 119,800.
+
+For any two colors, encode their alternating components by half-lengths, listing the root component first. The local charge counts every part of size two and every non-root part of size three. There are 1,255 feasible rooted types once the root half-length is at least three. Summing their local charges over the 1,275 color pairs gives exactly the combined short-cycle count in the hypothesis.
+
+On each coarse interval for X the checker finds the largest different-color price d among types with zero local charge. For every k ≥ 1 it finds the largest price cₖ among types with charge k, and uses the largest slope e=(cₖ−d)/k. All three quantities use the usual factor 1,275 and outward rounding. The upper bound on the total different-color contribution is d+250e/1,275. The regional probability intervals allow every D from 0 through 250. In particular the interval for spoiled subdivisions is X−10D; X alone includes losses from discarded labels.
+
+A finer subdivision into 133 consecutive intervals gives the lower bound p on the fraction of connected nine-point frames and the same-color upper bound s. Every row has 150p > d+s+250e/1,275. The least certified difference is greater than 0.0169474. A wholly blocked connected frame has pair moment at least 150, so a winning three-way split exists. [Moment argument](hamiltonian-factorizations.md) · [Blocker classification](blocker-catalog.md)
+
+The hosted replay prices the alternating types and the region enclosures using exact or outward-rounded arithmetic. Lean reads the resulting table, verifies all 133 inequalities and uninterrupted coverage, and proves the palette sum and parameter implications. The full class argument uses the counting checker and these Lean lemmas. [Python replay](forest/verify_mixed_cycles.py) · [Interval certificate](forest/mixed-cycle-margins.txt) · [Lean verification](MixedCycleBudget.lean)
