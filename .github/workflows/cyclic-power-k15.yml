@@ -1,0 +1,56 @@
+name: Check prescribed K15 deletions under cyclic two-power symmetries
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the orbit checker and independently count all expected covers
+        run: |
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/order-four/cyclic.cpp -o cyclic
+          for shape in 88 4441111 444211 44422 4444; do ./cyclic "$shape" count; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cyclic-k15
+          path: cyclic
+          retention-days: 1
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {shape: '88', root: 0, shard: 0, stride: 1}
+          - {shape: '4441111', root: 0, shard: 0, stride: 1}
+          - {shape: '4441111', root: 12, shard: 0, stride: 1}
+          - {shape: '444211', root: 0, shard: 0, stride: 1}
+          - {shape: '444211', root: 12, shard: 0, stride: 1}
+          - {shape: '444211', root: 14, shard: 0, stride: 1}
+          - {shape: '44422', root: 0, shard: 0, stride: 1}
+          - {shape: '44422', root: 12, shard: 0, stride: 1}
+          - {shape: '4444', root: 0, shard: 0, stride: 7}
+          - {shape: '4444', root: 0, shard: 1, stride: 7}
+          - {shape: '4444', root: 0, shard: 2, stride: 7}
+          - {shape: '4444', root: 0, shard: 3, stride: 7}
+          - {shape: '4444', root: 0, shard: 4, stride: 7}
+          - {shape: '4444', root: 0, shard: 5, stride: 7}
+          - {shape: '4444', root: 0, shard: 6, stride: 7}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cyclic-k15
+      - name: Verify every compatible orbit cover for the marked vertex
+        env:
+          SHAPE: ${{ matrix.shape }}
+          ROOT: ${{ matrix.root }}
+          SHARD: ${{ matrix.shard }}
+          STRIDE: ${{ matrix.stride }}
+        run: |
+          chmod +x cyclic
+          ./cyclic "$SHAPE" "$ROOT" "$SHARD" "$STRIDE"
