@@ -6,6 +6,14 @@
 
 Use the [score, discard rules and signature convention](README.md#which-starts-of-score-40-finish) on the seven points. Each successful completion gives the conjectured ten wild edges for the original coloring.
 
+## A unique exterior point in five of the seven remaining profiles
+
+In five of the seven signatures above, exactly one doubled root color has an A-to-B edge. If a start of any of these five types fails, its blocked triples contain a relabeling of **entry 68 or entry 88** in the catalogue restricted to size at most forty, with indices starting at zero. This follows by applying every certified price rule to each catalogue entry. [Lean check of both surviving entries](HighDegree40.lean)
+
+Entry 88 consists of all 28 triples through one exterior point $z$. Entry 68 has 26 triples through $z$ and twelve others. In the catalogue labeling $z=8$, the two omitted triples are $\{8,0,1\}$ and $\{8,0,2\}$. In particular, if two triples through $z$ are unblocked, they share a second point. The center is unique: if two points each belonged to at least 26 blocked triples, their union would contain at least $26+26-7=45$ distinct triples, exceeding the score of 40.
+
+This gives a sufficient test using only unblocked triples. For each of the nine possible centers, exhibit either three unblocked triples through that point or two unblocked triples that meet only at that point. The split then admits a completion with ten wild edges. This test applies to K15 with the prescribed root as well as K16.
+
 ## Saturation forces two distinguished colors
 
 The price test already settles 69 profiles. Consider a failure in one of the ten remaining with four doubled root colors having an A-to-B edge. Write $x$ for the number of absent colors. It is zero or one. The price test forces forty distinct triples on the nine exterior vertices, all meeting a fixed five $S$ oddly. Write $Z$ for the other four. Every mark occurs exactly once because the sum over colors is forty. Write $SS$ for an exterior edge in $S$, $SZ$ for an edge between the two parts, and similarly for triples.

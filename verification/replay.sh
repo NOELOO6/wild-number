@@ -64,7 +64,7 @@ if [[ $mode == k15 || $mode == all ]]; then
     for file in Score39 Score40 Score42 Parity40 Parity41 Repartition41 Balance42; do
         "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k15/endgame/$file.lean"
     done
-    for file in Completion Repartition42 Sharp40; do
+    for file in Completion Repartition42 Sharp40 HighDegree40; do
         "$lean_bin" -s 65536 "$root/cases/k15/endgame/$file.lean"
     done
     for file in RainbowSix TwoStars WinningProfiles ProfileStars; do
