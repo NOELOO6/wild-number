@@ -1,0 +1,51 @@
+name: Check K15 deletions of involutions with six fixed vertices
+on:
+  workflow_dispatch:
+    inputs:
+      singleton:
+        description: Fixed point 5 or position zero on one of the five exchanged pairs
+        type: choice
+        options: ['5', '6', '8', '10', '12', '14']
+        default: '5'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the fixed-color classification
+        run: python3 cases/k15/six-fixed/fixed_frames.py > six-fixed-frames.txt
+      - name: Compile and test the completion checker
+        run: |
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror cases/k15/six-fixed/six-fixed.cpp -o six-fixed-check
+          output=$(./six-fixed-check six-fixed-frames.txt 0 0 5 3)
+          echo "$output"
+          [[ "$output" == *'orbit covers 829896, labeled models 849813504,'* ]]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: six-fixed-checker
+          path: |
+            six-fixed-check
+            six-fixed-frames.txt
+          retention-days: 1
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        first: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: six-fixed-checker
+      - name: Exhaust all first-ring bundles in each fixed frame
+        env:
+          FIRST: ${{ matrix.first }}
+          SINGLETON: ${{ inputs.singleton }}
+        run: |
+          chmod +x six-fixed-check
+          ./six-fixed-check six-fixed-frames.txt "$FIRST" "$((FIRST + 9))" "$SINGLETON"
