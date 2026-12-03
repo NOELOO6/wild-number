@@ -1,0 +1,20 @@
+name: Verify complete K51 layouts by rooted triple count
+on:
+  workflow_dispatch:
+    inputs:
+      max_triples:
+        description: Largest distinct rooted triple count to check
+        default: '650'
+        required: true
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate and verify all integer and rational bounds
+        env:
+          MAX_TRIPLES: ${{ inputs.max_triples }}
+        run: python3 cases/two-triple-cuts/forest/verify.py 51 --winning-through "$MAX_TRIPLES"

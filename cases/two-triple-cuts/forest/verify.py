@@ -191,7 +191,7 @@ def coefficients(n, lo, hi, proposal, dual):
     return result
 
 
-def replay(n):
+def replay(n, winning_through=None):
     cxx = os.environ.get("CXX", "c++")
     flags = ["-O3", "-Wall", "-Wextra", "-fsanitize=undefined", "-fno-sanitize-recover=all"]
     with tempfile.TemporaryDirectory() as directory:
@@ -218,10 +218,18 @@ def replay(n):
                 print(lo, hi, *values, file=out)
         print(f"Checked {len(rules)} long-component price systems.", flush=True)
         subprocess.run([cxx, "-std=c++20", *flags, str(HERE/"check.cpp"), "-o", "check"], check=True)
-        subprocess.run(["./check", str(n)], check=True)
+        args = ["./check", str(n)]
+        if winning_through is not None:
+            args += ["--winning-through", str(winning_through)]
+        subprocess.run(args, check=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("order", type=int, choices=(39, 45, 51, 57), default=57, nargs="?")
-    replay(parser.parse_args().order)
+    parser.add_argument("--winning-through", type=int, metavar="M",
+                        help="at order 51, certify fully connected layouts through M distinct rooted triples")
+    args = parser.parse_args()
+    if args.winning_through is not None and (args.order != 51 or not 425 <= args.winning_through <= 1275):
+        parser.error("--winning-through requires order 51 and 425 <= M <= 1275")
+    replay(args.order, args.winning_through)

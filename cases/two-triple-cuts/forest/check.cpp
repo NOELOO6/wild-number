@@ -171,15 +171,26 @@ struct Verification {
 };
 int main(int argc, char **argv) {
   int n = 57, divisor = 1;
-  if (argc == 2) {
+  if (argc == 2 || argc == 4) {
     n = stoi(argv[1]);
     if (n == 39) divisor = 5;
     else if (n == 45) divisor = 3;
     else if (n == 51) divisor = 2;
     else if (n != 57) throw logic_error("unsupported order");
   } else if (argc != 1) throw logic_error("supply one graph order");
-  const int lo = (choose2(n) + 2) / 3, hi = choose2(n), bins = n == 57 ? 24 : 14;
-  const Int goal = n == 57 ? unit / 100000 : unit / 1000;
+  const int lo = (choose2(n) + 2) / 3;
+  int hi = choose2(n), bins = n == 57 ? 24 : 14;
+  Int goal = n == 57 ? unit / 100000 : unit / 1000;
+  if (argc == 4) {
+    if (n != 51 || string(argv[2]) != "--winning-through")
+      throw logic_error("expected order 51 and --winning-through");
+    int limit = stoi(argv[3]);
+    if (limit < lo || limit > hi) throw logic_error("invalid rooted triple limit");
+    hi = limit;
+    divisor = 1;
+    bins = 48;
+    goal = unit / 1000000;
+  }
   Verification T(n, bins, goal, divisor);
   set<pair<int, int>> ranges;
   for (auto &r : T.rr)
