@@ -58,11 +58,12 @@ def attached(h, g, p, q, root):
     return tuple(values)
 
 
-def price_function(half, cap, denominator=None):
+def price_function(half, cap, denominator=None, signature_only=False):
     """Reuse the matching signatures when comparing many rooted cycle types.
 
     A positive denominator rounds each shore price upwards before multiplication.
     Leaving it unset gives the exact directed count for small-instance replay.
+    Set signature_only to obtain the per-support rows before accumulating a cycle type.
     """
     n=2*half-1
     if n % 3 or n<9 or (denominator is not None and denominator<=0):
@@ -128,7 +129,7 @@ def price_function(half, cap, denominator=None):
             for row, count in signature(*key):
                 accum[row] += weight*count
         return accum
-    return evaluate
+    return signature if signature_only else evaluate
 
 
 def directed(parts, cap=lambda _h,_q: Fraction(1)):

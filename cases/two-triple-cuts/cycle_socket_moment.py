@@ -6,7 +6,7 @@ from distinct_socket_pairs import FRAMES, SCALE, rooted_prices
 from socket_pair_moment import price_function
 
 
-def joint_cost(lo,hi,min_duplicate,max_duplicate,cap):
+def exterior_classes(cap):
     evaluate=price_function(26,cap,SCALE)
     prices={}
     count=0
@@ -19,13 +19,19 @@ def joint_cost(lo,hi,min_duplicate,max_duplicate,cap):
     if count!=1575:
         raise ArithmeticError("incomplete two-color classification")
     prices={kind:Fraction(1275*score,FRAMES*SCALE**2)for kind,score in prices.items()}
+    return prices
+
+
+def joint_cost(lo,hi,min_duplicate,max_duplicate,cap,prices=None,root_pair_credit=0):
+    if prices is None:
+        prices=exterior_classes(cap)
     root_prices=rooted_prices(cap)
     roots=[]
     for m in range(lo,hi+1):
         for n3 in {max(0,1275-2*m),(1275-m)//2}:
             n2=1275-m-2*n3
             n1=m-n2-n3
-            hh=(3825-6*n2-9*n3)*Fraction(comb(9,4),comb(51,4))*cap(5,47)
+            hh=(3825-6*n2-9*n3)*(Fraction(comb(9,4),comb(51,4))*cap(5,47)-root_pair_credit)
             roots.append((hh+sum(n*p for n,p in zip((n1,n2,n3),root_prices)),Fraction(1275-m+n3,1275)))
     slopes={Fraction(0)}|{(a-b)/(i-j) for (_,i),a in prices.items() for (_,j),b in prices.items() if i!=j}
     def bound(slope):
