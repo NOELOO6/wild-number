@@ -25,6 +25,8 @@ Up to relabeling points and colors, the one-repeat case has a single pattern. [T
 
 There are 45 possibilities for an individual repeated color on six labeled points. The Lean check enumerates every pair of those choices without a shared edge. Relabeling the displayed representatives and exchanging the two colors covers all 765 possibilities. Proving the ten-edge bound for every completion of these five base patterns would settle K16. The singleton used in a solution could depend on the coloring, so the same reduction alone would still leave K15 open.
 
+Call an outside vertex good here if its six edges to the base avoid both repeated colors. The base misses two colors. Each missing color has at least two good outside partners, since at most four outside vertices can be partners of base vertices in the repeated colors. For the four patterns in the table, respectively, there are **0, 440, 52 and 86** possible labeled stars at a good vertex that uses *both* missing colors while avoiding a known six- or seven-point win. These are counts of individual stars. They do not assert that any such star extends to a counterexample. [Independent Lean enumeration](TwoStars.lean)
+
 ## The count for larger even orders
 
 For even $n\ge16$, the same argument gives at least
