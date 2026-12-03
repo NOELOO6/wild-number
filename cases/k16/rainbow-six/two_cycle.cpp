@@ -92,6 +92,54 @@ bool winsBySplit(int n) {
 // doubled kinds, in Score39.doubleTypes order, form eight base-five digits.
 // A legal seven-set has at most three of each kind except kind 4, for
 // which the nine cross edges allow four. The sentinel marks a closed cut.
+#ifdef SETTLED_DUAL
+// The four-vertex path plus edge base with a good dual is already settled.
+// On a seven-set using all 15 colors without a triple, deleting a vertex
+// with two intact doubles leaves exactly two missing colors on its spokes.
+unsigned outsidePair[105];
+bool pathAndEdge[105][105];
+void prepareDualTest() {
+  int a[105], b[105];
+  for (int i = 0; i < 105; ++i) {
+    int mask = edges[i];
+    a[i] = edge[__builtin_ctz(mask)];
+    b[i] = edge[__builtin_ctz(mask & (mask - 1))];
+    outsidePair[i] = 127 ^ (a[i] | b[i]);
+  }
+  for (int i = 0; i < 105; ++i)
+    for (int j = 0; j < 105; ++j) {
+      unsigned common = (a[i] | b[i]) & (a[j] | b[j]);
+      pathAndEdge[i][j] = __builtin_popcount(common) == 2 &&
+          (common == unsigned(a[i]) || common == unsigned(b[i]) ||
+           common == unsigned(a[j]) || common == unsigned(b[j]));
+    }
+}
+bool fastSettledDual(int n) {
+  if (n != 6)
+    return false;
+  unsigned ones = 0, twos = 0, fours = 0;
+  for (int i = 0; i < 6; ++i) {
+    unsigned mask = outsidePair[chosen[i]], carry = ones & mask;
+    ones ^= mask;
+    fours ^= twos & carry;
+    twos ^= carry;
+  }
+  for (unsigned roots = twos & ~(ones | fours); roots; roots &= roots - 1) {
+    unsigned root = roots & -roots;
+    int first = -1;
+    for (int i = 0; i < 6; ++i)
+      if (outsidePair[chosen[i]] & root) {
+        if (first < 0)
+          first = chosen[i];
+        else if (pathAndEdge[first][chosen[i]])
+          return true;
+      }
+  }
+  return false;
+}
+bool hasSettledDual(int n);
+
+#endif
 #ifdef FULL_PROFILES
 constexpr unsigned winningProfiles[] = {
 #include "winning_profiles.inc"
@@ -113,6 +161,10 @@ void initProfiles() {
     green[k] = true;
 }
 bool win(int n) {
+#ifdef SETTLED_DUAL
+  if (hasSettledDual(n))
+    return true;
+#endif
   if (winsBySplit(n))
     return true;
   unsigned sums[70] = {};
@@ -125,7 +177,13 @@ bool win(int n) {
   return false;
 }
 #else
-bool win(int n) { return winsBySplit(n); }
+bool win(int n) {
+#ifdef SETTLED_DUAL
+  if (hasSettledDual(n))
+    return true;
+#endif
+  return winsBySplit(n);
+}
 #endif
 struct Star {
   array<int, 6> v;
@@ -202,6 +260,42 @@ int sixShape(Read read) {
       return 2;
   return 3;
 }
+#ifdef SETTLED_DUAL
+bool hasSettledDual(int n) {
+  bool hit = fastSettledDual(n);
+#ifdef CROSSCHECK
+  static unsigned checks = 0;
+  if (n == 6 && (++checks & 1023) == 0) {
+    // Reconstruct the actual palette and classify each six-point deletion.
+    int palette[21];
+    fill_n(palette, 21, -1);
+    for (int c = 0; c < 6; ++c)
+      for (int m = edges[chosen[c]]; m; m &= m - 1) {
+        int e = __builtin_ctz(m);
+        assert(palette[e] == -1);
+        palette[e] = c;
+      }
+    int color = 6;
+    for (int &c : palette)
+      if (c == -1)
+        c = color++;
+    assert(color == 15);
+    bool direct = false;
+    for (int root = 0; root < 7; ++root) {
+      int labels[6], k = 0;
+      for (int v = 0; v < 7; ++v)
+        if (v != root)
+          labels[k++] = v;
+      direct |= sixShape([&](int i, int j) {
+        return palette[ep[(1 << labels[i]) | (1 << labels[j])]];
+      }) == 2;
+    }
+    assert(hit == direct);
+  }
+#endif
+  return hit;
+}
+#endif
 #ifdef CROSSCHECK
 // Compare endpoint intersection with the connected components of the four
 // repeated edges on all 765 labelled choices of two doubled colors.
@@ -673,10 +767,19 @@ void extension() {
       expectedSingles = r.singles[shape];
       expectedDuals = r.duals[shape];
     }
+#ifdef SETTLED_DUAL
+  assert(n <= (mode == 2 ? 0 : expectedSingles) + (mode ? expectedDuals : 0));
+  assert(dualGood <= expectedDuals);
+  if (shape == 2)
+    assert(dualGood == 0);
+#else
   assert(n == (mode == 2 ? 0 : expectedSingles) + (mode ? expectedDuals : 0) &&
          dualGood == expectedDuals);
+#endif
+#ifndef SETTLED_DUAL
   if (!shape && !mode)
     assert(types.size() == 206 && group.size() == 32);
+#endif
   printf("Compatible pairs: %d\n", edgecount / 2);
 }
 using Mat = array<array<int, 16>, 16>;
@@ -1375,6 +1478,10 @@ int main(int argc, char **argv) {
   for (auto [b, t] : idx)
     idx_global[b] = t;
 
+#ifdef SETTLED_DUAL
+  puts("Using the previously settled path-plus-edge case with a dual partner.");
+  prepareDualTest();
+#endif
   prepareSplitCosts();
 #ifdef FULL_PROFILES
   initProfiles();
