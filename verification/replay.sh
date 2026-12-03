@@ -83,6 +83,7 @@ if [[ $mode == k15 || $mode == all ]]; then
     python3 "$root/cases/k15/check_seven.py"
 fi
 if [[ $mode == k16 || $mode == all ]]; then
+    "$lean_bin" -s 65536 "$root/cases/k16/rainbow-six/RainbowSix.lean"
     "$lean_bin" -s 65536 "$root/cases/k16/four-colors/FourColors.lean"
     "$lean_bin" "$root/cases/k16/Untouched16.lean"
     "$lean_bin" "$root/cases/k16/Perfect16.lean"

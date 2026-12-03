@@ -6,6 +6,8 @@ For **any thirteen colors named in advance**, at least 449,107 ten-line grouping
 
 **Ten wild edges connect all colors exactly when ten work on at least one of the sixteen graphs obtained by deleting a vertex.** Any successful set of ten leaves some vertex untouched. That vertex is a leaf when viewing any single color, so it can be removed and restored. [Lean theorem for arbitrary matchings](Untouched16.lean) · [Illustrated explanation](../../reports/last-color-k15-k16.pdf)
 
+If the fifteen edges among any six vertices all have different colors, ten wild edges connect every color on K16. [Proof and Lean replay](rainbow-six/)
+
 | Result | Scope |
 | --- | --- |
 | [32 specified lines](../k15/eight-points/) | At least four ten-line choices work for any proper coloring of the other 88 lines. |
