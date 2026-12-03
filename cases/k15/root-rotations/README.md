@@ -1,5 +1,7 @@
 # Rotating three vertices in the five rooted K15 examples
 
+[A transfer between exterior blocks can also be necessary in each profile](exterior-transfer.md)
+
 [New obstructions requiring four moved vertices in every profile](four-vertices.md)
 
 [ariavitt's five-profile analysis](https://github.com/ariavitt/wild-number-complete-graphs/blob/1c3b6ce91bc5bae3303e087ca09daac50c007a42/rooted-search15.md) builds on the [two-triple cut bounds](../pair-cuts/). The examples and their two-exchange repairs are ariavitt's. The counts below concern the smaller search in which two exchanges share a vertex and the three vertices belong to distinct triples.

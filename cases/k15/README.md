@@ -1,5 +1,7 @@
 # Fifteen points
 
+[All five rooted profiles can require a transfer between exterior triples](root-rotations/exterior-transfer.md)
+
 [Four moved vertices can be necessary in all five rooted profiles](root-rotations/four-vertices.md)
 
 [Three-vertex repairs for all five of ariavitt’s rooted examples](root-rotations/)
