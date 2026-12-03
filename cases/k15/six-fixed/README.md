@@ -1,0 +1,9 @@
+# Six fixed vertices under an involution
+
+A reflection of a completed K16 coloring can fix six vertices and exchange five pairs. Keep a fixed vertex as the prescribed singleton. In the explicit coloring below, **all 920 partitions into five triples preserved by the reflection fail**, although a partition using ten wild edges succeeds. Lean verifies the proper coloring, its color-permuting symmetry, its six fixed vertices, the failed cuts, and the exact wild number of its K15 deletion. [Coloring and Lean proofs](SixFixedTrap.lean)
+
+Every fixed ordinary point must belong to a fixed triple in a reflection-invariant partition. Such a triple contains either three fixed points or one fixed point and a whole exchanged pair. A triple of three fixed ordinary points with the singleton forms a four-set. Its complement within the six fixed points is a pair, and the color of that pair closes the four-set. For any color-permuting symmetry, removing two fixed vertices from the fixed set leaves a closed set for their edge color. [General fixed-edge theorem](../../one-extra/FixedVertexBound.lean)
+
+There are 120 invariant partitions with each of the five fixed ordinary vertices joined to an exchanged pair. There are 800 with a triple of three fixed points. The checker generates the partitions directly by choosing the triple containing the least unassigned point. Its reflected triple must either coincide with it or be a disjoint block. The remaining points follow the same rule. In each case a union of two blocks is closed by a matching in the displayed palette. The successful partition is verified by the graph-level cut theorem. Replay with `bash verification/graph-bounds.sh rooted-layouts`.
+
+This example leaves open the full class of involutions with six fixed points. It rules out restricting that search to partitions that share the symmetry.

@@ -55,6 +55,25 @@ theorem fixed_colors (symm : respects g p q) {x : Fin (n+1)} (hx : x ∈ fixedSe
   have pos := card_pos.mpr ⟨x,hx⟩
   omega
 
+/-- Removing the two ends of a fixed edge leaves a closed subset of the
+fixed vertices in the color of the edge. -/
+theorem fixed_erase_pair (symm : respects g p q) {x y : Fin (n+1)}
+    (hx : x ∈ fixedSet p) (hy : y ∈ fixedSet p) (ne : x ≠ y) :
+    WildSieve.Closed (mate g (g.paint x y)) (((fixedSet p).erase x).erase y) := by
+  let c := g.paint x y
+  have xy : mate g c x = y :=
+    g.proper x _ y (mate_spec g c x).1 ne (mate_spec g c x).2
+  have yx : mate g c y = x := xy ▸ mate_involutive g c x
+  have fc : c ∈ fixedSet q := (fixed_mate_iff g p q symm hx c).mp (xy ▸ hy)
+  intro v hv
+  obtain ⟨ny,rest⟩ := mem_erase.mp hv
+  obtain ⟨nx,fv⟩ := mem_erase.mp rest
+  apply mem_erase.mpr
+  refine ⟨(fun h => nx ((mate_involutive g c).injective (h.trans xy.symm))),?_⟩
+  apply mem_erase.mpr
+  exact ⟨fun h => ny ((mate_involutive g c).injective (h.trans yx.symm)),
+    (fixed_mate_iff g p q symm fv c).mpr fc⟩
+
 /-- With at least two fixed vertices there is a fixed color, whose perfect
 matching partitions the fixed set into pairs. -/
 theorem fixed_parity (symm : respects g p q) (two : 2 ≤ (fixedSet p).card) :
@@ -132,6 +151,7 @@ theorem rotating_triples (G : Coloring 16 15) (p : Equiv.Perm (Fin 16)) (q : Equ
   simp only [List.mem_cons,List.not_mem_nil,or_false] at h
   omega
 
+#print axioms fixed_erase_pair
 #print axioms fixed_parity
 #print axioms rotating_triples
 #print axioms fixed_colors

@@ -1,8 +1,8 @@
 # Rotations of order three on K15
 
-**Every minimum proper coloring of K15 with a color-permuting vertex symmetry of order three has wild number ten.** All 24 exhaustive completion checks passed. Together with the order-five and order-seven results, this gives ten for every K15 coloring whose vertex symmetry group has order divisible by an odd prime. [Completed verification](https://github.com/NOELOO6/wild-number/actions/runs/47046071712) · [Order five](../five.md) · [Order seven](../seven.md)
+**Every vertex deletion of a minimum proper K16 coloring with a nonidentity color-permuting symmetry of odd order has wild number ten.** This covers K15 colorings whose symmetry disappears on deletion. For order three, all 24 fixed-vertex cases and all 55 moving-vertex cases passed. The fivefold and sevenfold results also allow any prescribed deletion. [Fixed-vertex verification](https://github.com/NOELOO6/wild-number/actions/runs/47046071712) · [Moving-vertex verification](https://github.com/NOELOO6/wild-number/actions/runs/47047342807) · [Order five](../five.md#deleting-a-point-on-a-moving-ring) · [Order seven](../../k16/two-color-switch/)
 
-To see the group-order conclusion, use Cauchy's theorem to find an element of odd prime order. On fifteen vertices its order can only be 3, 5, 7, 11 or 13. In the last two cases there would be a single moving cycle. After adjoining the fixed auxiliary vertex there would be five or three fixed vertices. In any minimum proper coloring with two fixed vertices, the color of their connecting edge is fixed. Its matching pairs up all fixed vertices, so their number must be even. Thus a counterexample to K15 would have a vertex symmetry group of order a power of two, including the possibility of order one. [General fixed-vertex lemmas](../../one-extra/FixedVertexBound.lean)
+To see the group-order conclusion, use Cauchy's theorem to find an element of odd prime order. On sixteen vertices its order can only be 3, 5, 7, 11 or 13. Each such permutation has a fixed point, since none of these primes divides sixteen. Orders 11 and 13 would give a single moving cycle and five or three fixed vertices. In any minimum proper coloring with two fixed vertices, the color of their connecting edge is fixed. Its matching pairs up all fixed vertices, so their number must be even. Thus the unique minimum-color completion of a K15 counterexample would have a vertex symmetry group of order a power of two, including the possibility of order one. The original K15 coloring may have fewer symmetries than its completion. [General fixed-vertex lemmas](../../one-extra/FixedVertexBound.lean)
 
 | Moving triples | Fixed vertices on K16 | Representatives | Compatible labeled choices examined | Choices missed by initial layouts | Direct partition searches |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -56,3 +56,11 @@ Replay the independent Lean enumerations with `bash verification/replay.sh order
 ## When the deleted vertex moves
 
 Deleting a point moved by the symmetry can give a K15 coloring without this symmetry. The extended checker names the prescribed point as position zero of the first ring. With five rings it keeps every possible starter at that point, giving 44 symmetry classes among 83,538 starters. With four rings the relabelings must preserve the prescribed ring, giving eleven fixed-color classes. Both searches use layouts with the prescribed point as singleton, test all three rotations of cuts against each starter and exhaust the remaining partitions when needed. Run `/tmp/wild-order-three five 0 moved` or `/tmp/wild-order-three four 0 moved` for the first case of each type.
+
+
+| Moving triples in the completion | Classes with specified moving vertex | Compatible labeled choices | Choices missed by initial layouts | Direct partition searches |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 44 | 217,110,047,744 | 423,423 | 6,205 |
+| 4 | 11 | 1,018,614,887,424 | 1,975,014 | 8,410 |
+
+All 55 classes had a successful partition for every compatible choice. The source revision for these counts is `705907c`. [Verification and logs](https://github.com/NOELOO6/wild-number/actions/runs/47047342807) · [Checker at the verified revision](https://github.com/NOELOO6/wild-number/blob/705907c75708a5011226238e73978190cfadd1d3/cases/k15/order-three/order-three.cpp)
