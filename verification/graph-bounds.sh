@@ -87,7 +87,7 @@ export LEAN_PATH="$build:$("$lake" env printenv LEAN_PATH)"
 if [[ ${1:-bounds} == rooted-k51 ]]; then
     files=(cases/k16/Delete cases/k19/EdgeWalk verification/exact/{ExactModel,UniversalLower}
         cases/two-triple-cuts/{NearLongComponents,RepairDistribution,DestinationRepairs,SocketTransfers}
-        cases/two-triple-cuts/{FourShore,DistinctTransfers,SixSocketFrame,SubsystemRedraw,Endpoint750,LevelTransfers,TwoFailureRepairs})
+        cases/two-triple-cuts/{FourShore,DistinctTransfers,SixSocketFrame,SubsystemRedraw,Endpoint750,LevelTransfers,TwoFailureRepairs,PlantedRootRepairs})
     for file in "${files[@]}"; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
     done
@@ -355,7 +355,7 @@ case ${1:-bounds} in
     if [[ ${1:-bounds} == sieve || ${1:-bounds} == rooted-layouts ]]; then
       for file in cases/one-extra/FixedVertexBound cases/k15/order-four/{TwoGroupObstruction,TwoFixedRigidity,OrbitBaseBound} cases/k16/rainbow-six/{SixBlocks,EndgameCuts} cases/k15/endgame/FiveTriples15 \
           cases/k15/rooted-search/{PartialMatchCuts,PartialLayouts15,UnionRedraw,ThreePartialColorings,PartialRealizations} \
-          cases/k15/Teams cases/k15/six-fixed/SixFixedTrap cases/k15/two-fixed/{TwoAxisRings,StarRealizations,StarLayouts,ProjectionLift,FiveAligned}; do
+          cases/k15/Teams cases/k15/six-fixed/SixFixedTrap cases/k15/two-fixed/{TwoAxisRings,StarRealizations,StarLayouts,ProjectionLift,FiveAligned,FixedAxisReversal}; do
         "$lean" --root="$root" -j1 -s 65536 -o "$build/${file##*/}.olean" "$root/$file.lean"
       done
     fi
