@@ -5,6 +5,11 @@ from itertools import combinations_with_replacement, product
 from math import comb, prod
 
 
+ROOT_MARGINS = {19:94762, 21:1673, 23:160512, 25:80538, 27:4775, 29:147861,
+               31:86982, 33:25898, 35:149252, 37:102031, 39:54480, 41:156430,
+               43:118344, 45:80259, 47:164786, 49:133204, 51:100958}
+
+
 @cache
 def pairings(sockets):
     return 0 if sockets % 2 else prod(range(1, sockets, 2))
@@ -162,11 +167,8 @@ if __name__ == "__main__":
             tested += 1
     print(f"Direct enumeration agrees on {tested} degree profiles through ten sockets.")
     # Published one-failure sieve, in parts per million except for K15.
-    margins = {19:94762, 21:1673, 23:160512, 25:80538, 27:4775, 29:147861,
-               31:86982, 33:25898, 35:149252, 37:102031, 39:54480, 41:156430,
-               43:118344, 45:80259, 47:164786, 49:133204, 51:100958}
     cases = [(15, 2, 20300, 1401400)] + [
-        (n, 2, margin, 1000000) for n, margin in margins.items()
+        (n, 2, margin, 1000000) for n, margin in ROOT_MARGINS.items()
     ] + [(51, 3, 1, 1000)]
     for n, minimum, num, den in cases:
         dist = distribution(n, minimum)

@@ -1,0 +1,15 @@
+name: Check prescribed colors on near-winning layouts
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recompute every global two-region margin and compare the conditional budgets
+        working-directory: cases/two-triple-cuts
+        run: |
+          python3 one-failure/verify.py | tee "$RUNNER_TEMP/margins"
+          python3 choose_failure.py --margins "$RUNNER_TEMP/margins"
