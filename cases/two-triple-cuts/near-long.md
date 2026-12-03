@@ -36,4 +36,4 @@ python3 cases/two-triple-cuts/forest/verify.py 45
 python3 cases/two-triple-cuts/forest/verify.py 51
 ```
 
-At K51 the sole failed color, if present, has at least 248 ordinary vertex exchanges that restore its connectivity. Exact counts in the other colors give a sufficient condition for one of these exchanges to repair the full coloring. [Swap criterion and proof](swap-repair.md)
+At K51 the sole failed color, if present, has at least 248 ordinary vertex exchanges that restore its connectivity. Exact counts in the other colors give a sufficient condition for one of these exchanges to repair the full coloring. [Swap criterion and proof](swap-repair.md) A count by bridge number improves the guarantee on a selected layout to 338 ordinary exchanges, or 372 including the singleton at K52. [Bridge distribution and proof](repair-distribution.md)
