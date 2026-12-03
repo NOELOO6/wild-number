@@ -7,7 +7,7 @@ build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export LEAN_PATH="$build${LEAN_PATH:+:$LEAN_PATH}"
 mode=${1:-all}
-case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits]" >&2; exit 2;; esac
+case "$mode" in all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow) ;; *) echo "Usage: $0 [all|k13|k15|k16|k17|k19|paired|six|eight|switches|protected|prescribed|last-colors|search-redraw|stars|six-point-trap|seven-point|pair-cuts|coupled-splits|rooted-rainbow]" >&2; exit 2;; esac
 "$lean_bin" --version
 build_catalogue() {
     cp "$root/cases/k15/endgame/BlockCatalogue.lean" "$build/"
@@ -16,6 +16,34 @@ build_catalogue() {
     gzip -dc "$root/cases/k15/endgame/cert43.blocks.gz" > "$build/cert.blocks"
     "$lean_bin" --root="$build" -s 65536 -o "$build/BlockCatalogue.olean" "$build/BlockCatalogue.lean"
 }
+if [[ $mode == rooted-rainbow ]]; then
+    roots=${2:-5}
+    case "$roots" in
+      4) stars=9612; orbits=213 ;;
+      5) stars=4980; orbits=44 ;;
+      6) stars=4140; orbits=10 ;;
+      *) echo 'Select 4, 5, or 6 candidate singletons.' >&2; exit 2 ;;
+    esac
+    build_catalogue
+    for file in Teams Endgame; do
+        "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k15/$file.lean"
+    done
+    for file in Score39 Score40 Parity40 Score42; do
+        "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k15/endgame/$file.lean"
+    done
+    for file in RainbowSix TwoStars WinningProfiles ProfileStars; do
+        "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k16/rainbow-six/$file.lean"
+    done
+    "$lean_bin" -j1 -s 65536 -o "$build/SelectedStars.olean" "$root/cases/k15/rooted-search/SelectedStars.lean"
+    cat > "$build/Verify.lean" <<EOF
+import SelectedStars
+set_option maxRecDepth 100000
+theorem selected_singletons : WildSelectedStars.noCover $roots $stars $orbits = true := by native_decide
+#print axioms selected_singletons
+EOF
+    "$lean_bin" --root="$build" -j1 -s 65536 "$build/Verify.lean"
+    exit 0
+fi
 if [[ $mode == coupled-splits ]]; then
     build_catalogue
     for file in Teams Endgame; do

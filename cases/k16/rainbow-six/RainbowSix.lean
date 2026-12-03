@@ -59,12 +59,13 @@ def draw (a b c : Nat) := ((pairs 8).zipIdx).map fun ((i,j),k) =>
 def firstBase := edges.map fun (i,j) => colorId i j
 def firstFrame (a : Nat) := edges.zipIdx.map fun ((i,j),k) => if j == 6 then starGet a i else firstBase[k]!
 def allow (i : Nat) := ((pp.zipIdx).filter fun ((a,b),_) => a != i && b != i).map Prod.snd
-def generate (i x used : Nat) : Nat → Array Nat
-  | 0 => if good (firstFrame x) then #[] else #[x]
+def generateWith (test : Nat → Bool) (i x used : Nat) : Nat → Array Nat
+  | 0 => if test x then #[] else #[x]
   | k+1 => (allow i).flatMap fun c =>
-    if used &&& bit c != 0 then #[] else generate (i+1) (x ||| (c <<< (4*i))) (used ||| bit c) k
+    if used &&& bit c != 0 then #[] else generateWith test (i+1) (x ||| (c <<< (4*i))) (used ||| bit c) k
+def generate := generateWith (fun x => good (firstFrame x))
 def stars := generate 0 0 0 6
-def outside (a b : Nat) := Id.run do
+def outsideWith (test : Nat → Array Nat → Bool) (a b : Nat) := Id.run do
   let mut used := 0
   for i in [:6] do
     let p := starGet a i
@@ -74,8 +75,10 @@ def outside (a b : Nat) := Id.run do
   for c in [:15] do
     if bit c &&& used == 0 then
       let F := draw a b c
-      if !(ran 6).any (fun d => good (decks[d]!.map (F[·]!))) then return true
+      if !(ran 6).any (fun d => test d (decks[d]!.map (F[·]!))) then return true
   return false
+
+def outside := outsideWith (fun _ => good)
 
 end RainbowSix
 namespace RainbowSix
@@ -90,23 +93,25 @@ def permute (x : Nat) (t : Nat × Array Nat) := Id.run do
   for i in [:6] do
     y := y ||| (t.2[starGet x i]! <<< (4*starGet t.1 i))
   return y
-def orbits (ss : Array Nat) := Id.run do
+abbrev Transform := Nat × Array Nat
+def orbitsWith (maps : Array Transform) (ss : Array Nat) := Id.run do
   let mut covered : Std.HashSet Nat := {}
   let mut reps := #[]
   for x in ss do
     if !covered.contains x then
       reps := reps.push x
-      for t in transforms do covered := covered.insert (permute x t)
+      for t in maps do covered := covered.insert (permute x t)
   return reps
 
-def graph (ss : Array Nat) (reps : Array Nat) : Option (Array Nat) := Id.run do
+def orbits := orbitsWith transforms
+def graphWith (compatible : Nat → Nat → Bool) (maps : Array Transform) (ss : Array Nat) (reps : Array Nat) : Option (Array Nat) := Id.run do
   let mut index : Std.HashMap Nat Nat := {}
   for i in [:ss.size] do index := index.insert ss[i]! i
   let mut result := Array.replicate ss.size 0
   let mut seen := Array.replicate ss.size false
   for a in reps do
-    let ns := ss.filter (outside a)
-    for t in transforms do
+    let ns := ss.filter (compatible a)
+    for t in maps do
       let some i := index.get? (permute a t) | return none
       if !seen[i]! then
         seen := seen.set! i true
@@ -116,6 +121,8 @@ def graph (ss : Array Nat) (reps : Array Nat) : Option (Array Nat) := Id.run do
           row := row ||| bit j
         result := result.set! i row
   if seen.all id then return some result else return none
+
+def graph := graphWith outside transforms
 
 -- Enumerate candidates through any required cell. The first usable color of a
 -- vertex already named in the partial selection is skipped by clearing its bit.

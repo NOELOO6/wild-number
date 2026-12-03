@@ -2,6 +2,11 @@ name: Check prescribed singleton sets on a rainbow six
 on:
   workflow_dispatch:
     inputs:
+      checker:
+        description: Implementation to replay
+        type: choice
+        default: cpp
+        options: [cpp, lean]
       roots:
         description: Number of permitted singleton vertices among the six
         required: true
@@ -12,6 +17,7 @@ permissions:
   contents: read
 jobs:
   cover:
+    if: inputs.checker == 'cpp'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -22,3 +28,19 @@ jobs:
         run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -Werror cases/k15/rooted-search/rainbow-roots.cpp -o "$RUNNER_TEMP/rainbow-roots"
       - name: Check all star covers up to root-preserving symmetry
         run: '"$RUNNER_TEMP/rainbow-roots" "$ROOTS" cover'
+  lean:
+    if: inputs.checker == 'lean'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ROOTS: ${{ inputs.roots }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned Lean release
+        run: |
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl -fL --retry 3 -o "$archive" https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Replay the finite star and cover certificate
+        run: bash verification/replay.sh rooted-rainbow "$ROOTS"
