@@ -12,18 +12,18 @@ If $n_0=0$, the first two counts give $n_2+2n_3+3n_4+4n_5=210$. Multiply by five
 
 On any rainbow five-set each of the ten internal colors uses three edges from base vertices to outside vertices. Consequently the eleven possible extensions have exactly thirty repeated-color incidences between them. Some extension repeats at most two colors. The five new edges have distinct colors, so the resulting six-set has no color occurring three times. If there is no extension with zero or one repeat, **at least three** have exactly two.
 
-## Five six-point patterns, of which four remain
+## Five six-point patterns, of which three remain
 
 Up to relabeling points and colors, the one-repeat case has a single pattern. [The completed C++ search](one-repeat.md) rules it out as a counterexample. In the two-repeat case fix the first color on edges 01 and 23. The second repeated color can be chosen from the following four possibilities. All other edges in the six-set have different colors.
 
 | Second pair | Shape of the four repeated edges together |
 | --- | --- |
-| 02 and 13 | A four-cycle |
+| 02 and 13 | [An alternating four-cycle, settled](two-cycle.md) |
 | 02 and 14 | A path on five vertices |
 | 02 and 45 | A path on four vertices and a separate edge |
 | 04 and 25 | Two paths on three vertices |
 
-There are 45 possibilities for an individual repeated color on six labeled points. The Lean check enumerates every pair of those choices without a shared edge. Relabeling the displayed representatives and exchanging the two colors covers all 765 possibilities. Proving the ten-edge bound for every completion of these five base patterns would settle K16. The singleton used in a solution could depend on the coloring, so the same reduction alone would still leave K15 open.
+There are 45 possibilities for an individual repeated color on six labeled points. The Lean check enumerates every pair of those choices without a shared edge. Relabeling the displayed representatives and exchanging the two colors covers all 765 possibilities. The fourteen-color case and the four-cycle case are settled. Proving the ten-edge bound for every completion of the other three rows would settle K16. The singleton used in a solution could depend on the coloring, so the same reduction alone would still leave K15 open.
 
 Call an outside vertex good here if its six edges to the base avoid both repeated colors. The base misses two colors. Each missing color has at least two good outside partners, since at most four outside vertices can be partners of base vertices in the repeated colors. For the four patterns in the table, respectively, there are **0, 440, 52 and 86** possible labeled stars at a good vertex that uses *both* missing colors while avoiding a known six- or seven-point win. These are counts of individual stars. They do not assert that any such star extends to a counterexample. [Independent Lean enumeration](TwoStars.lean)
 

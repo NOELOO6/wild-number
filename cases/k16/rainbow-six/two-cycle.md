@@ -1,6 +1,15 @@
 # Two repeated colors forming a four-cycle
 
-Among the [four two-repeat patterns](five.md), take the one where colors 0 and 1 form an alternating cycle on vertices 0 through 3. Use the same lexicographic edge-color numbering as in the [one-repeat case](one-repeat.md), giving edges 02 and 13 color 1. Colors 6 and 9 are absent from the base. The following search uses the preceding fourteen-color result as a pruning rule. A zero at sixteen vertices in every search is required before drawing a conclusion.
+**Ten wild edges suffice whenever six vertices use thirteen colors and the two repeated colors form an alternating four-cycle.** The exhaustive C++ replay covered all 20 configurations of the four distinguished outside vertices. It generated 2,847,677 labeled ten-vertex seeds. After identifying equivalent seeds within each configuration, it tried 486,601 representatives. None extends to eleven vertices while avoiding the six- and seven-vertex tests below. [Four-shard verification at commit 7e34797](https://github.com/NOELOO6/wild-number/actions/runs/47020301265)
+
+| Shard | Labeled ten-vertex seeds | Representatives within configurations | Eleven-vertex extensions |
+| --- | ---: | ---: | ---: |
+| 0 | 1,007,258 | 136,526 | 0 |
+| 1 | 1,312,953 | 202,982 | 0 |
+| 2 | 174,026 | 85,332 | 0 |
+| 3 | 353,440 | 61,761 | 0 |
+
+Among the [four two-repeat patterns](five.md), take the one where colors 0 and 1 form an alternating cycle on vertices 0 through 3. Use the same lexicographic edge-color numbering as in the [one-repeat case](one-repeat.md), giving edges 02 and 13 color 1. Colors 6 and 9 are absent from the base. The following search uses the preceding fourteen-color result as a pruning rule.
 
 Call an outside star good for this enumeration if none of its six edges to the base uses color 0 or 1. At most four outside vertices can fail this condition. Each matching has only the partners of vertices 4 and 5 still to supply, for four incidences across both matchings. Each absent color has six distinct outside partners, so at least two of these partners are good for each absent color.
 
