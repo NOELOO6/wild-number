@@ -2,7 +2,7 @@
 from collections import Counter
 from fractions import Fraction
 from functools import cache
-from math import comb, factorial, prod
+from math import ceil, comb, factorial, prod
 
 from cut_transfer import partitions
 from joint_transfers import supports
@@ -58,17 +58,15 @@ def attached(h, g, p, q, root):
     return tuple(values)
 
 
-def directed(parts, cap=lambda _h,_q: Fraction(1)):
-    """Count frames with c's closed support and d's connected split shores.
+def price_function(half, cap, denominator=None):
+    """Reuse the matching signatures when comparing many rooted cycle types.
 
-    The returned keys are the two ordinary-point shore sizes, their
-    intersection size, membership of d(root) in c's shore and membership
-    of c(root) in d's shore.
+    A positive denominator rounds each shore price upwards before multiplication.
+    Leaving it unset gives the exact directed count for small-instance replay.
     """
-    half = sum(parts)
-    n = 2*half-1
-    if n % 3 or n < 9 or min(parts)<2:
-        raise ValueError("expected a rooted alternating-cycle type")
+    n=2*half-1
+    if n % 3 or n<9 or (denominator is not None and denominator<=0):
+        raise ValueError("invalid frame order or denominator")
 
     @cache
     def shore(v,w,h,g,root,cross):
@@ -82,13 +80,15 @@ def directed(parts, cap=lambda _h,_q: Fraction(1)):
         # The two cells are independently partitioned, before requiring the
         # matching to attach to the hub.
         p = min(p,cap(h,v)*cap(g,w))
-        return p*comb(v,h)*comb(w,g)*partitions(a)*partitions(b)
+        value=p*comb(v,h)*comb(w,g)*partitions(a)*partitions(b)
+        return value if denominator is None else ceil(value*denominator)
 
-    tally=Counter()
-    for (s,both,alpha,mate,last), multiplicity in supports(parts).items():
+    @cache
+    def signature(s,both,alpha,mate,last):
+        tally=Counter()
         a=2*s-alpha
         if a%3 or not 3<=a<=n-6:
-            continue
+            return ()
         # Each d edge other than its root edge sees zero, one, or two
         # endpoints in c's shore. Distinguish the edge through c(root).
         inner=both-(alpha+mate==2)
@@ -117,8 +117,23 @@ def directed(parts, cap=lambda _h,_q: Fraction(1)):
                         raise ArithmeticError("nonintegral root-edge multiplicity")
                     for other_mate,count in enumerate((weight-chosen,chosen)):
                         if count:
-                            tally[a,b,intersection,mate,other_mate] += multiplicity*count*left*right
-    return tally
+                            tally[a,b,intersection,mate,other_mate] += count*left*right
+        return tuple(tally.items())
+
+    def evaluate(parts):
+        if not parts or sum(parts)!=half or min(parts)<2:
+            raise ValueError("invalid alternating-cycle word")
+        accum=Counter()
+        for key, weight in supports(parts).items():
+            for row, count in signature(*key):
+                accum[row] += weight*count
+        return accum
+    return evaluate
+
+
+def directed(parts, cap=lambda _h,_q: Fraction(1)):
+    """Both sizes, intersection and the two root-mate membership bits."""
+    return price_function(sum(parts),cap)(parts)
 
 
 def different_colors(parts, cap):
@@ -129,3 +144,15 @@ def different_colors(parts, cap):
     # unordered color pair. Summing ordered colors and dividing by two
     # gives choose(n,2) times the per-ordered-color-pair bound.
     return price*Fraction(comb(n,2),comb(n,9)*partitions(n-9))
+
+def maximum_type_price(types, cap):
+    """Maximum charge over a prescribed list, with conservative integer rounding."""
+    half=sum(types[0]);n=2*half-1
+    denominator=10**9
+    evaluate=price_function(half,cap,denominator)
+    top=0
+    for parts in types:
+        counts=evaluate(parts)
+        price=sum(min(v,counts[b,a,i,s,r]) for (a,b,i,r,s),v in counts.items())
+        top=max(top,price)
+    return Fraction(top*comb(n,2),denominator**2*comb(n,9)*partitions(n-9))

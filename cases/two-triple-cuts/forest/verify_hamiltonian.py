@@ -17,7 +17,8 @@ from verify import HERE, coefficients, table, upper
 from verify_hubs import fit_plane
 sys.path.insert(0,str(HERE.parent))
 from same_color_pairs import attached, pairings
-from socket_pair_moment import different_colors
+from socket_pair_moment import different_colors, maximum_type_price
+from cut_transfer import rooted
 
 ENDPOINTS=(60482,62315,64148,65981,67814,69647,71480,73312,76978,
            80644,84310,87975,91641,95307,102638,109969,117300)
@@ -76,8 +77,12 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train",type=Path,help="generate rational candidate planes using SciPy")
     ap.add_argument("--write-table",type=Path,help="save certified interval and moment enclosures")
+    ap.add_argument("--no-squares",action="store_true",help="test all root types with no square, and no ordinary six-cycle")
     args=ap.parse_args()
-    receipt_path=args.write_table.resolve() if args.write_table else HERE/"hamiltonian-margins.txt"
+    types=[p for p in rooted(26) if min(p)>=3 and 3 not in p[1:]]
+    if len(types)!=221: raise ArithmeticError("incomplete alternating-cycle census")
+    family="sparse-cycle" if args.no_squares else "hamiltonian"
+    receipt_path=args.write_table.resolve() if args.write_table else HERE/f"{family}-margins.txt"
     receipt=[]
     destination=args.train.resolve() if args.train else None
     bank={} if destination else json.load(gzip.open(HERE/"hamiltonian-hub-prices.json.gz"))
@@ -111,7 +116,7 @@ def main():
             short,forward=map(int,query("long",9).split())
             _,reverse=map(int,query("long",0).split())
             p9=Fraction(short-forward-reverse,UNIT)
-            different=different_colors((26,),cap)
+            different=maximum_type_price(types,cap) if args.no_squares else different_colors((26,),cap)
             one=elementary(cap)
             margin=150*p9-one-different
             if margin<=0:
@@ -123,14 +128,14 @@ def main():
             lo=hi+1
         if lo!=117301:
             raise ArithmeticError("incomplete X coverage")
-        print(f"All Hamiltonian-factorization deletions, {len(ENDPOINTS)} intervals, minimum {worst}/10^9.")
+        print(f"All {len(types) if args.no_squares else 1} candidate cycle types, {len(ENDPOINTS)} intervals, minimum {worst}/10^9.")
         checked="".join(" ".join(map(str,row))+"\n" for row in receipt)
         if args.write_table:
             receipt_path.write_text(checked)
         elif checked!=receipt_path.read_text():
             raise ArithmeticError("the numerical bounds differ from the Lean table")
         if not args.write_table:
-            lean=(HERE.parent/"HamiltonianPairs.lean").read_text().split("def rows : List Row := [",1)[1].split("]",1)[0]
+            lean=(HERE.parent/("SparseCyclePairs.lean" if args.no_squares else "HamiltonianPairs.lean")).read_text().split("def rows : List Row := [",1)[1].split("]",1)[0]
             literal=[tuple(map(int,row.split(","))) for row in re.findall(r"\(([^()]+)\)",lean)]
             if literal!=receipt:
                 raise ArithmeticError("Lean row literals differ from checked enclosures")
