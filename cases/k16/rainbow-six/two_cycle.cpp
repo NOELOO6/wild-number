@@ -76,10 +76,21 @@ bool eligible(int del) {
   return win(n);
 }
 
-int incident[6], dualGood = 0;
+int mode = 0; // 0: two singles of each color, 1: one dual with two singles, 2:
+              // two duals
+int incident[6], dualGood = 0, shape = 0, repeated, missing, m0, m1;
+int fillBase(int a, int b, int i) {
+  const int U[4][4] = {{0, 2, 1, 3}, {0, 2, 1, 4}, {0, 2, 4, 5}, {0, 4, 2, 5}};
+  const auto &q = U[shape];
+  if (a == 2 && b == 3)
+    return 0;
+  if (a == q[2] && b == q[3])
+    return e6[q[0]][q[1]];
+  return i;
+}
 void nearGen(int i, int mask, Star &s) {
   if (i == 6) {
-    if ((mask & 3) || !(mask & (64 | 512)))
+    if ((mask & repeated) || !(mask & missing))
       return;
     if (!eligible(7)) {
       for (int k = 0; k < 6; k++) {
@@ -92,8 +103,12 @@ void nearGen(int i, int mask, Star &s) {
         if (__builtin_popcount(m) >= 14)
           return;
       }
-      if ((mask & (64 | 512)) == (64 | 512))
+      if ((mask & missing) == missing) {
         dualGood++;
+        if (!mode)
+          return;
+      } else if (mode == 2)
+        return;
       stars.insert(s);
     }
     return;
@@ -108,12 +123,25 @@ void extension() {
   int i = 0;
   for (int a = 0; a < 6; a++)
     for (int b = a + 1; b < 6; b++) {
-      int c = (a == 2 && b == 3) ? 0 : (a == 1 && b == 3) ? 1 : i;
+      int c = fillBase(a, b, i);
       col[a][b] = e6[a][b] = e6[b][a] = c;
       incident[a] |= 1 << c;
       incident[b] |= 1 << c;
       i++;
     }
+  int count[15] = {};
+  for (int a = 0; a < 6; a++)
+    for (int b = a + 1; b < 6; b++)
+      count[e6[a][b]]++;
+  for (int c = 0; c < 15; c++) {
+    if (!count[c])
+      missing |= 1 << c;
+    if (count[c] == 2)
+      repeated |= 1 << c;
+  }
+  assert(__builtin_popcount(missing) == 2 && __builtin_popcount(repeated) == 2);
+  m0 = __builtin_ctz(missing);
+  m1 = __builtin_ctz(missing & (missing - 1));
   Star s;
   nearGen(0, 0, s);
   fprintf(stderr, "%zu stars\n", stars.size());
@@ -133,11 +161,11 @@ void extension() {
       }
     if (!ok)
       continue;
-    em[9] = 9;
-    em[6] = 6;
+    em[m0] = m0;
+    em[m1] = m1;
     group.push_back({p, em});
-    em[9] = 6;
-    em[6] = 9;
+    em[m0] = m1;
+    em[m1] = m0;
     group.push_back({p, em});
   } while (next_permutation(p.begin(), p.end()));
   set<Star> seen;
@@ -226,8 +254,12 @@ void extension() {
   for (int i = 0; i < n; i++)
     for (int j = 0; j < i; j++)
       assert(allowed[i * n + j] == allowed[j * n + i]);
-  assert(n == 6496 && dualGood == 0 && types.size() == 206 &&
-         group.size() == 32);
+  const int singles[4] = {6496, 18890, 12828, 14872},
+            duals[4] = {0, 440, 52, 86};
+  assert(n == (mode == 2 ? 0 : singles[shape]) + (mode ? duals[shape] : 0) &&
+         dualGood == duals[shape]);
+  if (!shape && !mode)
+    assert(types.size() == 206 && group.size() == 32);
   printf("Compatible pairs: %d\n", edgecount / 2);
 }
 using Mat = array<array<int, 16>, 16>;
@@ -326,7 +358,7 @@ void prepare() {
   int i = 0;
   for (int a = 0; a < 6; a++)
     for (int b = a + 1; b < 6; b++) {
-      int c = (a == 2 && b == 3) ? 0 : (a == 1 && b == 3) ? 1 : i;
+      int c = fillBase(a, b, i);
       Color[a][b] = c;
       i++;
     }
@@ -366,7 +398,7 @@ struct Test {
 vector<Test> sixChecks[16][16], sevenChecks[16][16];
 int sequence[16][16];
 void initExtensions() {
-  for (int n = 10; n < 16; n++) {
+  for (int n = 8; n < 16; n++) {
     int forced = 0;
     vector<int> p = {forced};
     for (int i = 6; i < n; i++)
@@ -435,10 +467,10 @@ void addVertex(int n, int depth, int used) {
   int avail = 32767 & ~(present[a] | used);
   if (!depth) {
     // At vertex 0 every absent matching color forces an outside partner.
-    if (avail & (1 << 9))
-      avail = 1 << 9;
-    else if (avail & (1 << 6))
-      avail = 1 << 6;
+    if (avail & (1 << m0))
+      avail = 1 << m0;
+    else if (avail & (1 << m1))
+      avail = 1 << m1;
     else
       avail &= -avail;
   }
@@ -460,28 +492,43 @@ void checkSeed() {
     array<int, 10> p;
     for (int i = 0; i < 6; i++)
       p[i] = T.p[i];
-    bool stabilizes = true;
-    for (int i = 0; i < 4; i++) {
-      int j = 0;
-      while (j < 4 && slot[j] != (T.p[slot[i] % 6] +
-                                  (T.em[slot[i] < 6 ? 9 : 6] == 6 ? 6 : 0)))
-        j++;
-      if (j == 4) {
-        stabilizes = false;
-        break;
+    if (mode) {
+      vector<pair<array<int, 6>, int>> order;
+      for (int i = 0; i < cap; i++) {
+        array<int, 6> r;
+        for (int j = 0; j < 6; j++)
+          r[T.p[j]] = T.em[Color[j][6 + i]];
+        order.emplace_back(r, i);
       }
-      p[6 + i] = 6 + j;
+      sort(order.begin(), order.end());
+      for (int y = 0; y < cap; y++)
+        p[6 + order[y].second] = 6 + y;
+    } else {
+      bool stabilizes = true;
+      for (int i = 0; i < 4; i++) {
+        int j = 0;
+        while (j < 4 &&
+               slot[j] != (T.p[slot[i] % 6] +
+                           (T.em[slot[i] < 6 ? m0 : m1] == m1 ? 6 : 0)))
+          j++;
+        if (j == 4) {
+          stabilizes = false;
+          break;
+        }
+        p[6 + i] = 6 + j;
+      }
+      if (!stabilizes)
+        continue;
     }
-    if (!stabilizes)
-      continue;
     Seed s;
+    s.fill(15);
     Mat m;
-    for (int i = 0; i < 10; i++)
-      for (int j = i + 1; j < 10; j++)
+    for (int i = 0; i < cap + 6; i++)
+      for (int j = i + 1; j < cap + 6; j++)
         m[p[i]][p[j]] = m[p[j]][p[i]] = T.em[Color[i][j]];
     int z = 0;
-    for (int i = 0; i < 10; i++)
-      for (int j = i + 1; j < 10; j++)
+    for (int i = 0; i < cap + 6; i++)
+      for (int j = i + 1; j < cap + 6; j++)
         s[z++] = m[i][j];
     key = min(key, s);
   }
@@ -489,21 +536,31 @@ void checkSeed() {
     return;
   memset(present, 0, sizeof present);
   int z = 0;
-  for (int i = 0; i < 10; i++)
-    for (int j = i + 1; j < 10; j++) {
+  for (int i = 0; i < cap + 6; i++)
+    for (int j = i + 1; j < cap + 6; j++) {
       int c = C[i][j] = C[j][i] = key[z++];
       assert(!(present[i] & (1 << c)) && !(present[j] & (1 << c)));
       present[i] |= 1 << c;
       present[j] |= 1 << c;
     }
-  addVertex(10, 0, 0);
+  addVertex(cap + 6, 0, 0);
 }
 int main(int argc, char **argv) {
-  if (argc != 3)
+  if (argc < 3 || argc > 5)
     return 2;
   int shard = atoi(argv[1]), shards = atoi(argv[2]);
   if (shards > 20 || shards <= 0 || shard < 0 || shard >= shards)
     return 2;
+  if (argc >= 4) {
+    if (strlen(argv[3]) != 1 || argv[3][0] < '0' || argv[3][0] > '3')
+      return 2;
+    shape = atoi(argv[3]);
+  }
+  if (argc == 5) {
+    if (strlen(argv[4]) != 1 || argv[4][0] < '0' || argv[4][0] > '2')
+      return 2;
+    mode = atoi(argv[4]);
+  }
   int id = 0;
   for (int i = 0; i < 7; i++)
     for (int j = i + 1; j < 7; j++) {
@@ -558,6 +615,47 @@ int main(int argc, char **argv) {
 
   set<array<int, 4>> reached;
   initExtensions();
+  if (mode) {
+    cap = mode == 1 ? 3 : 2;
+    vector<int> dual, single0, single1;
+    for (int i = 0; i < N; i++) {
+      int mask = 0;
+      for (int c : vv[i].v)
+        mask |= 1 << c;
+      if ((mask & missing) == missing)
+        dual.push_back(i);
+      else if (mask & (1 << m0))
+        single0.push_back(i);
+      else
+        single1.push_back(i);
+    }
+    // It suffices to anchor the first dual star up to a base automorphism.
+    // In mixed mode its two companions are distinguished by m0 and m1. If
+    // a symmetry swaps these colors the companions are relabeled accordingly.
+    for (int i : dual)
+      if (types.count(vv[i]))
+        avail[0][0].push_back(i);
+    auto all = avail[0][0];
+    avail[0][0].clear();
+    int index = 0;
+    for (int i : all)
+      if ((index++ % shards) == shard)
+        avail[0][0].push_back(i);
+    if (mode == 1) {
+      avail[0][1] = single0;
+      avail[0][2] = single1;
+    } else
+      avail[0][1] = dual;
+    int used[6] = {};
+    search(0, used);
+    printf("Dual mode %d, %zu base-orbit anchors; %lld labeled seeds on this "
+           "shard, %zu inequivalent; surviving extensions:",
+           mode, all.size(), histE[cap - 1], seeds.size());
+    for (int j = cap + 7; j <= 16; j++)
+      printf(" %lld", sizes[j]);
+    puts("");
+    return sizes[16] ? 1 : 0;
+  }
   int sequenceId = 0;
   long long allSeeds = 0;
   for (int a = 0; a < 6; a++)
@@ -570,7 +668,7 @@ int main(int argc, char **argv) {
           for (auto &T : group) {
             auto p = slots;
             for (int &x : p)
-              x = T.p[x % 6] + (T.em[x < 6 ? 9 : 6] == 6 ? 6 : 0);
+              x = T.p[x % 6] + (T.em[x < 6 ? m0 : m1] == m1 ? 6 : 0);
             sort(p.begin(), p.end());
             reached.insert(p);
           }
@@ -585,7 +683,7 @@ int main(int argc, char **argv) {
             auto count = [&](int k) {
               int v = 0;
               for (auto &r : vv)
-                if (r.v[k % 6] == (k < 6 ? 9 : 6))
+                if (r.v[k % 6] == (k < 6 ? m0 : m1))
                   v++;
               return v;
             };
@@ -595,7 +693,7 @@ int main(int argc, char **argv) {
             slot[i] = slots[i];
             avail[0][i].clear();
             for (int j = 0; j < N; j++)
-              if (vv[j].v[slot[i] % 6] == (slot[i] < 6 ? 9 : 6))
+              if (vv[j].v[slot[i] % 6] == (slot[i] < 6 ? m0 : m1))
                 avail[0][i].push_back(j);
           }
           int used[6] = {};
@@ -607,7 +705,9 @@ int main(int argc, char **argv) {
           fflush(stdout);
           allSeeds += histE[3];
         }
-  assert(reached.size() == 225 && sequenceId == 20);
+  assert(reached.size() == 225);
+  if (!shape)
+    assert(sequenceId == 20);
   printf("Covered %d template orbits (%lld labeled seeds on this shard); "
          "surviving orders 11..16:",
          sequenceId, allSeeds);

@@ -1,0 +1,32 @@
+name: Check the remaining two-repeat K16 bases
+on:
+  workflow_dispatch:
+    inputs:
+      shape:
+        description: '1 for the five-vertex path, 2 for the four-vertex path and edge, 3 for the two three-vertex paths'
+        required: true
+        type: choice
+        options: ['2', '3', '1']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      SHARD: ${{ matrix.shard }}
+      SHAPE: ${{ inputs.shape }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -pedantic cases/k16/rainbow-six/two_cycle.cpp -o "$RUNNER_TEMP/two-repeat"
+      - name: Two partners using both missing colors
+        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 2
+      - name: One such partner and two single-color partners
+        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 1
+      - name: Two separate partners for each missing color
+        run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 0
