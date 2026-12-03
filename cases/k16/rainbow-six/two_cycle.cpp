@@ -265,9 +265,29 @@ int fillBase(int a, int b, int i) {
     return e6[q[0]][q[1]];
   return i;
 }
+#ifdef DUAL_WITNESSES
+// Each of the two absent colors crosses the base six times. Among ten
+// exterior vertices, at least two carry both. In modes 0 and 1, the seed
+// contains all good duals, leaving respectively two or one bad dual to add.
+vector<Star> badDuals;
+vector<vector<uint64_t>> badNeighbors;
+vector<uint16_t> badEdgeOptions;
+map<Star, int> goodId;
+int neededBad() { return mode == 2 ? 0 : 2 - mode; }
+int seedOrder() { return mode == 0 ? 10 : 9; }
+bool badStep(int n) {
+  return n >= seedOrder() && n < seedOrder() + neededBad();
+}
+#endif
 void nearGen(int i, int mask, Star &s) {
   if (i == 6) {
+#ifdef DUAL_WITNESSES
+    bool extra =
+        neededBad() && (mask & repeated) && (mask & missing) == missing;
+    if (!extra && ((mask & repeated) || !(mask & missing)))
+#else
     if ((mask & repeated) || !(mask & missing))
+#endif
       return;
     if (!eligible(7)) {
       for (int k = 0; k < 6; k++) {
@@ -288,6 +308,12 @@ void nearGen(int i, int mask, Star &s) {
             return;
         }
       }
+#ifdef DUAL_WITNESSES
+      if (extra) {
+        badDuals.push_back(s);
+        return;
+      }
+#endif
       if ((mask & missing) == missing) {
         dualGood++;
         if (!mode)
@@ -422,6 +448,34 @@ int compatibleJoins(const PairBase &base, const Star &b, const StarMasks &mask,
   }
   return options;
 }
+#ifdef CROSSCHECK
+int directJoins(unsigned used) {
+  int scalar = 0;
+  for (int c = 0; c < 15; c++)
+    if (!(used & (1 << c))) {
+      col[6][7] = c;
+      int d = 0;
+      while (d < 6 && !eligible(d))
+        d++;
+      if (d == 6) {
+        bool has = false;
+        for (int x = 0; x < 6 && !has; x++)
+          for (int y = x + 1; y < 6 && !has; y++) {
+            int z = 0;
+            for (int i = 0; i < 8; i++)
+              if (i != x && i != y)
+                for (int j = i + 1; j < 8; j++)
+                  if (j != x && j != y)
+                    z |= 1 << col[i][j];
+            has = __builtin_popcount(z) >= 14;
+          }
+        if (!has)
+          scalar |= 1 << c;
+      }
+    }
+  return scalar;
+}
+#endif
 void extension() {
   int i = 0;
   for (int a = 0; a < 6; a++)
@@ -495,6 +549,23 @@ void extension() {
       b.v[T.p[l]] = T.em[a.v[l]];
     return b;
   };
+#ifdef DUAL_WITNESSES
+  goodId = order;
+  const int badCount = badDuals.size();
+  const size_t words = (badCount + 63) / 64;
+  badNeighbors.assign(n, vector<uint64_t>(words));
+  badEdgeOptions.resize(size_t(n) * badCount);
+  map<Star, int> badId;
+  vector<StarMasks> badMasks;
+  for (int i = 0; i < badCount; ++i) {
+    badId.emplace(badDuals[i], i);
+    badMasks.push_back(starMasks(badDuals[i]));
+  }
+  vector<vector<int>> badMove(group.size());
+  for (size_t t = 0; t < group.size(); ++t)
+    for (const Star &b : badDuals)
+      badMove[t].push_back(badId.at(permute(b, group[t])));
+#endif
   allowed.assign(n * n, 0);
   int edgecount = 0;
   vector<StarMasks> masks;
@@ -524,30 +595,7 @@ void extension() {
       int options = compatibleJoins(base, B, masks[bIndex], 32767U & ~v);
 #ifdef CROSSCHECK
       if (checkedPairs++ < 4096 || checkedPairs % 65521 == 0) {
-        int scalar = 0;
-        for (int c = 0; c < 15; c++)
-          if (!(v & (1 << c))) {
-            col[6][7] = c;
-            int d = 0;
-            while (d < 6 && !eligible(d))
-              d++;
-            if (d == 6) {
-              bool has = false;
-              for (int x = 0; x < 6 && !has; x++)
-                for (int y = x + 1; y < 6 && !has; y++) {
-                  int z = 0;
-                  for (int i = 0; i < 8; i++)
-                    if (i != x && i != y)
-                      for (int j = i + 1; j < 8; j++)
-                        if (j != x && j != y)
-                          z |= 1 << col[i][j];
-                  has = __builtin_popcount(z) >= 14;
-                }
-              if (!has)
-                scalar |= 1 << c;
-            }
-          }
-        assert(scalar == options);
+        assert(directJoins(v) == options);
       }
 #endif
       if (options && admissibleShapes != 15)
@@ -555,11 +603,46 @@ void extension() {
       if (options)
         nb.emplace_back(bIndex, options);
     }
+#ifdef DUAL_WITNESSES
+    vector<pair<int, int>> badPartners;
+    for (int j = 0; j < badCount; ++j) {
+      const Star &b = badDuals[j];
+      bool proper = true;
+      for (int i = 0; i < 6; ++i) {
+        col[i][7] = b.v[i];
+        if (A.v[i] == b.v[i])
+          proper = false;
+      }
+      if (!proper)
+        continue;
+      int opts = compatibleJoins(base, b, badMasks[j],
+                                 32767U & ~(av | badMasks[j].full));
+#ifdef CROSSCHECK
+      if (j < 4 || j % 4093 == 0)
+        assert(directJoins(av | badMasks[j].full) == opts);
+#endif
+      if (admissibleShapes != 15 && opts)
+        opts = restrictedJoins(opts);
+      if (opts)
+        badPartners.emplace_back(j, opts);
+    }
+#endif
     set<int> seen;
     for (auto &T : group) {
       int u = order.at(permute(A, T));
       if (!seen.insert(u).second)
         continue;
+#ifdef DUAL_WITNESSES
+      const auto &move = badMove[&T - group.data()];
+      for (auto [j, opts] : badPartners) {
+        unsigned k = move[j];
+        unsigned mapped = 0;
+        for (int x = opts; x; x &= x - 1)
+          mapped |= 1U << T.em[__builtin_ctz(x)];
+        badEdgeOptions[size_t(u) * badCount + k] = mapped;
+        badNeighbors[u][k / 64] |= uint64_t(1) << (k % 64);
+      }
+#endif
       for (auto [v, opts] : nb) {
         int w = order.at(permute(vv[v], T));
         int m = 0;
@@ -646,7 +729,62 @@ long long histE[6] = {}, histB[6] = {};
 vector<int> avail[7][6];
 void checkSeed();
 void search(int d, int used[]);
+#ifdef DUAL_WITNESSES
+vector<uint64_t> commonBad[4];
+vector<int> leafBad;
+bool selectBad(int d, int star) {
+  if (!neededBad())
+    return true;
+  const auto &incoming = badNeighbors[star];
+  auto &out = commonBad[d];
+  if (!d) {
+    out = incoming;
+    return true;
+  }
+  out.resize(incoming.size());
+  uint64_t evidence = 0;
+  for (size_t i = 0; i < out.size(); ++i) {
+    out[i] = commonBad[d - 1][i] & incoming[i];
+    evidence |= out[i];
+  }
+  if (!evidence)
+    return false;
+  if (d + 1 == cap) {
+    leafBad.clear();
+    for (size_t i = 0; i < out.size(); ++i)
+      for (auto v = out[i]; v; v &= v - 1)
+        leafBad.push_back(64 * i + __builtin_ctzll(v));
+    return leafBad.size() >= unsigned(neededBad());
+  }
+  return true;
+}
+bool possibleBad(int used[]) {
+  if (!neededBad())
+    return true;
+  int accepted = 0;
+  for (int id : leafBad) {
+    unsigned colors = 0;
+    bool all = true;
+    for (int k = 0; k < cap; ++k) {
+      unsigned opts =
+          badEdgeOptions[size_t(path[k]) * badDuals.size() + id] & ~used[k];
+      if (!opts) {
+        all = false;
+        break;
+      }
+      colors |= opts;
+    }
+    if (all && __builtin_popcount(colors) >= cap && ++accepted == neededBad())
+      return true;
+  }
+  return false;
+}
+#endif
 void paint(int d, int u, int used[]) {
+#ifdef DUAL_WITNESSES
+  if (d + 1 == cap && !possibleBad(used))
+    return;
+#endif
   int z = d + 6;
   if (u >= d) {
     histE[d]++;
@@ -692,6 +830,10 @@ void search(int d, int used[]) {
     }
     if (empty)
       continue;
+#ifdef DUAL_WITNESSES
+    if (!selectBad(d, v))
+      continue;
+#endif
     histB[d]++;
     paint(d, 0, used);
   }
@@ -748,6 +890,11 @@ void initExtensions() {
     for (int i = 0; i < 6; i++)
       if (i != forced)
         p.push_back(i);
+#ifdef DUAL_WITNESSES
+    if (badStep(n))
+      for (int j = 0; j < n; ++j)
+        p[j] = j;
+#endif
     for (int j = 0; j < n; j++)
       sequence[n][j] = p[j];
     for (int m = 0; m < (1 << n); m++) {
@@ -941,9 +1088,100 @@ bool newWin(int n, int depth) {
 #endif
   return found;
 }
+#ifdef DUAL_WITNESSES
+vector<int> candidates;
+int previousBad = -1;
+array<int, 4> seedStars{};
+int toSeed(int partner, int id) {
+  return badEdgeOptions[size_t(seedStars[partner]) * badDuals.size() + id] &
+         ~present[6 + partner];
+}
+bool findBadCandidates() {
+  if (!neededBad())
+    return true;
+
+  for (int i = 0; i < cap; ++i) {
+    Star a;
+    for (int j = 0; j < 6; ++j)
+      a.v[j] = C[j][6 + i];
+    seedStars[i] = goodId.at(a);
+  }
+  candidates.clear();
+  for (size_t j = 0; j < badNeighbors[seedStars[0]].size(); ++j) {
+    uint64_t common = badNeighbors[seedStars[0]][j];
+    for (int k = 1; k < cap; ++k)
+      common &= badNeighbors[seedStars[k]][j];
+    while (common) {
+      int id = 64 * j + __builtin_ctzll(common);
+      unsigned possible = 0;
+      bool all = true;
+      for (int i = 0; i < cap; ++i) {
+        int options = toSeed(i, id);
+        if (!options) {
+          all = false;
+          break;
+        }
+        possible |= options;
+      }
+      if (all && __builtin_popcount(possible) >= cap)
+        candidates.push_back(id);
+      common &= common - 1;
+    }
+  }
+  if (neededBad() == 1)
+    return !candidates.empty();
+  for (size_t i = 1; i < candidates.size(); ++i)
+    for (size_t j = 0; j < i; ++j) {
+      bool disjoint = true;
+      for (int b = 0; b < 6; ++b)
+        if (badDuals[candidates[i]].v[b] == badDuals[candidates[j]].v[b])
+          disjoint = false;
+      if (disjoint)
+        return true;
+    }
+  return false;
+}
+
+void addVertex(int n, int depth, int used);
+void addBadDual(int n) {
+  // The required distinct witnesses can be named in increasing star order.
+  const int previous = previousBad;
+  for (int id : candidates) {
+    if (id <= previous)
+      continue;
+    const Star &s = badDuals[id];
+    unsigned used = 0;
+    bool proper = true;
+    for (int i = 0; i < 6; ++i) {
+      used |= 1U << s.v[i];
+      if (present[i] & (1 << s.v[i]))
+        proper = false;
+    }
+    if (!proper)
+      continue;
+    for (int i = 0; i < 6; ++i) {
+      C[i][n] = C[n][i] = s.v[i];
+      present[i] ^= 1 << s.v[i];
+    }
+    present[n] = used;
+    previousBad = id;
+    addVertex(n, 6, used);
+    present[n] = 0;
+    for (int i = 0; i < 6; ++i)
+      present[i] ^= 1 << s.v[i];
+  }
+  previousBad = previous;
+}
+#endif
 void addVertex(int n, int depth, int used) {
   if (!depth && !prepareVertex(n))
     return;
+#ifdef DUAL_WITNESSES
+  if (!depth && badStep(n)) {
+    addBadDual(n);
+    return;
+  }
+#endif
   int mandatory = requiredColors[n] & ~used;
   if ((mandatory & ~suffixColors[n][depth]) ||
       __builtin_popcount((unsigned)mandatory) > n - depth)
@@ -965,6 +1203,10 @@ void addVertex(int n, int depth, int used) {
     else
       avail &= -avail;
   }
+#ifdef DUAL_WITNESSES
+  if (badStep(n) && a >= 6 && a < cap + 6)
+    avail &= toSeed(a - 6, previousBad);
+#endif
   // Any mandatory color unavailable at all later positions must occur here.
   int lastChance = mandatory & ~suffixColors[n][depth + 1];
   if (lastChance) {
@@ -1043,6 +1285,10 @@ void checkSeed() {
       present[i] |= 1 << c;
       present[j] |= 1 << c;
     }
+#ifdef DUAL_WITNESSES
+  if (!findBadCandidates())
+    return;
+#endif
   addVertex(cap + 6, 0, 0);
 }
 int main(int argc, char **argv) {
@@ -1063,14 +1309,22 @@ int main(int argc, char **argv) {
   }
   if (argc == 6) {
     const char *restriction = argv[5];
-    if (!strcmp(restriction, "single-shape")) admissibleShapes = 1U << shape;
-    else if (!strcmp(restriction, "1,2")) admissibleShapes = 6;
-    else if (!strcmp(restriction, "1,3")) admissibleShapes = 10;
-    else if (!strcmp(restriction, "2,3")) admissibleShapes = 12;
-    else if (!strcmp(restriction, "1,2,3")) admissibleShapes = 14;
-    else return 2;
-    if (!shape || !(admissibleShapes & (1U << shape))) return 2;
-    printf("Conditional run: base %d, admitted shape mask %u (bit k allows shape k).\n",
+    if (!strcmp(restriction, "single-shape"))
+      admissibleShapes = 1U << shape;
+    else if (!strcmp(restriction, "1,2"))
+      admissibleShapes = 6;
+    else if (!strcmp(restriction, "1,3"))
+      admissibleShapes = 10;
+    else if (!strcmp(restriction, "2,3"))
+      admissibleShapes = 12;
+    else if (!strcmp(restriction, "1,2,3"))
+      admissibleShapes = 14;
+    else
+      return 2;
+    if (!shape || !(admissibleShapes & (1U << shape)))
+      return 2;
+    printf("Conditional run: base %d, admitted shape mask %u (bit k allows "
+           "shape k).\n",
            shape, admissibleShapes);
   }
   int id = 0;
@@ -1135,6 +1389,11 @@ int main(int argc, char **argv) {
     }
     assert(winsBySplit(n) == winsIndividually(n));
   }
+#endif
+#ifdef DUAL_WITNESSES
+  if (neededBad())
+    puts("Dual-partner filter active; seed totals include its necessary "
+         "conditions.");
 #endif
   extension();
   prepare();
