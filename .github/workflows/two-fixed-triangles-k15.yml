@@ -5,7 +5,7 @@ on:
       exceptions:
         description: Number of projected color pairs without a triangle
         type: choice
-        options: ['0', '1']
+        options: ['0', '1', '2']
         default: '0'
 run-name: Check two-fixed K15 projections with ${{ inputs.exceptions }} triangle-free pairs
 permissions:
