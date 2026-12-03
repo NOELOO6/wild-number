@@ -67,6 +67,9 @@ if [[ $mode == k15 || $mode == all ]]; then
     for file in Completion Repartition42 Sharp40; do
         "$lean_bin" -s 65536 "$root/cases/k15/endgame/$file.lean"
     done
+    for file in RainbowSix TwoStars WinningProfiles ProfileStars; do
+        "$lean_bin" -j1 -s 65536 -o "$build/$file.olean" "$root/cases/k16/rainbow-six/$file.lean"
+    done
     cp "$root/cases/k15/endgame/CertifiedEndgame.lean" "$build/"
     for ext in cnf lrat; do gzip -dc "$root/cases/k15/endgame/end38.$ext.gz" > "$build/end38.$ext"; done
     "$lean_bin" -s 65536 "$build/CertifiedEndgame.lean"

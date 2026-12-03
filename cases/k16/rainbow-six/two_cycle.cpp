@@ -88,7 +88,45 @@ bool winsBySplit(int n) {
   return false;
 }
 
+// Extra profile entries come from the Lean endgame classification. The
+// doubled kinds, in Score39.doubleTypes order, form eight base-five digits.
+// A legal seven-set has at most three of each kind except kind 4, for
+// which the nine cross edges allow four. The sentinel marks a closed cut.
+#ifdef FULL_PROFILES
+constexpr unsigned winningProfiles[] = {
+#include "winning_profiles.inc"
+};
+unsigned roleKey[105][70];
+bool green[390625];
+void initProfiles() {
+  int value[15];
+  fill_n(value, 15, 390625);
+  int power = 1;
+  for (int kind : {3, 4, 6, 7, 9, 10, 12, 13}) {
+    value[kind] = power;
+    power *= 5;
+  }
+  for (int z = 0; z < 105; z++)
+    for (int s = 0; s < 70; s++)
+      roleKey[z][s] = value[columns[s][z]];
+  for (unsigned k : winningProfiles)
+    green[k] = true;
+}
+bool win(int n) {
+  if (winsBySplit(n))
+    return true;
+  unsigned sums[70] = {};
+  for (int q = 0; q < n; q++)
+    for (int s = 0; s < 70; s++)
+      sums[s] += roleKey[chosen[q]][s];
+  for (unsigned k : sums)
+    if (k < 390625 && green[k])
+      return true;
+  return false;
+}
+#else
 bool win(int n) { return winsBySplit(n); }
+#endif
 struct Star {
   array<int, 6> v;
   bool operator<(const Star &s) const { return v < s.v; }
@@ -168,6 +206,124 @@ void nearGen(int i, int mask, Star &s) {
       nearGen(i + 1, mask | (1 << c), s);
     }
 }
+// Only the edge joining the two star centers remains uncolored. Cache
+// the parts of each six- and seven-vertex test supplied by the first star.
+struct PartialPair {
+  unsigned seen = 0, repeated = 0;
+  int first[15] = {}, existing[8] = {}, count = 0;
+  int join[15], starEdge[6][15];
+};
+struct PairBase {
+  unsigned fourColors[15];
+  PartialPair five[6];
+};
+struct StarMasks {
+  unsigned full, four[15], five[6];
+};
+StarMasks starMasks(const Star &b) {
+  StarMasks mask{};
+  for (int c : b.v)
+    mask.full |= 1U << c;
+  int k = 0;
+  for (int i = 0; i < 6; i++) {
+    mask.five[i] = mask.full ^ (1U << b.v[i]);
+    for (int j = i + 1; j < 6; j++)
+      mask.four[k++] = mask.five[i] ^ (1U << b.v[j]);
+  }
+  return mask;
+}
+PairBase pairBase(const Star &a) {
+  PairBase base{};
+  int k = 0;
+  for (int i = 0; i < 6; i++) {
+    for (int j = i + 1; j < 6; j++) {
+      auto &colors = base.fourColors[k++];
+      for (int x = 0; x < 6; x++) {
+        if (x == i || x == j)
+          continue;
+        colors |= 1U << a.v[x];
+        for (int y = x + 1; y < 6; y++)
+          if (y != i && y != j)
+            colors |= 1U << e6[x][y];
+      }
+    }
+    // Local seven-set order: five retained base vertices, then A and B.
+    auto &partial = base.five[i];
+    int p[6], rank = 0;
+    for (int x = 0; x < 6; x++)
+      if (x != i)
+        p[x] = rank++;
+    auto add = [&](int c, int x, int y) {
+      int pos = ep[(1 << x) | (1 << y)];
+      if (partial.seen & (1U << c)) {
+        if (partial.repeated & (1U << c)) {
+          partial.count = -1;
+          return;
+        }
+        partial.repeated |= 1U << c;
+        partial.existing[partial.count++] =
+            idx_global[(1 << partial.first[c]) | (1 << pos)];
+      } else {
+        partial.seen |= 1U << c;
+        partial.first[c] = pos;
+      }
+    };
+    for (int x = 0; x < 6 && partial.count >= 0; x++) {
+      if (x == i)
+        continue;
+      add(a.v[x], p[x], 5);
+      for (int y = x + 1; y < 6 && partial.count >= 0; y++)
+        if (y != i)
+          add(e6[x][y], p[x], p[y]);
+    }
+    if (partial.count < 0)
+      continue;
+    for (int c = 0; c < 15; c++) {
+      int first = 1 << partial.first[c];
+      partial.join[c] = idx_global[first | (1 << ep[96])];
+      for (int x = 0; x < 6; x++)
+        if (x != i)
+          partial.starEdge[x][c] =
+              idx_global[first | (1 << ep[(1 << p[x]) | 64])];
+    }
+  }
+  return base;
+}
+int compatibleJoins(const PairBase &base, const Star &b, const StarMasks &mask,
+                    unsigned options) {
+  // Before coloring the joining edge, fourteen distinct colors already
+  // win; with thirteen, every color absent from this subset wins.
+  for (int k = 0; k < 15 && options; k++) {
+    unsigned used = base.fourColors[k] | mask.four[k];
+    int distinct = __builtin_popcount(used);
+    if (distinct >= 14)
+      return 0;
+    if (distinct == 13)
+      options &= used;
+  }
+  for (int i = 0; i < 6 && options; i++) {
+    const auto &p = base.five[i];
+    if (p.count < 0 || (p.repeated & mask.five[i]))
+      continue;
+    int count = p.count;
+    copy_n(p.existing, count, chosen);
+    for (int x = 0; x < 6; x++)
+      if (x != i && (p.seen & (1U << b.v[x])))
+        chosen[count++] = p.starEdge[x][b.v[x]];
+    // A joining color is absent from both complete stars. It therefore
+    // either adds no repeat, repeats a base edge, or creates a triple.
+    unsigned absent = options & ~p.seen;
+    if (absent && win(count))
+      options ^= absent;
+    for (unsigned q = options & p.seen & ~p.repeated; q; q &= q - 1) {
+      int c = __builtin_ctz(q);
+      chosen[count] = p.join[c];
+      if (win(count + 1))
+        options ^= 1U << c;
+    }
+  }
+  return options;
+}
 void extension() {
   int i = 0;
   for (int a = 0; a < 6; a++)
@@ -243,12 +399,20 @@ void extension() {
   };
   allowed.assign(n * n, 0);
   int edgecount = 0;
+  vector<StarMasks> masks;
+  for (const Star &b : vv)
+    masks.push_back(starMasks(b));
+#ifdef CROSSCHECK
+  unsigned long long checkedPairs = 0;
+#endif
   for (auto A : types) {
+    auto base = pairBase(A);
     vector<pair<int, int>> nb;
     int av = 0;
     for (int i = 0; i < 6; i++)
       col[i][6] = A.v[i], av |= 1 << A.v[i];
-    for (auto B : stars) {
+    for (int bIndex = 0; bIndex < n; bIndex++) {
+      const auto &B = vv[bIndex];
       int v = av;
       bool ok = true;
       for (int i = 0; i < 6; i++) {
@@ -259,31 +423,37 @@ void extension() {
       }
       if (!ok)
         continue;
-      int options = 0;
-      for (int c = 0; c < 15; c++)
-        if (!(v & (1 << c))) {
-          col[6][7] = c;
-          int d = 0;
-          while (d < 6 && !eligible(d))
-            d++;
-          if (d == 6) {
-            bool has = false;
-            for (int x = 0; x < 6 && !has; x++)
-              for (int y = x + 1; y < 6 && !has; y++) {
-                int z = 0;
-                for (int i = 0; i < 8; i++)
-                  if (i != x && i != y)
-                    for (int j = i + 1; j < 8; j++)
-                      if (j != x && j != y)
-                        z |= 1 << col[i][j];
-                has = __builtin_popcount(z) >= 14;
-              }
-            if (!has)
-              options |= 1 << c;
+      int options = compatibleJoins(base, B, masks[bIndex], 32767U & ~v);
+#ifdef CROSSCHECK
+      if (checkedPairs++ < 4096 || checkedPairs % 65521 == 0) {
+        int scalar = 0;
+        for (int c = 0; c < 15; c++)
+          if (!(v & (1 << c))) {
+            col[6][7] = c;
+            int d = 0;
+            while (d < 6 && !eligible(d))
+              d++;
+            if (d == 6) {
+              bool has = false;
+              for (int x = 0; x < 6 && !has; x++)
+                for (int y = x + 1; y < 6 && !has; y++) {
+                  int z = 0;
+                  for (int i = 0; i < 8; i++)
+                    if (i != x && i != y)
+                      for (int j = i + 1; j < 8; j++)
+                        if (j != x && j != y)
+                          z |= 1 << col[i][j];
+                  has = __builtin_popcount(z) >= 14;
+                }
+              if (!has)
+                scalar |= 1 << c;
+            }
           }
-        }
+        assert(scalar == options);
+      }
+#endif
       if (options)
-        nb.emplace_back(order[B], options);
+        nb.emplace_back(bIndex, options);
     }
     set<int> seen;
     for (auto &T : group) {
@@ -803,6 +973,9 @@ int main(int argc, char **argv) {
     idx_global[b] = t;
 
   prepareSplitCosts();
+#ifdef FULL_PROFILES
+  initProfiles();
+#endif
 #ifdef CROSSCHECK
   for (unsigned seed = 1, k = 0; k < 200000; k++) {
     int n = k % 11;

@@ -7,6 +7,15 @@ on:
         required: true
         type: choice
         options: ['2', '3', '1']
+      mode:
+        description: 'Star configuration to verify'
+        required: true
+        type: choice
+        options: ['all', '0', '1', '2']
+      shard:
+        description: 'Run all four shards or repeat one shard'
+        type: choice
+        options: ['all', '0', '1', '2', '3']
 permissions:
   contents: read
 jobs:
@@ -17,16 +26,19 @@ jobs:
       max-parallel: 4
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: ${{ fromJSON(inputs.shard == 'all' && '[0,1,2,3]' || format('[{0}]', inputs.shard)) }}
     env:
       SHARD: ${{ matrix.shard }}
       SHAPE: ${{ inputs.shape }}
     steps:
       - uses: actions/checkout@v4
-      - run: g++ -std=c++17 -O3 -march=native -Wall -Wextra -pedantic cases/k16/rainbow-six/two_cycle.cpp -o "$RUNNER_TEMP/two-repeat"
+      - run: g++ -DFULL_PROFILES -std=c++17 -O3 -march=native -Wall -Wextra -pedantic cases/k16/rainbow-six/two_cycle.cpp -o "$RUNNER_TEMP/two-repeat"
       - name: Two partners using both missing colors
+        if: inputs.mode == 'all' || inputs.mode == '2'
         run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 2
       - name: One such partner and two single-color partners
+        if: inputs.mode == 'all' || inputs.mode == '1'
         run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 1
       - name: Two separate partners for each missing color
+        if: inputs.mode == 'all' || inputs.mode == '0'
         run: /usr/bin/time -v "$RUNNER_TEMP/two-repeat" "$SHARD" 4 "$SHAPE" 0
