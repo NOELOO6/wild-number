@@ -58,5 +58,27 @@ theorem extend_rainbow_five (repeats : Fin 11 → Nat)
   simp at this
   omega
 
+-- Two disjoint pairs of edges per repeated color. A double is a 15-bit
+-- edge mask, and the two color names may be exchanged.
+def sixEdges := (Array.range 6).flatMap fun i =>
+  ((Array.range 6).filter (i < ·)).map fun j => (i,j)
+def edgeId (a b : Nat) := sixEdges.toList.idxOf (min a b,max a b)
+def double (a b c d : Nat) := bit (edgeId a b) ||| bit (edgeId c d)
+def allDoubles := sixEdges.flatMap fun (a,b) => sixEdges.filterMap fun (c,d) =>
+  if a < c && a != d && b != c && b != d then some (double a b c d) else none
+def unordered (a b : Nat) := min a b * 32768 + max a b
+def sym : Nat → Array (Array Nat)
+  | 0 => #[#[]]
+  | k+1 => (sym k).flatMap fun p =>
+    ((Array.range 6).filter fun i => !p.contains i).map (fun i => p.push i)
+def ren (p : Array Nat) (a b c d : Nat) := double p[a]! p[b]! p[c]! p[d]!
+def twoOrbits := (sym 6).foldl (fun (t : Std.HashSet Nat) p =>
+  let red := ren p 0 1 2 3
+  #[ren p 0 2 1 3, ren p 0 2 1 4, ren p 0 2 4 5, ren p 0 4 2 5].foldl
+    (fun s blue => s.insert (unordered red blue)) t) {}
+theorem four_two_double_shapes : allDoubles.size = 45 ∧ twoOrbits.size = 765 ∧
+    allDoubles.all (fun a => allDoubles.all fun b =>
+      a &&& b != 0 || twoOrbits.contains (unordered a b)) = true := by native_decide
+
 #print axioms rainbow_from_moments
 end RainbowFive
