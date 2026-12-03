@@ -4,7 +4,7 @@ on:
     inputs:
       max_triples:
         description: Largest distinct rooted triple count to check
-        default: '650'
+        default: '675'
         required: true
 permissions:
   contents: read
@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      - run: python3 cases/two-triple-cuts/forest/check_edges.py
       - name: Regenerate and verify all integer and rational bounds
         env:
           MAX_TRIPLES: ${{ inputs.max_triples }}

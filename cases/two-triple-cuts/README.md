@@ -1,6 +1,6 @@
 # Simultaneous two-triple cuts at K75
 
-A minimum proper K51 coloring with at most 650 distinct rooted triples has wild number 34. This covers every Steiner triple system on 51 points and every proper redraw of nine or fewer of its colors. [Proof and exact replay](steiner-redraws.md)
+A minimum proper K51 coloring with at most 675 distinct rooted triples has wild number 34. This covers every Steiner triple system on 51 points and every proper redraw of ten or fewer of its colors. [Proof and exact replay](steiner-redraws.md)
 
 
 For K39, K45 and K51 there are explicit lower bounds on layouts clearing both short cuts and leaving at most four, two and one excess components, respectively. [Small-order forest bounds](near-long.md) · [At least 248 candidate vertex exchanges at K51](swap-repair.md)
