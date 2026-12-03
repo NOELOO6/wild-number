@@ -5,7 +5,7 @@ on:
       scope:
         description: Certificate to replay
         type: choice
-        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine, budgetrelease]
+        options: [ordinary, distinct, minimum, both, extension, singletons, squarefree, maximal, release, squares, joint975, highmin, maximal_low, coupled, grouped1000, spectrum, maxrelease, groupsearch, refine, budgetrelease, rootrelease, maxscan]
         default: ordinary
       lower:
         description: First rooted-triple count
@@ -136,6 +136,45 @@ jobs:
         with:
           name: grouped-socket-${{ matrix.shard }}
           path: ${{ runner.temp }}/receipts
+  rootrelease:
+    if: inputs.scope == 'rootrelease'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recompute all rational prices and interval margins
+        env:
+          LOWER: ${{ inputs.lower }}
+          PART: ${{ matrix.shard }}
+        run: python3 cases/two-triple-cuts/forest/verify_chosen_root.py "$LOWER" --part "$PART" --parts 4
+  maxscan:
+    if: inputs.scope == 'maxscan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        lower: [1076,1101,1151,1201]
+        part: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install scipy
+      - name: Check a root with the largest number of incident squares
+        env:
+          LOWER: ${{ matrix.lower }}
+          PART: ${{ matrix.part }}
+          OPENBLAS_NUM_THREADS: '1'
+        run: python3 cases/two-triple-cuts/forest/test_grouped_spectrum.py "$LOWER" "$PART" result.jsonl --max-square
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maxsquare-${{ matrix.lower }}-${{ matrix.part }}
+          path: result.*
   budgetrelease:
     if: inputs.scope == 'budgetrelease'
     runs-on: ubuntu-latest

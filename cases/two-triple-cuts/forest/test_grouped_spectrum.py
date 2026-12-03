@@ -19,7 +19,7 @@ from verify_hamiltonian import elementary
 PAIRS = 1275
 
 
-def price(caps, bounds, classes, distinct, minimum):
+def price(caps, bounds, classes, distinct, minimum, maximum_square=False):
     lo,hi,dl,dh,x,y = bounds
     def cap(h,q):
         return min(caps[h,q],caps[0,q-h])
@@ -41,6 +41,8 @@ def price(caps, bounds, classes, distinct, minimum):
             n2=PAIRS-m-2*n3
             n1=m-n2-n3
             q=PAIRS-m+n3
+            if maximum_square:
+                Q=13*q
             charge=0
             if distinct:
                 charge=(3825-6*n2-9*n3)*pair+sum(n*w for n,w in zip((n1,n2,n3),cost_by_labels))
@@ -74,6 +76,7 @@ def main():
     ap.add_argument('--group',type=int,default=0)
     ap.add_argument('--groups',type=int,default=1)
     ap.add_argument('--depth',type=int,default=6)
+    ap.add_argument('--max-square',action='store_true',help='use a root maximizing its incident square count')
     arg=ap.parse_args()
     if not 0<=arg.group<arg.groups or not 0<=arg.depth<=14:
         ap.error('invalid subdivision controls')
@@ -120,7 +123,7 @@ def main():
             for distinct in (True, False):
                 classes=different_prices(cap,progs['transfer'],support,masks,min_size=6 if distinct else 3)
                 for minimum in choices:
-                    u,slopes=price(caps,bounds,classes,distinct,minimum)
+                    u,slopes=price(caps,bounds,classes,distinct,minimum,arg.max_square and minimum)
                     choices[minimum].append((u,distinct,slopes))
             for minimum,options in choices.items():
                 u,distinct,slopes=min(options)
@@ -129,7 +132,7 @@ def main():
                     mass,cells,tests=map(int,result.stdout.split())
                     if mass<=u+same: raise ArithmeticError('insufficient margin')
                     row=dict(bounds=bounds,minimum=minimum,distinct=distinct,slopes=slopes,
-                             upper=u,same=same,mass=mass)
+                             upper=u,same=same,mass=mass,maximum_square=(arg.max_square and minimum))
                     print('passed',bounds,minimum,distinct,mass-u-same,flush=True)
                     return row
                 if not result.stderr.startswith('uncovered '):
