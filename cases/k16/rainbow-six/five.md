@@ -57,6 +57,12 @@ Indeed, suppose a counterexample has no such path on any qualifying six-set. The
 
 The four-single-partner rows cover 44 position configurations. The mixed-partner search has 3,689 representatives at order nine. All four shards ran each partner configuration on the same revision with base shape 2 and allowed shapes 2 and 3. To reproduce an individual shard, compile the [search](two_cycle.cpp) with `-std=c++17 -O3 -DFULL_PROFILES` and pass the shard index, 4, 2, the partner mode (2, 1 or 0), and `2,3`. Lean verifies the starting reduction and the counts of possible dual stars. The extension search is exhaustive C++ with a written reduction. [All four shards and all three partner configurations](https://github.com/NOELOO6/wild-number/actions/runs/47031523521) · [Lean star counts](SingleShape.lean)
 
+## A counterexample must realize at least two different shapes
+
+The five-vertex path must occur together with a four-vertex path plus an edge, or with two disjoint three-vertex paths, on another six-set in the same coloring. Indeed the preceding argument forces the five-vertex path, and the exhaustive search with the five-vertex path as its only admitted shape closes the remaining single-shape case.
+
+In the two-dual-partner search, just two extensions reached ten vertices and neither extended to eleven. With one dual partner, six extensions reached ten and none reached eleven. With four single partners, the checker covered all 66 position configurations and found no eleven-point extension. All four shards completed all three configurations. [Five-vertex path replay](https://github.com/NOELOO6/wild-number/actions/runs/47031255263)
+
 ## If every two-repeat six-set has the same shape
 
 Consider a putative counterexample where every thirteen-color six-set with two doubled colors has the same shape. Such a six-set exists by the reduction above. Pick one as a base. For the three open shapes, in table order, **272, zero and two** of the earlier dual stars (good outside vertices carrying both absent colors) remain possible. For the two-paths shape the two surviving labeled stars agree on a spoke color at the same base vertex. They cannot both occur. These counts use the six other deletions from the seven-set formed by adjoining the star. [Lean classifier and counts](SingleShape.lean)
