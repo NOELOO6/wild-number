@@ -6,6 +6,9 @@ on:
         description: Largest distinct rooted triple count to check
         default: '675'
         required: true
+      near_margin:
+        description: Optional global near-layout margin in millionths
+        required: false
 permissions:
   contents: read
 jobs:
@@ -18,4 +21,10 @@ jobs:
       - name: Regenerate and verify all integer and rational bounds
         env:
           MAX_TRIPLES: ${{ inputs.max_triples }}
-        run: python3 cases/two-triple-cuts/forest/verify.py 51 --winning-through "$MAX_TRIPLES"
+          NEAR_MARGIN: ${{ inputs.near_margin }}
+        run: |
+          if [[ -n "$NEAR_MARGIN" ]]; then
+            python3 cases/two-triple-cuts/forest/verify.py 51 --near-margin "$NEAR_MARGIN"
+          else
+            python3 cases/two-triple-cuts/forest/verify.py 51 --winning-through "$MAX_TRIPLES"
+          fi

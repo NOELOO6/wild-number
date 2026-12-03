@@ -191,7 +191,7 @@ def coefficients(n, lo, hi, proposal, dual):
     return result
 
 
-def replay(n, winning_through=None):
+def replay(n, winning_through=None, near_margin=None):
     cxx = os.environ.get("CXX", "c++")
     flags = ["-O3", "-Wall", "-Wextra", "-fsanitize=undefined", "-fno-sanitize-recover=all"]
     with tempfile.TemporaryDirectory() as directory:
@@ -209,7 +209,7 @@ def replay(n, winning_through=None):
         else:
             # These signed planes are rechecked against every local matching type at n.
             prices = []
-            if winning_through is not None:
+            if winning_through is not None or near_margin is not None:
                 prices = [line for line in (HERE/"region-prices.txt").read_text().splitlines()
                           if int(line.split()[0]) <= n]
             Path("region-prices.txt").write_text("".join(line+"\n" for line in prices))
@@ -222,6 +222,8 @@ def replay(n, winning_through=None):
                 if winning_through is not None:
                     upper = min(hi, winning_through)
                     bands = [(start, min(start+9, upper)) for start in range(lo, upper+1, 10)]
+                elif near_margin is not None:
+                    bands = [(start, min(start+24, hi)) for start in range(lo, hi+1, 25)]
                 for start, end in bands:
                     values = coefficients(n, start, end, rule["rules"], rule["dual"])
                     print(start, end, *values, file=out)
@@ -230,15 +232,22 @@ def replay(n, winning_through=None):
         args = ["./check", str(n)]
         if winning_through is not None:
             args += ["--winning-through", str(winning_through)]
+        if near_margin is not None:
+            args += ["--near-margin", str(near_margin)]
         subprocess.run(args, check=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("order", type=int, choices=(39, 45, 51, 57), default=57, nargs="?")
-    parser.add_argument("--winning-through", type=int, metavar="M",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--winning-through", type=int, metavar="M",
                         help="at order 51, certify fully connected layouts through M distinct rooted triples")
+    modes.add_argument("--near-margin", type=int, metavar="PPM",
+                       help="certify short-cut avoidance minus half the long-component charge")
     args = parser.parse_args()
     if args.winning_through is not None and (args.order != 51 or not 425 <= args.winning_through <= 1275):
         parser.error("--winning-through requires order 51 and 425 <= M <= 1275")
-    replay(args.order, args.winning_through)
+    if args.near_margin is not None and (args.order != 51 or not 1 <= args.near_margin <= 1000000):
+        parser.error("--near-margin requires order 51 and a positive target in millionths")
+    replay(args.order, args.winning_through, args.near_margin)

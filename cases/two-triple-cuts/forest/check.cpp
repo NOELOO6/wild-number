@@ -49,6 +49,7 @@ struct Rule {
 };
 struct Verification {
   int n, bins, divisor;
+  bool useEdgeTypes = false;
   Int w, L, goal;
   vector<Rule> rr;
   Census cs;
@@ -87,7 +88,7 @@ struct Verification {
   }
   Int margin(Model &model, Int m, Range d, Range x) {
     roots++;
-    Int p = model.shortAvoidance(m, d, x, n == 51 && divisor == 1).lo;
+    Int p = model.shortAvoidance(m, d, x, useEdgeTypes).lo;
     Int value = -unit;
     for (size_t i = 0; i < rr.size(); i++)
       if (rr[i].lo <= m && m <= rr[i].hi) {
@@ -182,16 +183,24 @@ int main(int argc, char **argv) {
   int hi = choose2(n), bins = n == 57 ? 24 : 14;
   Int goal = n == 57 ? unit / 100000 : unit / 1000;
   if (argc == 4) {
-    if (n != 51 || string(argv[2]) != "--winning-through")
-      throw logic_error("expected order 51 and --winning-through");
-    int limit = stoi(argv[3]);
-    if (limit < lo || limit > hi) throw logic_error("invalid rooted triple limit");
-    hi = limit;
-    divisor = 1;
-    bins = 96;
-    goal = unit / 1000000;
+    if (n != 51) throw logic_error("K51 option supplied for another order");
+    int value = stoi(argv[3]);
+    if (string(argv[2]) == "--winning-through") {
+      if (value < lo || value > hi) throw logic_error("invalid rooted triple limit");
+      hi = value;
+      divisor = 1;
+      bins = 96;
+      goal = unit / 1000000;
+    } else if (string(argv[2]) == "--near-margin") {
+      if (value < 1 || value > 1000000) throw logic_error("invalid millionths");
+      bins = 48;
+      goal = value * (unit / 1000000);
+    } else {
+      throw logic_error("unknown forest option");
+    }
   }
   Verification T(n, bins, goal, divisor);
+  T.useEdgeTypes = (argc == 4);
   set<pair<int, int>> ranges;
   for (auto &r : T.rr)
     if (r.hi >= lo && r.lo <= hi)
